@@ -928,7 +928,7 @@ static int menu_protocol(void)
         {"SCREEN OFF", "NEVER,5 MIN,15 MIN,30 MIN,60 MIN"},
         {"SCOPE", "OUT,MIX"}, {"STEP PREVIEW", "OFF,ON"}, {"CHORD ENTRY", "HOLD,ADD"},                  /* (1.2) */
         {"MIDI IN", "CH1-4,SEL,CH5-8,CH9-12,CH13-16,TRACK"}, {"TUNE", 0},   /* (1.2: the project's ROUT and TUNE; TUNE a number) */
-        {"HOME", "STARS,TRACKS,LEVELS,SCOPE"},                               /* (1.3; 1.5: LEVELS; M6: STARS, SCOPE last) */
+        {"HOME", "TAPE,TRACKS,LEVELS,SCOPE"},                                /* (1.3; 1.5: LEVELS; M6: STARS, SCOPE last; TAPE since Nov 28 2026) */
         {"HELP", "OFF,ON"},                                                                          /* (1.5) */
         {"SELECT", "HBT,PAGE,MODW,VEL"},                                                             /* (1.5.5; 1.5.6 MODW VEL) */
         {"FEED 1 CH", TCH_NAMES}, {"FEED 2 CH", TCH_NAMES}, {"FEED 3 CH", TCH_NAMES}, {"FEED 4 CH", TCH_NAMES},   /* (1.5.5) */

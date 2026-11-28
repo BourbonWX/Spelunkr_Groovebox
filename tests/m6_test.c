@@ -5,9 +5,10 @@
  *      same pixels as before it; MENU > ANIM OFF: none
  *   2. what kicks it: a PHANTOM phrase's first note (not a legato slide), an INGEST stamp, an ATTRITION knob from rest,
  *      an FX key's gate
- *   3. HOME is the starfield (MENU > HOME STARS, the default): it moves, faster playing than stopped, still with ANIM
- *      OFF; the telemetry under it; MENU > HOME SCOPE: M1's terminal over the scope
- *   4. the shockwave: a PHANTOM phrase or ATTRITION sends a ring of ACCENT dots out from the centre, gone after
+ *   3. HOME is the TAPE WINDOW (Spelunkr, Nov 28 2026, in the starfield's place; MENU > HOME TAPE, the default): its
+ *      hubs still while stopped, turning playing (on the beat), still with ANIM OFF; the telemetry under it; MENU >
+ *      HOME SCOPE: M1's terminal over the scope
+ *   4. the kick: a PHANTOM phrase or ATTRITION jolts the hubs a moment, then they're as they were
  *   5. cost: a starfield frame against a scope frame (the host's clock)
  *   build/host/m6_test [GIFDIR]   (GIFDIR: HOME's frames as PPMs, a phrase and ATTRITION over the playing groove) */
 #define UI_TEST_NO_MAIN 1
@@ -140,7 +141,7 @@ int main(int argc, char **argv)
     ui_power_on();
     go_home();
     frames(400);
-    bad += check("HOME: the starfield by default (MENU > HOME STARS), the telemetry under it",
+    bad += check("HOME: the tape window by default (MENU > HOME TAPE), the telemetry under it",
                  ui_home_view == HV_STARS && panel_px(T_MID, 150, 240) > 0u);
     redraw();
     memcpy(snap, host_screen, sizeof snap);
@@ -151,7 +152,12 @@ int main(int argc, char **argv)
     frames(64);
     redraw();
     memcpy(snap, host_screen, sizeof snap);
-    frames(160);
+    for (i = 0; i < 10u; i++) {                          /* (the beat clock, seq.c's, moved as the audio would: the host has none) */
+        uint32_t bs = beat_samples();
+        beat_pos += bs / 8u;
+        if (beat_pos >= bs) { beat_pos -= bs; beat_n = (beat_n + 1u) & 3u; }
+        frame();
+    }
     n1 = diff_px();
     song.playing = 0;
     seq_stop();
@@ -162,8 +168,8 @@ int main(int argc, char **argv)
     frames(160);
     n2 = diff_px();
     ui_prefs &= (uint8_t)~PREF_ANIM_OFF;
-    snprintf(what, sizeof what, "  the field moves: %u px in 160 ms stopped, %u playing (HBT 124); ANIM OFF still (%u)", n0, n1, n2);
-    bad += check(what, n0 > 0u && n1 > n0 && n2 == 0u);
+    snprintf(what, sizeof what, "  the tape window: %u px in 160 ms stopped, %u playing (HBT 124); ANIM OFF still (%u)", n0, n1, n2);
+    bad += check(what, n0 == 0u && n1 > 0u && n2 == 0u);
     menu_put(MI_HOME, HV_SCOPE);
     redraw();
     bad += check("  MENU > HOME SCOPE: the terminal over the scope (M1's)", ui_home_view == HV_SCOPE);
@@ -173,14 +179,15 @@ int main(int argc, char **argv)
     ui_power_on();
     go_home();
     frames(400);
-    n0 = panel_px(T_ACCENT, 60, 136);
+    redraw();
+    memcpy(snap, host_screen, sizeof snap);
     star_kick();
-    frames(96);
-    n1 = panel_px(T_ACCENT, 60, 136);
+    frames(48);
+    n1 = diff_px();
     frames(600);
-    n2 = panel_px(T_ACCENT, 60, 136);
-    snprintf(what, sizeof what, "shockwave: a ring of ACCENT dots from the centre (%u px; %u before, %u after)", n1, n0, n2);
-    bad += check(what, n1 > n0 + 20u && n2 <= n0 + 2u);
+    n2 = diff_px();
+    snprintf(what, sizeof what, "the kick: the hubs jolt (%u px), then as they were (%u)", n1, n2);
+    bad += check(what, n1 > 0u && n2 == 0u);
 
     /* 5. cost: HOME's graph drawn, starfield against scope */
     {

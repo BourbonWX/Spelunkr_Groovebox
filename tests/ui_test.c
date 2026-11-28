@@ -9456,7 +9456,7 @@ static int test_home_tracks(void)
     ui_power_on();
     memcpy(before, favorites.factory[15], 32);
     ok = ui_home_view == 0u && !home_tracks() && menu_get(MI_HOME) == 0u && menu_n(MI_HOME) == 4u &&
-         str_eq(MI_NAME[MI_HOME], "HOME") && str_eq(menu_vname(MI_HOME, 0), "STARS") &&
+         str_eq(MI_NAME[MI_HOME], "HOME") && str_eq(menu_vname(MI_HOME, 0), "TAPE") &&
          str_eq(menu_vname(MI_HOME, 1), "TRACKS") && str_eq(menu_vname(MI_HOME, 2), "LEVELS") &&   /* (1.5: LEVELS) */
          str_eq(menu_vname(MI_HOME, 3), "SCOPE") &&     /* (Phantom Cosmonaut M6: STARS first, SCOPE last) */
          MI_TAB[MI_HOME] == MTAB_DISPLAY && MI_HOME < MI_VALUES;

@@ -2286,103 +2286,166 @@ static void draw_home_tracks(void)
  *   [RECEIVING]          HBT 124 FREQ B    the state (STANDBY stopped, RECEIVING playing, the INGEST dot in REC's red
  *                                          while the focused FEED records), the tempo, the FREQ band (ORB n/m in ORBIT)
  * and the output's scope in a dotted frame (graph_scope_in). Drawn whole, every other frame (graph_signature) */
-/* Phantom Cosmonaut M6 (spec section 6): HOME's starfield. Debris tumbling towards the viewer out of the dark, in the
- * panel's top three fifths, the telemetry under it. STAR_N bodies in a box (x, y -1024..1023, z far 4096 .. near 64),
- * seen through a pinhole at the panel's centre; each frame they come closer by the time since the last one, at HBT's
- * pace while playing (a drift stopped): far a dim dot, nearer brighter, the nearest a streak from where it was; one in
- * eight a short segment turning end over end (debris). A body past the viewer or the panel starts again far away.
- * star_kick (a PHANTOM phrase, ATTRITION): a shockwave, a ring of dots from the centre (STAR_RING ms), and the field
- * shaken (STAR_SHAKE ms). Drawn whole every other frame as the scope was (graph_signature); MENU > ANIM OFF: the field
- * still (no time passes for it), no ring, no shake. No float: Q0 integers, sine_i for the turn and the ring */
-#define STAR_N 56u
-#define STAR_FAR 4096
-#define STAR_NEAR 64
-#define STAR_RING 420u
-#define STAR_SHAKE 130u
+/* HOME's TAPE WINDOW (Ed, Nov 28 2026, in place of the starfield: "making the space feel like the window of the tape
+ * machine", from his sketch; "the hubs ... centered inside the growing or shrinking tapes while also being perfectly
+ * aligned on the Y axis"). A cassette's window seen close: two tape packs, their hubs on one line, the left pack
+ * running down as the right one fills over the song (SONG playing: where it is in the song's sections; else a tape
+ * counter of the time played, a side 4 minutes long). The hubs turn counterclockwise in time with the song (Ed: "beat
+ * match the rate that they spin to the song"): a spoke a beat, on the sequencer's own beat (seq.c beat_n / beat_pos),
+ * the right hub half a spoke behind the left; still while stopped. A pack: its winds (a line every 4 px), its edge in THEME, a
+ * gleam turning with it. The counter (000..999) above. star_kick (a PHANTOM phrase, a pad's hit from rest): the hubs
+ * jolt a moment, the tape snagging. MENU > ANIM OFF: still. Drawn whole every other frame (graph_signature) */
+#define TW_CORE 14
+#define TW_FULL 70
+#define TW_HUB 11
+#define TW_SIDE 240000u
+#define TW_JOLT 160u
 static struct {
-    int16_t x[STAR_N], y[STAR_N];
-    uint16_t z[STAR_N], a[STAR_N];          /* depth; the segment's angle (a turn = 65536) */
-    uint32_t rng, t_last, t_kick;
+    uint32_t t_last, played, t_kick, a, shown, bprev;     /* ms played; the hubs' angle (a turn = 2^32); the packs' Q16;
+                                                         * where in the bar the beat clock was */
     uint8_t init;
-} sf;
-static uint32_t sf_rand(void) { sf.rng = sf.rng * 1664525u + 1013904223u; return sf.rng >> 8; }
-static void sf_spawn(uint32_t i, int far)
+} tw;
+static uint32_t tw_isqrt(uint32_t x)
 {
-    sf.x[i] = (int16_t)((int32_t)(sf_rand() & 2047u) - 1024);
-    sf.y[i] = (int16_t)((int32_t)(sf_rand() & 2047u) - 1024);
-    if ((sf.x[i] > -60 && sf.x[i] < 60) && (sf.y[i] > -60 && sf.y[i] < 60))
-        sf.x[i] = (int16_t)(sf.x[i] < 0 ? -200 : 200);   /* (not straight at the eye: it would never move) */
-    sf.z[i] = (uint16_t)(far ? STAR_FAR - (int32_t)(sf_rand() % 512u) : STAR_NEAR + (int32_t)(sf_rand() % (STAR_FAR - STAR_NEAR)));
-    sf.a[i] = (uint16_t)sf_rand();
+    uint32_t r = 0, b = 1u << 30;
+    while (b > x)
+        b >>= 2;
+    for (; b; b >>= 2) {
+        if (x >= r + b) {
+            x -= r + b;
+            r = (r >> 1) + b;
+        } else {
+            r >>= 1;
+        }
+    }
+    return r;
 }
-static void graph_stars(uint16_t c, int32_t y0, int32_t h)
+static int32_t tw_x0, tw_x1, tw_y0, tw_y1;                /* (the window: what's drawn is clipped to it) */
+static void tw_hline(int32_t x0, int32_t x1, int32_t y, uint16_t col)
 {
-    uint32_t i, now = fm1_ms, dt, anim = !(ui_prefs & PREF_ANIM_OFF);
-    int32_t cx = PANEL_X0 + PANEL_W / 2, cy = y0 + h / 2, v, sx = 0, sy = 0, foc = 48;
-    if (!sf.init) {
-        sf.rng = 0x5EED5u;
-        for (i = 0; i < STAR_N; i++)
-            sf_spawn(i, 0);
-        sf.t_last = now;
-        sf.t_kick = now - 10000u;
-        sf.init = 1;
+    if (y < tw_y0 || y >= tw_y1)
+        return;
+    if (x0 < tw_x0) x0 = tw_x0;
+    if (x1 > tw_x1) x1 = tw_x1;
+    if (x1 > x0)
+        cv_rect(x0, y, x1 - x0, 1, col);
+}
+static void tw_px(int32_t x, int32_t y, uint16_t col)
+{
+    if (x >= tw_x0 && x < tw_x1 && y >= tw_y0 && y < tw_y1)
+        cv_rect(x, y, 1, 1, col);
+}
+static void tw_disc(int32_t cx, int32_t cy, int32_t r, uint16_t col)
+{
+    int32_t dy;
+    for (dy = -r; dy <= r; dy++) {
+        int32_t dx = (int32_t)tw_isqrt((uint32_t)(r * r - dy * dy));
+        tw_hline(cx - dx, cx + dx + 1, cy + dy, col);
+    }
+}
+static void tw_ring(int32_t cx, int32_t cy, int32_t r, uint16_t col)   /* (the midpoint circle) */
+{
+    int32_t x = r, y = 0, e = 1 - r;
+    while (x >= y) {
+        tw_px(cx + x, cy + y, col); tw_px(cx - x, cy + y, col); tw_px(cx + x, cy - y, col); tw_px(cx - x, cy - y, col);
+        tw_px(cx + y, cy + x, col); tw_px(cx - y, cy + x, col); tw_px(cx + y, cy - x, col); tw_px(cx - y, cy - x, col);
+        y++;
+        if (e < 0) {
+            e += 2 * y + 1;
+        } else {
+            x--;
+            e += 2 * (y - x) + 1;
+        }
+    }
+}
+static void tw_arc(int32_t cx, int32_t cy, int32_t r, uint32_t a, uint16_t col)   /* (a gleam: a fifth of a turn's twentieth) */
+{
+    uint32_t k;
+    for (k = 0; k < 12u; k++) {
+        uint32_t ph = a + k * 0x01000000u;
+        tw_px(cx + ((sine_i(ph + 0x40000000u) * r) >> 15), cy + ((sine_i(ph) * r) >> 15), col);
+        tw_px(cx + ((sine_i(ph + 0x40000000u) * (r - 1)) >> 15), cy + ((sine_i(ph) * (r - 1)) >> 15), col);
+    }
+}
+static void graph_window(uint16_t c, int32_t y0, int32_t h)
+{
+    uint32_t now = fm1_ms, dt, anim = !(ui_prefs & PREF_ANIM_OFF), k, tgt;
+    int32_t cy = y0 + h / 2, cx[2], r[2];
+    char a[8];
+    (void)c;
+    if (!tw.init) {
+        tw.t_last = now;
+        tw.t_kick = now - 10000u;
+        tw.init = 1;
     }
     if (star_req) {
         star_req = 0;
         if (anim)
-            sf.t_kick = now;
+            tw.t_kick = now;
     }
-    dt = now - sf.t_last;
-    sf.t_last = now;
+    dt = now - tw.t_last;
+    tw.t_last = now;
     if (dt > 100u || !anim)
-        dt = anim ? 100u : 0u;                         /* (a long gap, a page away: no jump) */
-    v = song.playing ? 4 + song.g[G_BPM] / 6 : 3;      /* depth a 16 ms: 24 at 120 HBT, a drift stopped */
-    if (anim && now - sf.t_kick < STAR_SHAKE) {        /* the shake */
-        sx = (int32_t)(sf_rand() % 5u) - 2;
-        sy = (int32_t)(sf_rand() % 5u) - 2;
+        dt = anim ? 100u : 0u;
+    if (song.playing)
+        tw.played += dt;
+    {                                                   /* the beat clock's move since the last frame: a sixth of a turn a beat */
+        uint32_t bs = beat_samples(), bb = (beat_n & 3u) * bs + (beat_pos < bs ? beat_pos : bs - 1u), d = (bb + 4u * bs - tw.bprev) % (4u * bs);
+        if (song.playing && anim && bs)
+            tw.a -= (uint32_t)(((uint64_t)d * 0x2AAAAAABu) / bs);
+        tw.bprev = bb;
     }
-    for (i = 0; i < STAR_N; i++) {
-        int32_t z = sf.z[i], dz = v * (int32_t)dt / 16, px, py, pz, ox, oy;
-        uint16_t col;
-        z -= dz;
-        if (z < STAR_NEAR) {
-            sf_spawn(i, 1);
-            continue;
-        }
-        sf.z[i] = (uint16_t)z;
-        px = cx + sx + sf.x[i] * foc / z;
-        py = cy + sy + sf.y[i] * foc / z;
-        if (px < PANEL_X0 || px >= PANEL_X0 + PANEL_W || py < y0 || py >= y0 + h) {
-            sf_spawn(i, 1);
-            continue;
-        }
-        col = z > 2600 ? T_DIM : z > 1300 ? T_MID : z > 500 ? T_TEXT : c;
-        if ((i & 7u) == 0u) {                          /* debris: a segment turning end over end */
-            int32_t len = 6000 / z + 1;
-            sf.a[i] = (uint16_t)(sf.a[i] + (uint32_t)dt * 40u);
-            ox = (sine_i((uint32_t)sf.a[i] << 16) * len) >> 15;
-            oy = (sine_i(((uint32_t)sf.a[i] << 16) + 0x40000000u) * len) >> 15;
-            cv_line(px - ox, py - oy, px + ox, py + oy, col);
-        } else if (z < 900 && dz > 0) {                /* near: a streak from where it was a moment ago */
-            pz = z + dz * 3;
-            ox = cx + sx + sf.x[i] * foc / pz;
-            oy = cy + sy + sf.y[i] * foc / pz;
-            cv_line(ox, oy, px, py, col);
-        } else {
-            cv_rect(px, py, z < 1300 ? 2 : 1, z < 1300 ? 2 : 1, col);
-        }
+    if (chain.running && chain_config.count) {          /* SONG: where it is among the sections */
+        uint32_t n = chain_config.count <= CHAIN_ROWS ? chain_config.count : CHAIN_ROWS;
+        tgt = (uint32_t)(((uint64_t)(chain.row % n) << 16) / n);
+    } else {
+        tgt = (uint32_t)(((uint64_t)(tw.played % TW_SIDE) << 16) / TW_SIDE);
     }
-    if (anim && now - sf.t_kick < STAR_RING) {         /* the shockwave: a ring of dots spreading from the centre */
-        int32_t r = (int32_t)(now - sf.t_kick) * 140 / (int32_t)STAR_RING + 4;
-        uint16_t col = now - sf.t_kick < STAR_RING / 2u ? T_ACCENT : T_MID;
-        for (i = 0; i < 40u; i++) {
-            uint32_t ph = i * (0xFFFFFFFFu / 40u);
-            int32_t px = cx + sx + ((sine_i(ph + 0x40000000u) * r) >> 15);
-            int32_t py = cy + sy + ((sine_i(ph) * r) >> 16);   /* (flattened: the panel is wide) */
-            if (px >= PANEL_X0 && px < PANEL_X0 + PANEL_W - 1 && py >= y0 && py < y0 + h - 1)
-                cv_rect(px, py, 2, 1, col);
-        }
+    if (!anim || tgt + 0x2000u < tw.shown || tw.shown + 0x8000u < tgt)
+        tw.shown = tgt;                                 /* (a jump back or far: at once) */
+    else
+        tw.shown += (tgt - tw.shown + 15u) / 16u * (tgt > tw.shown);   /* (else wound on gently) */
+    {
+        uint32_t f2 = (uint32_t)(TW_FULL * TW_FULL - TW_CORE * TW_CORE), cr = (uint32_t)(TW_CORE * TW_CORE);
+        r[0] = (int32_t)tw_isqrt(cr + (uint32_t)(((uint64_t)f2 * (65536u - tw.shown)) >> 16));
+        r[1] = (int32_t)tw_isqrt(cr + (uint32_t)(((uint64_t)f2 * tw.shown) >> 16));
     }
+    cx[0] = PANEL_X0 + 36;
+    cx[1] = PANEL_X0 + PANEL_W - 36;
+    tw_x0 = PANEL_X0;
+    tw_x1 = PANEL_X0 + PANEL_W;
+    tw_y0 = y0;
+    tw_y1 = y0 + h;
+    for (k = 0; k < 2u; k++) {
+        int32_t rr, jolt = 0;
+        uint32_t ang;
+        if (anim && now - tw.t_kick < TW_JOLT)
+            jolt = (int32_t)((now - tw.t_kick) & 1u ? 0x06000000 : -0x06000000);
+        ang = tw.a + (k ? 0x15555555u : 0u) + (uint32_t)jolt;
+        tw_disc(cx[k], cy, r[k], T_RAISE);
+        for (rr = TW_CORE + 4; rr < r[k] - 2; rr += 4)
+            tw_ring(cx[k], cy, rr, T_LINE);
+        tw_arc(cx[k], cy, r[k] - 5, ang / 5u * 3u, T_MID);   /* (the gleam turns slower than the hub: it's the pack) */
+        tw_ring(cx[k], cy, r[k], T_THEME);
+        tw_disc(cx[k], cy, TW_HUB, T_TEXT);             /* the hub: a ring, six spokes, its spindle */
+        tw_disc(cx[k], cy, TW_HUB - 3, T_SURF);
+        {
+            uint32_t s;
+            for (s = 0; s < 6u; s++) {
+                uint32_t ph = ang + s * 0x2AAAAAABu;
+                int32_t ox = sine_i(ph + 0x40000000u), oy = sine_i(ph);
+                cv_line(cx[k] + ((ox * 3) >> 15), cy + ((oy * 3) >> 15), cx[k] + ((ox * (TW_HUB - 3)) >> 15),
+                        cy + ((oy * (TW_HUB - 3)) >> 15), T_TEXT);
+            }
+        }
+        cv_rect(cx[k] - 1, cy - 1, 3, 3, T_ACCENT);
+    }
+    k = (uint32_t)(((uint64_t)tw.shown * 999u) >> 16);   /* the counter */
+    a[0] = (char)('0' + k / 100u);
+    a[1] = (char)('0' + k / 10u % 10u);
+    a[2] = (char)('0' + k % 10u);
+    a[3] = 0;
+    cv_text_on(PANEL_X0 + PANEL_W / 2 - text_w(&AF_S, a) / 2, y0 + 1, &AF_S, a, T_MID, T_SURF);
 }
 static void sound_name(const track_t *t, char *b);
 static void graph_scope_in(uint16_t c, int32_t y0, int32_t h);
@@ -2536,7 +2599,7 @@ static void graph_phantom(uint16_t c)
     if (sig)
         graph_cycle_in(&ph_trk, c, 42, 74);
     else
-        graph_stars(c, 42, 74);
+        graph_window(c, 42, 74);
 #else
     uint32_t sg = (uint32_t)clamp(ph_trk.p[P_E0], 0, SIG_N - 1);
     x = cv_text_on(PANEL_X0, 4, &AF_M, "PHANTOM > ", T_MID, T_SURF);
@@ -2558,15 +2621,15 @@ static void graph_home(uint16_t c)
     char a[32], nm[24], r[24];
     int32_t x, w;
     uint32_t k = song.sel % NTRK;
-    int stars = ui_home_view != HV_SCOPE;               /* M6: the starfield over the lines (MENU > HOME SCOPE: the
-                                                         * lines over the scope, M1's) */
+    int stars = ui_home_view != HV_SCOPE;               /* the TAPE WINDOW over the lines (was M6's starfield; MENU > HOME
+                                                         * SCOPE: the lines over the scope, M1's) */
     int32_t ly = stars ? 80 : 4;
     if (ph_focus) {
         graph_phantom(c);
         return;
     }
     if (stars)
-        graph_stars(c, 0, 76);
+        graph_window(c, 0, 76);
     str_cpy(a, "FEED 0x > ", sizeof a);
     a[6] = (char)('1' + fd_pos(k % NTRK));
     x = cv_text_on(PANEL_X0, ly, &AF_M, a, T_MID, T_SURF);
