@@ -203,7 +203,9 @@ semitones down) and **SLOWER** (all the way down, about 6.6). It records the fin
 does. **BOULBY NR** (on to start) is the deck's noise reduction: about half the hiss; off, the tape hisses louder.
 **TRIM** (0 to +18 dB, +12 to start, Bourby's pick) is the X-28's trim: how hot the finished mix, POLISH and its exciter
 included, goes onto the tape. Higher, the tape squeezes the peaks and the vibes and drums grow harmonics, the hiss sinks
-under the music; the song stays about as loud.
+under the music; the song stays about as loud. **EQ LO** and **EQ HI** are the deck's own two-band EQ, measured knob by
+knob on Bourby's X-28: up to 12 dB of cut or boost each, broad shelves (the bass reaching up past 600 Hz, the treble
+from 1 to 2 kHz up). They act after the tape, as on the deck, so the hiss and hum follow them.
 
 
 **FX KEYS** (on **JAM PADS**, the button left of the screen): the keys glitch the whole mix while you hold them

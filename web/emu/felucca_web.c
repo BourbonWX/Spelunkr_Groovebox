@@ -537,6 +537,65 @@ static uint32_t vap_trim_db(void)
     uint32_t t = (uint32_t)(uint16_t)song.g[G_SYNC] & 31u;
     return t ? (t - 1u > 18u ? 18u : t - 1u) : (vap_boost() ? 12u : 0u);
 }
+/* ANALOG VAPOR's EQ LO and EQ HI: the X-28's stereo-mix EQ (Ed, Nov 28 2026: measured, his test tape played back
+ * through it at each knob setting; owner's manual p.9: "two-band equalization (high and low) for the stereo mix ... after
+ * the input faders and before the stereo master fader"): after the tape, so its hiss is EQ'd too. Each a first-order
+ * shelf (fits within 0.2 to 0.7 dB rms): LO turning over near 650 Hz, HI from 1 to 2 kHz (wider the further it's
+ * turned); the gain against the knob from the measurements (7 o'clock, 9, 12, 2, 3, 5: LO -11.8, (-9.9: mirrored from
+ * 3), 0, +5.9, +9.9, +12.0 dB; HI -12.0, -6.3, 0, +5.0, +7.0, +12.1). The knob in 20 steps (a half hour each), 10 at
+ * 12 o'clock. G_SYNC bits 5..9 LO, 10..14 HI: 0 = not set (12 o'clock), else step + 1 */
+static uint32_t vap_eq_step(uint32_t hi)
+{
+    uint32_t v = ((uint32_t)(uint16_t)song.g[G_SYNC] >> (hi ? 10 : 5)) & 31u;
+    return v ? (v - 1u > 20u ? 20u : v - 1u) : 10u;
+}
+EXPORT void web_vapor_eq(uint32_t lo, uint32_t hi)
+{
+    uint32_t g = (uint32_t)(uint16_t)song.g[G_SYNC] & ~(31u << 5) & ~(31u << 10);
+    g |= ((lo > 20u ? 20u : lo) + 1u) << 5;
+    g |= ((hi > 20u ? 20u : hi) + 1u) << 10;
+    song.g[G_SYNC] = (int16_t)g;
+}
+static double vap_eq_gain(uint32_t hi, uint32_t step)  /* (the measured points, between them straight) */
+{
+    static const double PX[6] = {0.0, 0.2, 0.5, 0.7, 0.8, 1.0}, LO[6] = {-11.8, -9.9, 0.0, 5.9, 9.9, 12.0},
+                        HI[6] = {-12.0, -6.3, 0.0, 5.0, 7.0, 12.1};
+    const double *g = hi ? HI : LO;
+    double x = step / 20.0;
+    uint32_t i;
+    for (i = 0; i < 4u && x > PX[i + 1]; i++)
+        ;
+    return g[i] + (g[i + 1] - g[i]) * (x - PX[i]) / (PX[i + 1] - PX[i]);
+}
+static double fos_peq[2][3], fos_pz[2][2];             /* (the two shelves: b0 b1 a1; a channel's state each) */
+static uint32_t fos_peq_was = 9999u;
+static void fos_peq_set(void)
+{
+    uint32_t b;
+    for (b = 0; b < 2u; b++) {
+        double gd = vap_eq_gain(b, vap_eq_step(b)), ag = gd < 0 ? -gd : gd,
+               fc = b ? (ag < 6.6 ? 1075.0 : 1075.0 + (ag - 6.6) / 5.4 * 1081.0) : 650.0,
+               s0 = pow(10.0, gd / 40.0), K = tan(3.14159265358979 * fc / FS), b1, b0, a1, a0;
+        if (b) { b1 = s0; b0 = 1.0; a1 = 1.0 / s0; a0 = 1.0; }   /* HI: (1 + s s0) / (1 + s / s0) */
+        else { b1 = 1.0; b0 = s0; a1 = 1.0; a0 = 1.0 / s0; }     /* LO: (s0 + s) / (1 / s0 + s) */
+        {
+            double B0 = b1 / K + b0, B1 = -b1 / K + b0, A0 = a1 / K + a0, A1 = -a1 / K + a0;
+            fos_peq[b][0] = B0 / A0;
+            fos_peq[b][1] = B1 / A0;
+            fos_peq[b][2] = A1 / A0;
+        }
+    }
+}
+static double fos_peq_run(uint32_t c, double x)        /* (both shelves, one channel's sample) */
+{
+    uint32_t b;
+    for (b = 0; b < 2u; b++) {
+        double y = fos_peq[b][0] * x + fos_pz[b][c];
+        fos_pz[b][c] = fos_peq[b][1] * x - fos_peq[b][2] * y;
+        x = y;
+    }
+    return x;
+}
 EXPORT void web_vapor_trim(uint32_t db)
 {
     song.g[G_SYNC] = (int16_t)(((uint32_t)(uint16_t)song.g[G_SYNC] & ~31u) | ((db > 18u ? 18u : db) + 1u));
@@ -1545,9 +1604,14 @@ EXPORT void web_render(uint32_t n)
         double sp = set ? FOS_SP_SLOWER : FOS_SP_SLOW, f1 = 4.65 * sp, a1 = set ? 0.00095 : 0.0019, a2 = set ? 0.0012 : 0.0008,
                js = (set ? 0.00139 : 0.00125) * FOS_JIT_NORM, nr = vap_nr() ? 1.0 : 2.0, wn = 3.77e-4 * nr, ln = 5.03e-3 * nr;   /* (the hiss: -111.9 dB/Hz white, -89.4 dB/Hz under
                                                      * 150 Hz: x sqrt(FS / 2)) */
+        if (vap_eq_step(0) * 32u + vap_eq_step(1) != fos_peq_was) {   /* (EQ LO / HI turned: the shelves anew) */
+            fos_peq_was = vap_eq_step(0) * 32u + vap_eq_step(1);
+            fos_peq_set();
+        }
         if (fos_was != fos) {                          /* (a fresh tape: its state cleared, four frames recorded) */
             memset(fos_eq, 0, sizeof fos_eq);
             memset(fos_h, 0, sizeof fos_h);
+            memset(fos_pz, 0, sizeof fos_pz);
             fos_pos = 0;
             fos_fill = 0;
             fos_was = fos;
@@ -1565,7 +1629,7 @@ EXPORT void web_render(uint32_t n)
                 double p0 = fos_h[0][c], p1 = fos_h[1][c], p2 = fos_h[2][c], p3 = fos_h[3][c];
                 float v = (float)(p1 + 0.5 * f * (p2 - p0 + f * (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3 + f * (3.0 * (p1 - p2) + p3 - p0))));
                 double lo = fos_bq(FOS_LO, fos_lz[c], fos_rand() * ln);
-                (c ? out_r : out_l)[k] = v + (float)(fos_rand() * wn + lo + 6.3e-5 * sin_d(fos_hum) + 7.9e-5 * sin_d(2.0 * fos_hum));
+                (c ? out_r : out_l)[k] = (float)fos_peq_run(c, v + fos_rand() * wn + lo + 6.3e-5 * sin_d(fos_hum) + 7.9e-5 * sin_d(2.0 * fos_hum));
             }
             fos_hum += 60.0 / FS;
             fos_hum -= (double)(uint32_t)fos_hum;
@@ -2137,6 +2201,7 @@ EXPORT const char *web_guide(void)
     wj("],\"xy\":[%u,%u,%u,%u,%u,%u],\"xyk\":%d", xy_live[0].x, xy_live[0].y, xy_live[0].on, xy_live[1].x, xy_live[1].y, xy_live[1].on,
        web_pad ? (int)web_pad_k : -1);
     wj(",\"vapor\":[%u,%u,%u,%u]", vap_get(0), vap_get(1), vap_get(2), vap_get(3));
+    wj(",\"veq\":[%u,%u]", vap_eq_step(0), vap_eq_step(1));
     wj(",\"vkind\":%u,\"vnr\":%u,\"vtrim\":%u,\"vmd\":[%u,%u,%u]", vap_md() ? 3u : vap_fostex(), vap_nr(), vap_trim_db(),
        vap_md_mode(), vap_md_speed(), vap_md_sound());                  /* (0 CLEAN, 1 BOURBY'S FOSTEX: SLOW, 2: SLOWER) */
     {                                                  /* the selected track's chop banks: slot + 1, 0 none (the PADS page, SAMPLES) */

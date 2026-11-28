@@ -321,6 +321,7 @@ if (typeof registerProcessor === "function") {
       } else if (m.type === "plain") { if (ex.web_plain) ex.web_plain(m.on ? 1 : 0);
       } else if (m.type === "vaporopt") { if (ex.web_vapor_opt) ex.web_vapor_opt(m.nr ? 1 : 0, m.boost ? 1 : 0);   // (ANALOG VAPOR: BOULBY NR, BOOST)
       } else if (m.type === "vapornr") { if (ex.web_vapor_nr) ex.web_vapor_nr(m.nr ? 1 : 0);   // (ANALOG VAPOR: BOULBY NR)
+      } else if (m.type === "vaporeq") { if (ex.web_vapor_eq) ex.web_vapor_eq(m.lo >>> 0, m.hi >>> 0);   // (ANALOG VAPOR: EQ LO / HI, 0..20)
       } else if (m.type === "vaportrim") { if (ex.web_vapor_trim) ex.web_vapor_trim(m.db >>> 0);   // (ANALOG VAPOR: TRIM, dB)
       } else if (m.type === "vapormd") { if (ex.web_vapor_md) ex.web_vapor_md(m.mode >>> 0, m.speed >>> 0, m.sound >>> 0);   // (MD-VE)
       } else if (m.type === "vaporkind") { if (ex.web_vapor_kind) ex.web_vapor_kind(m.m);   // (0 CLEAN, 1 / 2 FOSTEX SLOW / SLOWER, 3 MD-VE)
