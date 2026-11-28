@@ -58,6 +58,9 @@ PALETTES = [
     # Spelunkr's MUSIC SEQUENCER skin (Ed, Nov 28 2026, from his own pocket sequencer's screen: "various shades of gray and
     # slight blue tint to the darkest gray"): an unlit LCD's pale grey, its greys, the darkest a blue-grey
     ("LCD",    (226, 230, 229), (208, 214, 213), (12, 14, 30),    (40, 46, 84),    (16, 20, 46)),
+    # Spelunkr's MULTITRACKER skin (Ed, Nov 28 2026, from a photo of his X-28's meter display): its dark plum glass, the
+    # unlit segments' dim red, the lit ones' amber, the meters' red-orange, the DOLBY IN tag's yellow
+    ("4-TRACK", (34, 6, 24),   (80, 18, 32),    (255, 206, 120), (255, 108, 70),   (255, 214, 72)),
 ]
 BW = "MONO"
 BW_GREY = (82, 82, 82)             # MONO's one mid grey (RGB565 10/20/10): DIM LINE RAISE LANE

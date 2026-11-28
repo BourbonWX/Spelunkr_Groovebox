@@ -1293,7 +1293,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
  * cassette 4-track's desk: matte charcoal, off-white silkscreen, knob rings coloured by job (AUX yellow, PAN orange,
  * TRIM red, sends green), black rubber keys, ribbed faders with an orange line, an orange-red glowing display, the
  * meters as its segment ladders, a cassette window in ANALOG VAPOR. Its own colours (the look is the deck's): over any
- * THEME; the device's screen goes AMBER under MATCH. Inspired by, not a copy: no maker's name or logo */
+ * THEME; the device's screen goes 4-TRACK (the X-28's meter glass) under MATCH. Inspired by, not a copy: no maker's name or logo */
 :root[data-skin="mt"] {
   --indigo: #1d1d1e; --night: #0c0c0d; --panel: #2a2a2b; --row: #333335; --rowhot: #48484c; --rest: #212123; --rule: #474749;
   --rule2: #8d8a83; --strip: #232325; --yellow: #ECE7DA; --gold: #E9B53A; --orange: #FF6B2C; --rust: #B4391B; --btn: #161617;
@@ -4078,12 +4078,12 @@ $("theme").addEventListener("change", () => setTheme($("theme").value));
 // screen's own palette (the firmware's MENU > COLOR, gen_ui_palettes.py's order), by default the one that goes with
 // the THEME; sent at each start and on every change (felucca_web.c web_palette)
 const SCREENKEY = "spelunkr-groovebox-screen";
-const PAL_NAMES = ["GREY", "GREEN", "AMBER", "ICE", "VIOLET", "ROSE", "PAPER", "HI-CON", "NIGHT", "MONO", "PHANTOM", "SPELUNKR", "LCD"];
+const PAL_NAMES = ["GREY", "GREEN", "AMBER", "ICE", "VIOLET", "ROSE", "PAPER", "HI-CON", "NIGHT", "MONO", "PHANTOM", "SPELUNKR", "LCD", "4-TRACK"];
 const THEME_PAL = { "": "SPELUNKR", mallneon: "VIOLET", gamecart: "GREEN", publicaccess: "AMBER", snowday: "ICE", latelate: "GREY" };
 let screenPal = "", palNode = null;
-function matchPal() {                                   // (MULTITRACKER: the display's AMBER, whatever the theme)
+function matchPal() {                                   // (the skins' own: MULTITRACKER's 4-TRACK, MUSIC SEQUENCER's LCD)
   const sk = document.documentElement.dataset.skin;       // (MUSIC SEQUENCER's: its LCD's greys)
-  return sk === "mt" ? "AMBER" : sk === "qy" ? "LCD" : THEME_PAL[document.documentElement.dataset.theme || ""] || "SPELUNKR";
+  return sk === "mt" ? "4-TRACK" : sk === "qy" ? "LCD" : THEME_PAL[document.documentElement.dataset.theme || ""] || "SPELUNKR";
 }
 function screenPalIndex() {
   const nm = screenPal || matchPal();
@@ -4116,7 +4116,7 @@ function setSkin(k) {
   if (k) document.documentElement.dataset.skin = k; else delete document.documentElement.dataset.skin;
   $("skin").value = k;
   try { localStorage.setItem(SKINKEY, k); } catch {}
-  try { screenPalSend(); } catch {}                       // (MULTITRACKER's screen: AMBER under MATCH)
+  try { screenPalSend(); } catch {}                       // (the skin's own screen under MATCH: matchPal)
   try { eqDraw(); } catch {}
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.content = getComputedStyle(document.documentElement).getPropertyValue("--indigo").trim() || "#1C0A57";
