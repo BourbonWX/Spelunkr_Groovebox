@@ -644,6 +644,8 @@ static void input_on(track_t *t, uint32_t note, uint32_t vel)
     last_note = (uint8_t)note;
     if (cin_left)
         cin_keep(t, note, vel);
+    if (!rec_on(t))                                 /* (not into the steps: JAM's, the web build) */
+        JAM_NOTE(trk_index(t), note, vel);
     if (rec_on(t) && !t->p[P_AMODE])               /* (ARP on: arp_tick records its notes) */
         rec_note(t, note, vel);
     if (t->p[P_AMODE])
@@ -658,6 +660,7 @@ static void input_off(track_t *t, uint32_t note)
 {
     if (midi_note_held(t, note))
         return;
+    JAM_NOTE(trk_index(t), note, 0);
     if (cin_left) {                                 /* a kept note let go before step 1: recorded, then let go */
         uint32_t i = trk_index(t), k;
         for (k = 0; k < cin_n[i]; k++)
@@ -832,8 +835,10 @@ static void keyboard_block(void)
             if (lay) {                            /* a layer's button held (or locked): the key is the layer's */
                 kb_note[k] = KB_SILENT;           /* (ui_layer.c), with FX an effect (perform.c) */
                 kb_layer |= 1u << k;
-                if (fx)
+                if (fx) {
                     perf_key_press(k, 1);
+                    JAM_FX(k, 1);
+                }
                 continue;
             }
             if ((mute >> k) & 1u)                 /* NAME (ui_name.c): every key types, none sounds; SONG: A..D */
@@ -864,6 +869,7 @@ static void keyboard_block(void)
             if ((kb_layer >> k) & 1u) {
                 kb_layer &= ~(1u << k);
                 perf_key_press(k, 0);
+                JAM_FX(k, 0);
                 continue;
             }
             if (kb_note[k] == KB_SILENT) {
@@ -1640,6 +1646,7 @@ static void events_block(uint32_t n)
         seq_tick(&trk[i], seq_n);
 #if SPK_NU && RONDO_LAYOUT
     lead_tick();                                      /* the Spelunkr Groovebox: LEAD's recorded notes (lead.c) */
+    JAM_TICK();                                       /* .. and the player's jam (jam.c) */
 #endif
     if (cin_flush)
         cin_record();

@@ -61,6 +61,17 @@ static void web_pol_comp(uint32_t k, uint32_t part, int32_t *b, int32_t *d, uint
 static uint32_t web_pol_part(uint32_t k, uint32_t s0, uint32_t kit);
 static void web_pol_track(uint32_t k, int32_t *b, int32_t *d, uint32_t n);
 #define POLISH_TRACK(k, b, d, n) web_pol_track((k), (b), (d), (n))
+static uint8_t jam_ulast;                             /* JAM (jam.c): the last undoable thing was a KEEP / CLEAR of the lane */
+static void jam_note(uint32_t k, uint32_t note, uint32_t vel);
+static void jam_fx(uint32_t key, uint32_t down);
+static void jam_lead(uint32_t note, uint32_t on);
+static void jam_tick(void);
+static void jam_boot(void);
+static void jam_poll(void);
+#define JAM_NOTE(k, n, v) jam_note((k), (n), (v))
+#define JAM_FX(k, d) jam_fx((k), (d))
+#define JAM_TICK() jam_tick()
+#define JAM_UNDO_GONE() (jam_ulast = 0)
 #define POLISH_VOICE_ON(t, v) web_pol_part((uint32_t)((t) - trk), (uint32_t)(v)->s[0], (uint32_t)ENG_KIT((t)->engine % NENGINES))
 #define POLISH_VOICE(t, v, b, n) web_pol_comp((uint32_t)((t) - trk), web_pol_part((uint32_t)((t) - trk), (uint32_t)(v)->s[0], 1u), (b), 0, (n))
 #ifndef FELUCCA_CDC
@@ -377,6 +388,7 @@ static void web_power_on(void)
 #if RONDO_LAYOUT
         bank_boot();                      /* main.c: RONDO's PATTERN BANK */
         lead_boot();                      /* LEAD's sound and lanes (lead.c) */
+        jam_boot();                       /* the JAM lane (jam.c) */
 #endif
         (void)restored;                   /* main.c: none of the user's: the default song (1.0: no roll) */
     }
@@ -400,8 +412,10 @@ static void web_frame(void)
 #if RONDO_LAYOUT
     bank_poll();
     morph_poll();
-    if (!web_headless)
+    if (!web_headless) {
         lead_poll();
+        jam_poll();
+    }
 #endif
     if (web_headless)                                     /* (a bounce: no screen, no lights) */
         return;
@@ -527,7 +541,7 @@ EXPORT void web_vapor_opt(uint32_t nr, uint32_t boost)
  * effect. That how my Fostex works"): 0..+18 dB over the test tape's level, into the tape after POLISH; played back as
  * loud as it went in (the song's loudness steady, the tape's squeeze and harmonics growing). G_SYNC (on no page since
  * 1.2), bits 0..4: 0 = not set (a song from before: BOOST's bit, +12 or 0), else dB + 1 */
-EXPORT void web_vapor_nr(uint32_t nr)                   /* BOULBY NR alone (BOOST's bit kept: TRIM's fallback) */
+EXPORT void web_vapor_nr(uint32_t nr)                   /* BOLBY NR alone (BOOST's bit kept: TRIM's fallback) */
 {
     uint16_t a = (uint16_t)song.g[G_DRLVL];
     song.g[G_DRLVL] = (int16_t)(nr ? a & ~0x8000u : a | 0x8000u);
@@ -614,11 +628,46 @@ EXPORT void web_vapor_md(uint32_t mode, uint32_t speed, uint32_t sound)
 {
     song.g[G_INFO] = (int16_t)((mode & 3u) | ((speed > 6u ? 6u : speed) << 2) | ((sound > 2u ? 2u : sound) << 5));
 }
-static uint32_t vap_fostex(void) { return ((uint32_t)(uint16_t)song.g[G_DRLVL] & 0x80u) ? 1u + (((uint32_t)(uint16_t)song.g[G_DRREV] >> 7) & 1u) : 0u; }
+/* (Ed, Nov 29 2026: "an option within analog vapor to provide the fostex's profile without required the tempo to be
+ * lowered"): REAL SPEED, G_SYNC bit 15 with the FOSTEX on and not SLOWER: played back at the speed it was recorded
+ * (1:1), the tape's tone the SLOW one's stretched back up by the speed (fos_eq_real), its flutter at the capstan's own
+ * 4.65 Hz. vap_fostex: 0 off, 1 SLOW, 2 SLOWER, 3 REAL SPEED (the page's kind 4) */
+static uint32_t vap_fostex(void)
+{
+    uint32_t f = ((uint32_t)(uint16_t)song.g[G_DRLVL] & 0x80u) ? 1u + (((uint32_t)(uint16_t)song.g[G_DRREV] >> 7) & 1u) : 0u;
+    return f == 1u && ((uint32_t)(uint16_t)song.g[G_SYNC] & 0x8000u) ? 3u : f;
+}
+static uint32_t vap_kind_now(void) { uint32_t f = vap_fostex(); return vap_md() ? 3u : f == 3u ? 4u : f; }   /* (the page's) */
 static double vap_speed(void)
 {
     uint32_t f = vap_fostex();
-    return f ? (f == 2u ? FOS_SP_SLOWER : FOS_SP_SLOW) : 1.0 - vap_get(0) * 0.5 / 127.0;   /* (Nov 26: CLEAN down to half speed) */
+    return f ? (f == 3u ? 1.0 : f == 2u ? FOS_SP_SLOWER : FOS_SP_SLOW) : 1.0 - vap_get(0) * 0.5 / 127.0;   /* (Nov 26: CLEAN down to half speed) */
+}
+/* SLOW's tone at the speed it was recorded: each biquad back to its analog prototype (the bilinear's own K), its
+ * frequencies x 1 / FOS_SP_SLOW, and back */
+static double fos_eq_real[5][5];
+static void fos_eq_real_make(void)
+{
+    const double K = 2.0 * FS, sp = FOS_SP_SLOW;
+    uint32_t i, j;
+    for (i = 0; i < 5u; i++) {
+        const double *q = FOS_EQ[0][i];
+        double nd[2][3], o[2][3];
+        double bb[2][3] = {{q[0], q[1], q[2]}, {1.0, q[3], q[4]}};
+        for (j = 0; j < 2u; j++) {                       /* (z -> s: s^2, s, 1 coefficients; then s -> s x sp) */
+            nd[j][0] = (bb[j][0] - bb[j][1] + bb[j][2]) * sp * sp;
+            nd[j][1] = 2.0 * K * (bb[j][0] - bb[j][2]) * sp;
+            nd[j][2] = K * K * (bb[j][0] + bb[j][1] + bb[j][2]);
+            o[j][0] = nd[j][0] * K * K + nd[j][1] * K + nd[j][2];   /* (s -> z) */
+            o[j][1] = 2.0 * nd[j][2] - 2.0 * nd[j][0] * K * K;
+            o[j][2] = nd[j][0] * K * K - nd[j][1] * K + nd[j][2];
+        }
+        fos_eq_real[i][0] = o[0][0] / o[1][0];
+        fos_eq_real[i][1] = o[0][1] / o[1][0];
+        fos_eq_real[i][2] = o[0][2] / o[1][0];
+        fos_eq_real[i][3] = o[1][1] / o[1][0];
+        fos_eq_real[i][4] = o[1][2] / o[1][0];
+    }
 }
 /* the tape path's state: the record (its tone's biquads, per channel), the last four frames as recorded (the cubic
  * reads between them), the capstan, the jitter, the hiss */
@@ -656,11 +705,11 @@ static void fos_record(uint32_t set, uint32_t frame, float *out)   /* one device
     for (c = 0; c < 2u; c++) {
         double dr = fos_trim, v = fos_squeeze((float)(in[c] * dr));
         for (i = 0; i < 5u; i++)
-            v = fos_bq(FOS_EQ[set][i], fos_eq[i][c], v);
+            v = fos_bq(set == 2u ? fos_eq_real[i] : FOS_EQ[set][i], fos_eq[i][c], v);
         out[c] = (float)(v / dr);
     }
 }
-EXPORT uint32_t web_vapor_get(uint32_t k) { return k == 4u ? (vap_md() ? 3u : vap_fostex()) : vap_get(k & 3u); }
+EXPORT uint32_t web_vapor_get(uint32_t k) { return k == 4u ? vap_kind_now() : vap_get(k & 3u); }
 
 /* ---- MD-VE: the MZ-B100's sound from its specs. The finished mix (after POLISH) through:
  *   ATRAC, an approximation: 512-point frames (11.6 ms, half overlapped), ~25 critical-band-ish bands, a masking
@@ -916,10 +965,13 @@ EXPORT uint32_t web_feed(uint32_t n)                    /* (the frames taken: th
     }
     return i;
 }
-/* VAPOR's kind (the page's drop-down): 0 CLEAN, 1 BOURBY'S FOSTEX at SLOW, 2 at SLOWER */
-EXPORT void web_vapor_kind(uint32_t m)                  /* 0 CLEAN, 1 FOSTEX SLOW, 2 FOSTEX SLOWER, 3 MD-VE */
+/* VAPOR's kind (the page's drop-down): 0 CLEAN, 1 the FOSTEX at SLOW, 2 at SLOWER, 4 at REAL SPEED */
+EXPORT void web_vapor_kind(uint32_t m)                  /* 0 CLEAN, 1 FOSTEX SLOW, 2 FOSTEX SLOWER, 3 MD-VE, 4 FOSTEX REAL SPEED */
 {
-    uint16_t a = (uint16_t)song.g[G_DRLVL], b = (uint16_t)song.g[G_DRREV];
+    uint16_t a = (uint16_t)song.g[G_DRLVL], b = (uint16_t)song.g[G_DRREV], y = (uint16_t)song.g[G_SYNC];
+    song.g[G_SYNC] = (int16_t)(m == 4u ? y | 0x8000u : y & ~0x8000u);
+    if (m == 4u)
+        m = 1u;
     a = (uint16_t)(m == 1u || m == 2u ? a | 0x80u : a & ~0x80u);
     b = (uint16_t)(m == 2u || m == 3u ? b | 0x80u : b & ~0x80u);
     song.g[G_DRLVL] = (int16_t)a;
@@ -1434,6 +1486,7 @@ EXPORT uint32_t web_tool(uint32_t k, uint32_t which)
     }
     lead_ulast = 0;
     bank_ulast = 0;
+    jam_ulast = 0;
     if (k != song.sel)
         track_select(k);
     if (!tl_cell(&trk[k], TL[which])) {
@@ -1448,11 +1501,12 @@ EXPORT uint32_t web_tool(uint32_t k, uint32_t which)
 }
 /* UNDO (SAVE held's: a NEW / RANDOM just done, else the last load or tool, ui.c undo_swap; again: redo) */
 static uint8_t web_undo_k;                             /* what the last UNDO undid: 1 GENERATE's re-roll, 2 a NEW (a
-                                                        * fresh GENERATE, RANDOM), 3 a pattern, 4 LEAD, 5 a load (tests, the page) */
+                                                        * fresh GENERATE, RANDOM), 3 a pattern, 4 LEAD, 5 a load, 6 JAM (tests, the page) */
 EXPORT uint32_t web_undo_last(void) { return web_undo_k; }
 static uint8_t gen_ok;                                 /* (GENERATE's re-roll undo: web_gen, below) */
 static uint32_t gen_after;
 static int gen_swap(void);
+#include "../../firmware/src/jam.c"             /* the Spelunkr Groovebox: JAM, the player's moves kept with the song */
 EXPORT uint32_t web_undo(void)
 {
     if (chain_busy()) {
@@ -1467,6 +1521,12 @@ EXPORT uint32_t web_undo(void)
     }
     if (bank_undo()) {                                   /* a pattern copied / cleared / made the last thing done */
         web_undo_k = 3;
+        ui.force = 1;
+        return 1;
+    }
+    if (jam_undo()) {                                    /* a KEEP / CLEAR of the JAM lane the last thing done (jam.c) */
+        ui_message("JAM: UNDO");
+        web_undo_k = 6;
         ui.force = 1;
         return 1;
     }
@@ -1558,6 +1618,7 @@ EXPORT void web_new_song(uint32_t random)          /* 0 NEW, 1 RANDOM (any genre
         rs_fresh = 0;                              /* (a GENERATE / RANDOM after this NEW: its own roll, undone to this) */
     }
     lead_clear_all();                              /* (LEAD's lanes: the old song's) */
+    jam_clear_all();                               /* (and its jam) */
     ui.force = 1;
 }
 
@@ -1626,8 +1687,10 @@ EXPORT void web_gen(uint32_t g, uint32_t key, uint32_t parts, uint32_t fresh)
         rs_given = 1;
         random_song();
         lead_clear_all();
+        jam_clear_all();
     } else {
         gen_ok = (uint8_t)gen_snap(&gen_copy, gen_pat, &gen_used);
+        jam_ulast = 0;
         rs_reroll();
         ui_message("GENERATED");
     }
@@ -1713,11 +1776,13 @@ EXPORT void web_render(uint32_t n)
         return;
     }
     md_was = 0;
-    if (fos) {                                         /* BOURBY'S FOSTEX: recorded, then played back slower */
-        uint32_t set = fos - 1u;
+    if (fos) {                                         /* THE FOSTEX: recorded, then played back slower (or at REAL SPEED) */
+        uint32_t set = fos == 3u ? 2u : fos - 1u, sl = set == 1u;   /* (set: the tone, 2 SLOW's at 1:1; sl: SLOWER's flutter) */
         fos_trim = pow(10.0, vap_trim_db() / 20.0);
-        double sp = set ? FOS_SP_SLOWER : FOS_SP_SLOW, f1 = 4.65 * sp, a1 = set ? 0.00095 : 0.0019, a2 = set ? 0.0012 : 0.0008,
-               js = (set ? 0.00139 : 0.00125) * FOS_JIT_NORM, nr = vap_nr() ? 1.0 : 2.0, wn = 3.77e-4 * nr, ln = 5.03e-3 * nr;   /* (the hiss: -111.9 dB/Hz white, -89.4 dB/Hz under
+        if (fos_eq_real[0][0] == 0.0)
+            fos_eq_real_make();
+        double sp = set == 2u ? 1.0 : sl ? FOS_SP_SLOWER : FOS_SP_SLOW, f1 = 4.65 * sp, a1 = sl ? 0.00095 : 0.0019, a2 = sl ? 0.0012 : 0.0008,
+               js = (sl ? 0.00139 : 0.00125) * FOS_JIT_NORM, nr = vap_nr() ? 1.0 : 2.0, wn = 3.77e-4 * nr, ln = 5.03e-3 * nr;   /* (the hiss: -111.9 dB/Hz white, -89.4 dB/Hz under
                                                      * 150 Hz: x sqrt(FS / 2)) */
         if (vap_eq_step(0) * 32u + vap_eq_step(1) != fos_peq_was) {   /* (EQ LO / HI turned: the shelves anew) */
             fos_peq_was = vap_eq_step(0) * 32u + vap_eq_step(1);
@@ -2079,6 +2144,10 @@ EXPORT uint32_t web_save_now(void)
         return 1;
     if (!flash_ok)
         return 2;
+    if (jam_dirty) {                                     /* (the JAM lane too: jam.c) */
+        jam_dirty = 0;
+        jam_save();
+    }
     sig = autosave_sig();
     project_capture(&proj_scratch);
 #if RONDO_LAYOUT
@@ -2171,6 +2240,7 @@ EXPORT uint32_t web_bounce_go(uint32_t as_song, uint32_t mute)
     uint32_t k;
     for (k = 0; k < NTRK; k++)
         trk[k].p[P_MUTE] = (int16_t)((mute >> k) & 1u);
+    jam_stem = mute;                                      /* (the JAM lane's mutes keep a stem's) */
     if (as_song) {
         uint32_t rc = chain_prepare();
         return rc;                                        /* 0 armed (PLAY follows), else project.c's reasons */
@@ -2196,6 +2266,41 @@ EXPORT uint32_t web_obj_max(void) { return ST_PAYLOAD_MAX; }
 EXPORT uint32_t web_obj_autosave(void) { return OBJ_AUTOSAVE; }
 EXPORT uint32_t web_obj_bank0(void) { return OBJ_BANK0; }
 EXPORT uint32_t web_obj_lead(void) { return OBJ_LEAD; }          /* (LEAD's sound and lanes: lead.c; a song's id 7) */
+EXPORT uint32_t web_obj_jam0(void) { return OBJ_JAM0; }          /* (the JAM lane: jam.c; a song's ids 8..) */
+EXPORT uint32_t web_jam_nobj(void) { return JAM_NOBJ; }
+EXPORT uint32_t web_jam_objs(void) { return jam_n ? jam_objs() : 0u; }   /* the objects the lane fills (0: none kept) */
+/* JAM (jam.c): REC armed (the take kept when the music stops), KEEP THAT now (the moves kept, 0 none), CLEAR the lane
+ * (undoable), the lane muted (not played) */
+EXPORT void web_jam_rec(uint32_t on)
+{
+    jam_armed = (uint8_t)(on != 0);
+    if (!on && jam_live && jam_tn && !jam_fresh)        /* (let go while playing: kept now) */
+        (void)jam_keep();
+    ui.force = 1;
+}
+EXPORT uint32_t web_jam_keep(void)
+{
+    uint32_t n = jam_keep();
+    if (n)
+        ui_message("JAM KEPT");
+    ui.force = 1;
+    return n;
+}
+EXPORT void web_jam_clear(void) { jam_clear(); ui_message("JAM CLEARED"); ui.force = 1; }
+EXPORT void web_jam_mute(uint32_t m)
+{
+    jam_muted = (uint8_t)(m != 0);
+    if (jam_muted) {
+        jam_release();
+        jam_rs_back();
+    }
+    jam_dirty = 1;
+    ui.force = 1;
+}
+EXPORT uint32_t web_jam_n(void) { return jam_n; }           /* (tests) */
+EXPORT uint32_t web_jam_ev(uint32_t i) { return i < jam_n ? (uint32_t)jam_ev[i].k | (uint32_t)jam_ev[i].a << 8 | (uint32_t)jam_ev[i].b << 16 : 0u; }
+EXPORT uint32_t web_jam_t(uint32_t i) { return i < jam_n ? jam_ev[i].t : 0u; }
+EXPORT void web_jam_save_now(void) { jam_dirty = 0; jam_save(); }
 /* LEAD focused from the page (1) or back to the track it came from (0): as TRACK past the last track does */
 EXPORT void web_lead_focus(uint32_t on)
 {
@@ -2317,7 +2422,7 @@ EXPORT const char *web_guide(void)
        web_pad ? (int)web_pad_k : -1);
     wj(",\"vapor\":[%u,%u,%u,%u]", vap_get(0), vap_get(1), vap_get(2), vap_get(3));
     wj(",\"veq\":[%u,%u]", vap_eq_step(0), vap_eq_step(1));
-    wj(",\"vkind\":%u,\"vnr\":%u,\"vtrim\":%u,\"vmd\":[%u,%u,%u]", vap_md() ? 3u : vap_fostex(), vap_nr(), vap_trim_db(),
+    wj(",\"vkind\":%u,\"vnr\":%u,\"vtrim\":%u,\"vmd\":[%u,%u,%u]", vap_kind_now(), vap_nr(), vap_trim_db(),
        vap_md_mode(), vap_md_speed(), vap_md_sound());                  /* (0 CLEAN, 1 BOURBY'S FOSTEX: SLOW, 2: SLOWER) */
     {                                                  /* the selected track's chop banks: slot + 1, 0 none (the PADS page, SAMPLES) */
         uint32_t bk = web_spk_banks();
@@ -2347,6 +2452,9 @@ EXPORT const char *web_guide(void)
             wj(p ? ",%u" : "%u", (unsigned)lead_count(p));
         wj("]}");
     }
+    wj(",\"jam\":{\"n\":%u,\"tk\":%u,\"rec\":%d,\"m\":%d,\"loops\":%u,\"at\":%d,\"hit\":%u,\"full\":%d}", (unsigned)jam_moves(jam_ev, jam_n),
+       (unsigned)jam_moves(jam_tk, jam_tn), jam_armed, jam_muted, (unsigned)jam_loops(), jam_live && jam_T_ok ? (int)jam_loop : -1,
+       (unsigned)jam_fired, jam_n >= JAM_MAX || jam_tn >= JAM_MAX ? 1 : 0);
     web_buttons_json();
     wj("}");
     web_js[web_jn] = 0;
@@ -2368,9 +2476,11 @@ EXPORT void web_track(uint32_t k)
 }
 EXPORT void web_mute(uint32_t k)
 {
-    if (k < NTRK)
+    if (k < NTRK) {
+        jam_mute_set(k, trk[k].p[P_MUTE] ? 1u : 0u, trk[k].p[P_MUTE] ? 0u : 1u);
         trk[k].p[P_MUTE] = (int16_t)!trk[k].p[P_MUTE];
-    else if (k == NTRK) {                                   /* LEAD (phantom.c: silent while muted; kept: lead.c) */
+    } else if (k == NTRK) {                                   /* LEAD (phantom.c: silent while muted; kept: lead.c) */
+        jam_mute_set(k, ph_trk.p[P_MUTE] ? 1u : 0u, ph_trk.p[P_MUTE] ? 0u : 1u);
         ph_trk.p[P_MUTE] = (int16_t)!ph_trk.p[P_MUTE];
         lead_dirty = 1;
     }
@@ -2380,6 +2490,8 @@ EXPORT void web_mute(uint32_t k)
 EXPORT void web_pan(uint32_t k, int32_t v)
 {
     int16_t p = (int16_t)clamp(v, -64, 63);
+    if (k <= NTRK)
+        jam_pan_set(k, (k < NTRK ? &trk[k] : &ph_trk)->p[P_PAN], p);
     if (k < NTRK)
         trk[k].p[P_PAN] = p;
     else if (k == NTRK) {
@@ -2392,6 +2504,7 @@ EXPORT void web_pan(uint32_t k, int32_t v)
 EXPORT void web_level(uint32_t k, uint32_t v)
 {
     if (v > 127u) v = 127u;
+    if (k <= NTRK) jam_level_set(k, (uint32_t)(k < NTRK ? &trk[k] : &ph_trk)->p[P_LEVEL], v);
     if (k < NTRK) trk[k].p[P_LEVEL] = (int16_t)v;
     else { ph_trk.p[P_LEVEL] = (int16_t)v; lead_dirty = 1; }
     ui.force = 1;
@@ -2399,7 +2512,14 @@ EXPORT void web_level(uint32_t k, uint32_t v)
 /* the screen's palette from the page (its THEME / SCREEN pickers, Nov 25): MENU > COLOR's built-in i (gen_ui_palettes.py's
  * order), saved with the settings like a pick in the menu */
 EXPORT void web_palette(uint32_t i) { if (i < NPALETTES && (cpal_on() || settings.palette != i)) palette_choose(i); }
-EXPORT void web_solo_toggle(uint32_t k) { if (k <= NTRK) { web_solo ^= (unsigned char)(1u << k); ui.force = 1; } }   /* (k NTRK: LEAD) */
+EXPORT void web_solo_toggle(uint32_t k)
+{
+    if (k <= NTRK) {
+        jam_solo_set(web_solo, web_solo ^ (1u << k));
+        web_solo ^= (unsigned char)(1u << k);
+        ui.force = 1;
+    }
+}   /* (k NTRK: LEAD) */
 EXPORT uint32_t web_cue(uint32_t p) { uint32_t rc = p < NBANK ? (uint32_t)bank_key(p) : 1u; ui.force = 1; return rc; }
 /* the FX PAD under the mouse: crosshair j at x y (0..127), on; on 0: let go (it springs back), and the pad closes
  * once both are let go */
@@ -2407,8 +2527,11 @@ EXPORT uint32_t web_cue(uint32_t p) { uint32_t rc = p < NBANK ? (uint32_t)bank_k
  * again); held or LOCKED (index.html), it stays on k whichever track is picked after */
 EXPORT void web_xy(uint32_t j, uint32_t x, uint32_t y, uint32_t on, uint32_t k)
 {
+    uint32_t ok = xy_trk < NTRK ? xy_trk : web_pad_k;
     if (j > 1u)
         return;
+    jam_xy_set(j, xy_live[j].x, xy_live[j].y, xy_live[j].on, ok, on ? (x > 127u ? 127u : x) : 64u, on ? (y > 127u ? 127u : y) : 64u,
+               on != 0, k < NTRK ? k : song.sel % NTRK);
     web_pad = 1;
     web_pad_k = (unsigned char)(k < NTRK ? k : song.sel % NTRK);
     xy_open(web_pad_k);
@@ -2480,23 +2603,74 @@ static void web_btn(uint32_t b, char *act, char *sub)
         int up = b == B_OCTUP;
         if (name_on() && !ui.confirm && !ui.menu) { str_cpy(act, up ? "SAVE NAME" : "CANCEL", 24); return; }
         if (ui.confirm) { str_cpy(act, up ? "YES" : "NO", 24); return; }
-        if (ui.menu) { str_cpy(act, ui.menu >= 2u ? (up ? "—" : "BACK") : up ? "VALUE +" : "VALUE −", 24); return; }
-        if (layer_set_open()) { str_cpy(act, up ? "—" : "UNDO", 24); return; }
-        if (act_cols()) { str_cpy(act, up ? "DO IT" : "BACK", 24); return; }
+        if (ui.menu) {                                   /* (ui_menu.c menu_input: a value's row ±, else OCT+ does the row) */
+            uint32_t r = ui.menu_sel;
+            if (ui.menu >= 2u) str_cpy(act, up ? "—" : "BACK", 24);
+            else if (menu_valued(r)) str_cpy(act, up ? "VALUE +" : "VALUE −", 24);
+            else if (!up) str_cpy(act, "—", 24);
+            else str_cpy(act, r == MI_LCLEAR ? "CLEAR LEARNED" : r == MI_PANEL ? "SET UP" :
+#if RONDO_LAYOUT
+                              r == MI_RANDOM ? "ROLL A SONG" :
+#endif
+                              "OPEN", 24);
+            return;
+        }
+        if (layer_set_open()) {
+            if (layer_open() == LAYER_FX) {              /* (ui_layer.c layer_oct: OCT+ latches ATTRITION, OCT- resets it) */
+                str_cpy(act, up ? (attr_latch ? "GLITCH SPRINGS" : "LATCH GLITCH") : song.rec ? "CLEAR GLITCHES" : "RESET GLITCH", 24);
+                str_cpy(sub, up ? "the pad's glitch stays when you let go" : "the FX knobs back to rest", 48);
+            } else
+                str_cpy(act, up ? "—" : "UNDO", 24);
+            return;
+        }
+        if (act_cols()) {                                /* (ui_input.c: OCT+ does the picked action; OCT- drops it, or HOME) */
+            uint32_t c = act_col();
+            if (up) {
+                if (!c) { str_cpy(act, "—", 24); str_cpy(sub, "pick an action with a knob first", 48); }
+                else if (pg->graph == GR_SONG) str_cpy(act, song.playing || chain_busy() || seq_counting() ? "STOP" : "PLAY SONG", 24);
+                else {
+                    const char *nm = plain_text(act_name(c - 1u));
+                    str_cpy(act, (!strcmp(nm, "SAVE") || !strcmp(nm, "ERASE")) && transport_busy() ? "STOP FIRST" : nm, 24);
+                }
+            }
+            else str_cpy(act, ui.act && pg->graph != GR_PATS ? "CANCEL" : "HOME", 24);
+            return;
+        }
         if (xy_trk < NTRK && page && !up) { str_cpy(act, "CLEAR PRINTS", 24); return; }
-        if (page && bank_keys_on()) { str_cpy(act, up ? "COPY" : "CLEAR", 24); str_cpy(sub, up ? "hold + a pattern key" : "hold + a pattern key; tap: stay", 48); return; }
-        if ((page && pg->graph == GR_TRK) || (ui.home && home_tracks())) { str_cpy(act, up ? "PAGE ›" : "‹ PAGE", 24); return; }
+        if (page && bank_keys_on()) {
+            str_cpy(act, up ? "HOLD: COPY" : bank.queue < NBANK ? "STAY HERE" : "HOLD: CLEAR", 24);
+            str_cpy(sub, up ? "hold + a pattern key: copy it there" : bank.queue < NBANK ? "the next pattern forgotten; hold + a key: clear it" : "hold + a pattern key: clear it", 48);
+            return;
+        }
+        if ((page && pg->graph == GR_TRK) || (ui.home && home_tracks())) { str_cpy(act, up ? (strip_page() ? "—" : "PAGE ›") : strip_page() ? "‹ PAGE" : "—", 24); return; }
         str_cpy(act, up ? "OCTAVE +" : "OCTAVE −", 24);
         str_cpy(sub, "both: back to the middle", 48);
         return;
     }
     if (ui.menu && b == B_HOME) { str_cpy(act, "CLOSE MENU", 24); return; }
+    if (ui.menu) { str_cpy(act, "—", 24); sub[0] = 0; return; }   /* (the menu takes no other button) */
+    if (b == B_LFO) {                                    /* (ui_input.c page_tap: LFO tapped is RELAY LOCK, held 0.6 s its pages) */
+        str_cpy(act, relay_on ? "STEPS LIVE" : "FREEZE STEPS", 24);
+        str_cpy(sub, relay_on ? "edits play from the next step; hold: WOBBLE" : "edit while it plays as it was; hold: WOBBLE", 48);
+        return;
+    }
     if (b == B_PLAY) {
         str_cpy(act, song.playing || chain_busy() || seq_counting() ? "STOP" : page && pg->graph == GR_SONG ? "PLAY SONG" : "PLAY", 24);
         str_cpy(sub, ui.layer == LAYER_GLO ? "from the top" : "", 48);
         return;
     }
-    if (b == B_REC) { str_cpy(act, song.rec ? "REC OFF" : "RECORD", 24); return; }
+    if (b == B_REC) {                                   /* (ui_input.c rec_tap's order) */
+        uint32_t bit = 1u << song.sel;
+        if (chain_busy()) { str_cpy(act, "STOP FIRST", 24); str_cpy(sub, "the song plays: stop to record", 48); return; }
+        if (page && pg->graph == GR_XY) { str_cpy(act, xy_print ? "PRINT OFF" : "PRINT PAD", 24); str_cpy(sub, "the pad's moves into the steps", 48); return; }
+        if (page && pg->graph == GR_SONG && !(song.rec & bit)) {
+            str_cpy(act, arr.on ? "—" : arr.armed ? "SONG REC OFF" : "RECORD SONG", 24);
+            str_cpy(sub, arr.on ? "STOP ends the recording" : "then PLAY, and the pattern keys", 48);
+            return;
+        }
+        str_cpy(act, song.rec & bit ? "REC OFF" : "RECORD", 24);
+        return;
+    }
     if (b == B_FX && (web_fx_keys || ui.lock == LAYER_FX)) {   /* (ui_layer.c WEB_FX_LOCK: a tap locks the FX keys) */
         str_cpy(act, ui.lock == LAYER_FX ? "FX KEYS OFF" : "FX KEYS", 24);
         return;
@@ -2524,6 +2698,19 @@ static void web_btn(uint32_t b, char *act, char *sub)
             str_cpy(act, WEB_FAM[f], 24);
         }
     }
+}
+/* (tests: the button audit) the UI's state as JSON: where it is, what's open, the message showing */
+EXPORT const char *web_ui_state(void)
+{
+    static char b[400];
+    snprintf(b, sizeof b, "{\"home\":%d,\"menu\":%d,\"page\":%d,\"title\":\"%s\",\"ly\":%d,\"layer\":%d,\"lock\":%d,\"confirm\":%d,"
+             "\"name\":%d,\"detail\":%d,\"oct\":%d,\"sel\":%d,\"play\":%d,\"rec\":%d,\"lead\":%d,\"msg\":\"%s\",\"msgt\":%d,"
+             "\"sig\":%u,\"cur\":%d,\"queue\":%d,\"hv\":%d,\"phpage\":%d,\"seqmode\":%d,\"grid\":%d,\"arr\":%d,\"mute\":%d}",
+             ui.home, ui.menu, ui.page, ui.home ? "" : web_page_name(ui.page), ui.ly, ui.layer, ui.lock, ui.confirm ? 1 : 0, name_on(), detail_on(),
+             song.octave, song.sel, song.playing || chain_busy() || seq_counting() ? 1 : 0, song.rec ? 1 : 0, ph_focus, ui.msg,
+             ui.msg_t ? 1 : 0, (unsigned)autosave_sig(), bank.cur, bank.queue < NBANK ? bank.queue : -1, ui_home_view, ph_page, song.seq_mode,
+             song.grid, chain.armed, (int)((trk[0].p[P_MUTE] ? 1 : 0) | (trk[1].p[P_MUTE] ? 2 : 0) | (trk[2].p[P_MUTE] ? 4 : 0)));
+    return b;
 }
 /* "page": the page's plain name, "btn": [[act, sub] x 14] (appended to web_guide's JSON) */
 static void web_buttons_json(void)

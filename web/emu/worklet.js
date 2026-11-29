@@ -30,16 +30,28 @@ export function restoreSectors(nor, sectors) {
 
 export const HOLD_MS = 24;
 // a song for a link (felucca_web.c "the share link"): [id, bytes] for the music's storage objects, id 0 the autosave
-// (the FEEDs, their sounds, the song), 1..6 FREQ A..F, 7 LEAD (its sound and recorded lanes: lead.c); a pattern not
-// stored goes as the bank's cleared record, LEAD as an empty one, so opening the link clears the visitor's own there
-export const SONG_IDS = 8;
+// (the FEEDs, their sounds, the song), 1..6 FREQ A..F, 7 LEAD (its sound and recorded lanes: lead.c), 8.. the JAM
+// lane's objects in order (jam.c: only those it fills); a pattern not stored goes as the bank's cleared record, LEAD as an
+// empty one, JAM's first as an empty one, so opening the link clears the visitor's own there
+export const JAM_ID0 = 8, JAM_IDS = 15;
+export const SONG_IDS = JAM_ID0 + JAM_IDS;
 const LEAD_ID = 7;
 const BANK_MAGIC = 0x4B4E4252;
-function songObj(ex, id) { return id === LEAD_ID ? ex.web_obj_lead() : id ? ex.web_obj_bank0() + id - 1 : ex.web_obj_autosave(); }
+function songObj(ex, id) {
+  return id >= JAM_ID0 ? ex.web_obj_jam0() + id - JAM_ID0 : id === LEAD_ID ? ex.web_obj_lead() : id ? ex.web_obj_bank0() + id - 1 : ex.web_obj_autosave();
+}
 export function getSong(ex) {
   const out = [];
+  const jam = ex.web_jam_objs ? ex.web_jam_objs() : -1;
+  if (jam > 0 && ex.web_jam_save_now) ex.web_jam_save_now();   // (the lane as it is now, not as last saved)
   for (let id = 0; id < SONG_IDS; id++) {
     if (id === LEAD_ID && !ex.web_obj_lead) continue;      // (a build before LEAD)
+    if (id >= JAM_ID0) {                                     // (JAM: the objects the lane fills; none: an empty first)
+      if (jam < 0 || id - JAM_ID0 >= Math.max(jam, 1)) continue;
+      const n = jam ? ex.web_obj_get(songObj(ex, id)) : 0;
+      out.push([id, n > 0 ? new Uint8Array(ex.memory.buffer, ex.web_obj_buf(), n).slice() : new Uint8Array(8)]);
+      continue;
+    }
     const n = ex.web_obj_get(songObj(ex, id));
     if (n > 0) out.push([id, new Uint8Array(ex.memory.buffer, ex.web_obj_buf(), n).slice()]);
     else if (id === LEAD_ID) out.push([id, new Uint8Array(8)]);
@@ -53,9 +65,10 @@ export function getSong(ex) {
   return out;
 }
 export function putSong(ex, song) {
+  if (ex.web_obj_jam0 && !song.some(([id]) => id === JAM_ID0)) song = [...song, [JAM_ID0, new Uint8Array(8)]];   // (no jam)
   if (ex.web_obj_lead && !song.some(([id]) => id === LEAD_ID)) song = [...song, [LEAD_ID, new Uint8Array(8)]];   // (a song from
   for (const [id, bytes] of song) {                                                       // before LEAD: none here either)
-    if (id < 0 || id >= SONG_IDS || bytes.length > ex.web_obj_max()) continue;
+    if (id < 0 || id >= SONG_IDS || bytes.length > ex.web_obj_max() || (id >= JAM_ID0 && !ex.web_obj_jam0)) continue;
     new Uint8Array(ex.memory.buffer, ex.web_obj_buf(), bytes.length).set(bytes);
     ex.web_obj_put(songObj(ex, id), bytes.length);
   }
@@ -303,6 +316,10 @@ if (typeof registerProcessor === "function") {
       } else if (m.type === "tool") { ex.web_tool(m.k, m.which);   // (the page's shortcuts: felucca_web.c)
       } else if (m.type === "leadfocus") { if (ex.web_lead_focus) ex.web_lead_focus(m.on ? 1 : 0);   // (LEAD: lead.c)
       } else if (m.type === "leadclear") { if (ex.web_lead_clear) ex.web_lead_clear();
+      } else if (m.type === "jamrec") { if (ex.web_jam_rec) ex.web_jam_rec(m.on ? 1 : 0);   // (JAM: jam.c)
+      } else if (m.type === "jamkeep") { const n = ex.web_jam_keep ? ex.web_jam_keep() : 0; this.port.postMessage({ type: "jamkept", n });
+      } else if (m.type === "jamclear") { if (ex.web_jam_clear) ex.web_jam_clear();
+      } else if (m.type === "jammute") { if (ex.web_jam_mute) ex.web_jam_mute(m.on ? 1 : 0);
       } else if (m.type === "undo") { ex.web_undo(); this.port.postMessage({ type: "undone", kind: ex.web_undo_last ? ex.web_undo_last() : 0 });
       } else if (m.type === "touch") { if (ex.web_touch) ex.web_touch(m.phase, m.x, m.y);
       } else if (m.type === "midisel") { if (ex.web_midi_sel_set) ex.web_midi_sel_set(m.on ? 1 : 0);

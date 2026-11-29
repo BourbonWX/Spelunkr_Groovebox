@@ -6,9 +6,10 @@
  * where the device's output would (web_feed), through POLISH, then the tape, as the site's chain is.
  *
  *   spelunkr-lofi IN.wav OUT.wav [options]
- *   --tape clean|slow|slower     clean: DIGITAL VAPOR's knobs (or none: POLISH alone); slow / slower: the X-28
+ *   --tape clean|real|slow|slower  clean: DIGITAL VAPOR's knobs (or none: POLISH alone); real: the X-28 at the
+ *                                speed it recorded (its tone, no slowing); slow / slower: the X-28
  *   --lo N --hi N                X-28 EQ, 0..20 half-hour steps (10 = 12 o'clock)
- *   --trim DB                    0..18 dB into the tape        --nr 0|1   BOULBY NR (1)
+ *   --trim DB                    0..18 dB into the tape        --nr 0|1   BOLBY NR (1)
  *   --slowed N --wow N --vinyl N --crush N                     DIGITAL VAPOR, 0..127 (tape clean)
  *   --eq-low DB --eq-mid DB --eq-high DB  -12..12              --eq-mid-at 250|700|1500|3500
  *   --excite air|shine|warm|bass  --excite-amt N 0..127
@@ -215,7 +216,7 @@ int main(int argc, char **argv)
     if (arg(argc, argv, "--seed"))                              /* (none: the site's own dice, as after its boot) */
         vap_rng = (uint32_t)num(argc, argv, "--seed", 1) * 0x9E3779B1u + 0x5EED1u;
     tape = arg(argc, argv, "--tape");
-    kind = !tape || !strcmp(tape, "clean") ? 0u : !strcmp(tape, "slower") ? 2u : 1u;
+    kind = !tape || !strcmp(tape, "clean") ? 0u : !strcmp(tape, "slower") ? 2u : !strcmp(tape, "real") ? 4u : 1u;
     if (kind) {
         web_vapor_kind(kind);
         web_vapor_eq((uint32_t)num(argc, argv, "--lo", 10), (uint32_t)num(argc, argv, "--hi", 10));

@@ -84,6 +84,14 @@ static const uint8_t TRK_CAP[5] = {NVOICE, NVOICE, NVOICE, NVOICE, NVOICE};
 #endif
 /* .. and on one drum of a kit (Ed, Nov 25: "any kind of kick and snare as well as either option on the two note Perc
  * track"): voice.c renders that voice on its own (POLISH_VOICE_ON: nonzero), squeezes it (POLISH_VOICE), adds it in */
+/* JAM (the Spelunkr web build, jam.c: what the player does, kept with the song): a player's note on track k (seq.c
+ * input_on / input_off), an FX key (keyboard_block), the lane's clock (seq.c, after LEAD), an UNDO now not the lane's */
+#ifndef JAM_NOTE
+#define JAM_NOTE(k, note, vel) ((void)0)
+#define JAM_FX(key, down) ((void)0)
+#define JAM_TICK() ((void)0)
+#define JAM_UNDO_GONE() ((void)0)
+#endif
 #ifndef POLISH_VOICE
 #define POLISH_VOICE_ON(t, v) 0
 #define POLISH_VOICE(t, v, b, n) ((void)0)

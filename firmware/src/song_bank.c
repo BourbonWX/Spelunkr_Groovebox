@@ -253,6 +253,7 @@ static void bank_snap(uint32_t kind, uint32_t p)
     bundo.pat = bank_pat[p % NBANK];
     bank_ulast = 1;
     lead_ulast = 0;
+    JAM_UNDO_GONE();
 }
 static int bank_undo(void)                              /* main: 1 done */
 {

@@ -16,6 +16,7 @@
 #define ST_SECTOR 4096u
 #define ST_PAYLOAD_OFF 256u
 #define ST_PAYLOAD_MAX (ST_SECTOR - ST_PAYLOAD_OFF)
+#define JAM_NOBJ (SPK_NU && RONDO_LAYOUT ? 15u : 0u)   /* the Spelunkr web build's JAM lane (jam.c), its objects */
 
 /* flash map (FL_DATA 0x97000..0xDFFFF, FL_GLOB 0xFC000.., FL_AUTO 0xE5000..0xE6FFF, FL_VBANK 0xE7000): settings 0xFC000, projects
  * 0x97000..0x9EFFF, user sample slots 0xA0000..0xDBFFF (eng_sample.c), user preset banks 0xDC000..0xDFFFF (upreset.c),
@@ -29,7 +30,10 @@
  * The FM6 voice bank (1.4.1, fm6_vbank.c): 0xE7000, the sector above the autosave, with a commit record of the same
  * kind (type OBJ_FM6VB, not an st_load object); a new bank is first staged in the autosave's older copy (fm6_vbank.c). */
 enum { OBJ_SETTINGS, OBJ_PROJECT0, OBJ_UPRESET0 = OBJ_PROJECT0 + 4, OBJ_FM6BANK = OBJ_UPRESET0 + 2, OBJ_UPFM6,
-       OBJ_AUTOSAVE, OBJ_BANK0, OBJ_LEAD = OBJ_BANK0 + (RONDO_LAYOUT ? 6 : 0), OBJ_COUNT = OBJ_LEAD + (SPK_NU ? 1 : 0) };
+       OBJ_AUTOSAVE, OBJ_BANK0, OBJ_LEAD = OBJ_BANK0 + (RONDO_LAYOUT ? 6 : 0), OBJ_JAM0 = OBJ_LEAD + 1,
+       OBJ_COUNT = OBJ_LEAD + (SPK_NU ? 1 + JAM_NOBJ : 0) };
+/* (JAM, jam.c: OBJ_JAM0.. JAM_NOBJ objects, an A/B pair each from 0xA2000, in the FM-1's user sample slots 0..2, which
+ * the web never writes; OBJ_COUNT stays below OBJ_FM6VB) */
 /* (the Spelunkr web build, SPK_NU: OBJ_LEAD, LEAD's sound and lanes (lead.c), in the FM-1's user sample slot 0's first
  * two sectors 0xA0000 / 0xA1000, which the web never writes: its samples live in RAM) */
 /* RONDO: the PATTERN BANK's A..F (song_bank.c), an A/B pair each in the top 48 KiB of user sample slot 3
@@ -76,6 +80,8 @@ static uint32_t st_sector(uint32_t obj, uint32_t copy)  /* flash offset of copy 
         return 0xE5000u + copy * ST_SECTOR;
     if (SPK_NU && obj == OBJ_LEAD)
         return 0xA0000u + copy * ST_SECTOR;
+    if (JAM_NOBJ && obj >= OBJ_JAM0 && obj < OBJ_JAM0 + JAM_NOBJ)
+        return 0xA2000u + (obj - OBJ_JAM0) * 2u * ST_SECTOR + copy * ST_SECTOR;
     if (obj >= OBJ_BANK0)
         return ST_BANK_BASE + (obj - OBJ_BANK0) * 2u * ST_SECTOR + copy * ST_SECTOR;
     if (obj >= OBJ_UPRESET0)

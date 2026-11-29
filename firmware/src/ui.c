@@ -1060,6 +1060,7 @@ static void load_begin(track_t *t, uint32_t what)
 {
     uint32_t i = trk_index(t);
 #if SPK_NU
+    JAM_UNDO_GONE();                              /* (nor JAM's last KEEP: jam.c) */
     lead_ulast = 0;                               /* (UNDO now undoes this, not LEAD's last take: lead.c, */
     bank_ulast = 0;                               /* or a pattern copied / cleared: song_bank.c) */
 #endif

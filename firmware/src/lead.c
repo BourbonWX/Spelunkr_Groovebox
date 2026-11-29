@@ -170,6 +170,7 @@ static void lead_snap(void)                             /* the lanes as they are
     memcpy(lead_un, lead_n, sizeof lead_n);
     lead_uok = lead_ulast = 1;
     bank_ulast = 0;
+    JAM_UNDO_GONE();
 }
 static void lead_rec_end(void)                          /* (ISR) the take over: its notes still held closed here */
 {
@@ -191,6 +192,7 @@ static void lead_rec_key(uint32_t note, int on)        /* (ISR, phantom.c) a pla
     int32_t pos;
     note &= 127u;
     if (!lead_recording()) {
+        jam_lead(note, (uint32_t)on);                   /* (not into LEAD's lanes: JAM's, jam.c) */
         if (!on)
             lead_held[note] = 0;
         return;

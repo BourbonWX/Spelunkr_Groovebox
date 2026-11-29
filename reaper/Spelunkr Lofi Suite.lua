@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Spelunkr Lofi Suite for Reaper: the selected items through the Spelunkr Groovebox's POLISH and VAPOR (DIGITAL VAPOR, or
--- BOURBY'S FOSTEX X-28 at SLOW / SLOWER), each onto a new track under its own, the originals left alone.
+-- the FOSTEX X-28 at REAL SPEED / SLOW / SLOWER), each onto a new track under its own, the originals left alone.
 -- Needs spelunkr-lofi (spelunkr-lofi.exe on Windows) in the same folder as this script.
 -- https://github.com/BourbonWX/Spelunkr_Groovebox (reaper/)
 
@@ -16,11 +16,11 @@ local exe = here .. sep .. (win and "spelunkr-lofi.exe" or "spelunkr-lofi")
 
 -- the settings: one line each, remembered between runs
 local FIELDS = {
-  {"Tape: clean / slow / slower", "slow"},
+  {"Tape: clean / real / slow / slower", "slow"},
   {"X-28 EQ LO (o'clock, 12 = flat)", "12"},
   {"X-28 EQ HI (o'clock, 12 = flat)", "12"},
   {"X-28 TRIM into tape (0-18 dB)", "12"},
-  {"X-28 BOULBY NR (on / off)", "on"},
+  {"X-28 BOLBY NR (on / off)", "on"},
   {"DIGITAL SLOWED (0-127, tape clean)", "0"},
   {"DIGITAL WOW (0-127, tape clean)", "0"},
   {"DIGITAL VINYL (0-127, tape clean)", "0"},
@@ -65,7 +65,7 @@ local function ask()
   if not ok then return nil end
   local v = split(got)
   local a, tape = {}, (v[1] or ""):lower()
-  if tape ~= "clean" and tape ~= "slow" and tape ~= "slower" then return nil, "Tape is clean, slow or slower." end
+  if tape ~= "clean" and tape ~= "real" and tape ~= "slow" and tape ~= "slower" then return nil, "Tape is clean, real, slow or slower." end
   a[#a + 1] = "--tape " .. tape
   local label
   if tape ~= "clean" then

@@ -147,6 +147,26 @@ last track (or click the **LEAD** row under the tracks), then play the keys.
   plays back every time it comes round, even when you've gone back to the other tracks. Record again to add more.
 - **CLEAR** on the LEAD row takes this pattern's LEAD notes away; **UNDO** brings back the last take or clear.
 - LEAD is saved with the song and goes along in exports and song codes.
+- Played without RECORD, LEAD isn't lost either: **KEEP THAT** keeps it as part of your jam (below).
+
+## JAM: keep what you play
+
+Whatever you play over the song while it plays is remembered: notes on the keys or a MIDI keyboard, LEAD played
+without RECORD, taps on the **PADS**, the **FX keys**, your moves on the **FX pads**, and mutes, solos, faders and pans
+on the mixer. (Anything you RECORD into a track's steps goes there as usual instead.)
+
+- **KEEP THAT** (in the song bar, next to KEY; **KEEP** at the bottom on a phone) keeps your last jam. From then on it
+  plays back with the song every time you press PLAY, under whatever you play next, and it's saved, exported and shared
+  in song codes with the song. Pressing PLAY again just to listen doesn't lose it: the next jam starts when you next
+  play something.
+- **JAM REC** keeps every jam by itself when you stop (or when you turn it off).
+- **Layers**: a new pass only replaces what you touched, and only from your first move on it to your last. Do the pads
+  one time through, then FX sweeps on the next, then the faders.
+- The **JAM** row under LEAD shows how much is kept and follows it while it plays: **M** mutes it (the song plays
+  without it; it stays kept), **CLEAR** empties it, and **UNDO** takes back the last KEEP THAT or CLEAR.
+- The jam runs from when you press PLAY (in a SONG, from its start), so start from the top when you jam. Faders, mutes
+  and pans the jam moves go back to where they were when the music stops.
+- A NEW, RANDOM or freshly GENERATEd song starts with no jam.
 
 ## Your own samples
 
@@ -202,16 +222,17 @@ another take); **OFF** takes it all off. It is saved
 with the song and heard in exports and shared links.
 
 The drop-down beside the title picks the kind of VAPOR: **DIGITAL VAPOR** is the four controls above, emulating analog
-audio equipment; **ANALOG VAPOR** has two settings modeled after Bourby's
-[Fostex X-28](https://www.muzines.co.uk/articles/fostex-x28/7544) cassette 4-track, measured from his test tape: the song recorded at the deck's fastest speed with Dolby on, then
-played back slower, with the tape's dark top end, its little bump in the lows, the way it squeezes when it's pushed,
-the capstan's flutter and its quiet hiss. It has two settings: **SLOW** (the pitch knob at 12 o'clock, about 3
-semitones down) and **SLOWER** (all the way down, about 6.6). It records the finished mix, after POLISH, as Bourby
-does. **BOULBY NR** (on to start) is the deck's noise reduction: about half the hiss; off, the tape hisses louder.
-**TRIM** (0 to +18 dB, +12 to start, Bourby's pick) is the X-28's trim: how hot the finished mix, POLISH and its exciter
+audio equipment; **ANALOG VAPOR** runs your song through a [Fostex X-28](https://www.muzines.co.uk/articles/fostex-x28/7544)
+for authentic tape saturation. The cassette 4-track was measured from a test tape: the song recorded at the deck's
+fastest speed with its noise reduction on, with the tape's dark top end, its little bump in the lows, the way it
+squeezes when it's pushed, the capstan's flutter and its quiet hiss. It has three settings: **REAL SPEED** (played back
+at the speed it was recorded: the tape's sound with your song's tempo and key left alone), **SLOW** (the pitch knob at
+12 o'clock, about 3 semitones down) and **SLOWER** (all the way down, about 6.6). It records the finished mix, after
+POLISH. **BOLBY NR** (on to start) is the deck's noise reduction: about half the hiss; off, the tape hisses louder.
+**TRIM** (0 to +18 dB, +12 to start) is the X-28's trim: how hot the finished mix, POLISH and its exciter
 included, goes onto the tape. Higher, the tape squeezes the peaks and the vibes and drums grow harmonics, the hiss sinks
 under the music; the song stays about as loud. **EQ LO** and **EQ HI** are the deck's own two-band EQ, measured knob by
-knob on Bourby's X-28: up to 12 dB of cut or boost each, broad shelves (the bass reaching up past 600 Hz, the treble
+knob on a real X-28: up to 12 dB of cut or boost each, broad shelves (the bass reaching up past 600 Hz, the treble
 from 1 to 2 kHz up). They act after the tape, as on the deck, so the hiss and hum follow them.
 
 
@@ -258,7 +279,7 @@ browser, in a SAVE file and in a song code, and heard in exports and stems. **NE
 - Everything saves in this browser as you go.
 - **SHARE ▸ SHARE THIS SONG** gives your song a short code, like `SPGB_7K2QX9A`, and a link. Whoever opens the link, or types the code
   into **SHARE ▸ OPEN A CODE**, hears your song in their own groovebox and can carry on from it. The samples your song plays go with
-  it (only those, cut to their trim), into the same sample slots on their side. A code lasts **a month** (30 days from when you shared it), then it
+  it (only those, cut to their trim), into the same sample slots on their side. The jam you kept goes too. A code lasts **a month** (30 days from when you shared it), then it
   expires; **FILE ▸ SAVE PROJECT** keeps a song for good. Every SHARE makes a new code: if a friend opens yours, changes the song and
   shares it back, that's a new code, and yours still holds the song as you sent it.
 - **AUDIO ▸ EXPORT WAV** renders the song (or the pattern) to a WAV, with a WAV a track if you like. Tick
