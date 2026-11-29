@@ -5,7 +5,7 @@ compatibility_date = "2025-06-01"
 
 [vars]
 # the pages allowed to upload (reading a code works from anywhere)
-ALLOWED_ORIGINS = "https://bourbonwx.github.io,http://localhost:8769"
+ALLOWED_ORIGINS = "https://spgb.app,https://bourbonwx.github.io,http://localhost:8769"
 # shares a visitor may make in a UTC day (counted in R2; 0 = no daily cap)
 DAILY_SHARES = "50"
 # how long a code lasts, in days from the moment it was shared (each code its own clock; 0 = until deleted). Keep the bucket's lifecycle rule the same:

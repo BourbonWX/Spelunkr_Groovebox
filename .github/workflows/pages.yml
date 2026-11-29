@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Builds the groovebox site (tools/make_emu_site.sh) on every push to main and publishes it with GitHub Pages.
+# Builds the groovebox site (tools/make_emu_site.sh) on every push to main and publishes it to https://spgb.app
+# (Cloudflare, needs the CLOUDFLARE_API_TOKEN repository secret) and to GitHub Pages.
 # Once, in the repository: Settings > Pages > Build and deployment > Source: GitHub Actions.
 name: Pages
 
@@ -41,8 +42,16 @@ jobs:
         run: python -c "import sys; sys.path.insert(0, 'tools'); import build; build.generate()"
       - name: Site
         env:
-          SHARE_API: ${{ vars.SHARE_API }}   # the share-codes Worker's address (share-worker/README.md); empty: long links
+          SHARE_API: ${{ vars.SHARE_API || 'https://spgb-share.spelunkr.workers.dev' }}   # the share-codes Worker (share-worker/README.md)
         run: sh tools/make_emu_site.sh
+      - name: spgb.app
+        # the same folder as a Cloudflare Worker's static files (app-worker/); skipped until the secret is set
+        if: env.CF_TOKEN != ''
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        working-directory: app-worker
+        run: npx --yes wrangler@4 deploy
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

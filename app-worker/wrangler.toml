@@ -1,0 +1,10 @@
+# The groovebox site at https://spgb.app: static files only (no Worker code), built by tools/make_emu_site.sh.
+# The spgb.app custom domain was attached once by hand (Workers > spgb-app > Domains); deploys leave it alone, so the
+# CI token needs only Account > Workers Scripts > Edit.
+name = "spgb-app"
+account_id = "a6dc6b645dea42e9a7a0a682cd1508c6"
+compatibility_date = "2026-11-01"
+workers_dev = false
+
+[assets]
+directory = "../build/spelunkr-groovebox-web"
