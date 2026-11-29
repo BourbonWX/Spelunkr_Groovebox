@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Spelunkr Lofi Suite for Reaper (reaper/): builds the Linux and Windows zips whenever the engine or the suite changes,
+# runs each program on a test WAV (the Windows one on Windows), and keeps the zips as this run's artifacts.
+name: Lofi Suite
+
+on:
+  push:
+    branches: [main]
+    paths: ["reaper/**", "web/emu/felucca_web.c", "firmware/**", "tools/**", ".github/workflows/lofi.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64 libfribidi0 zip
+          pip install numpy scipy pillow markdown fonttools
+      - name: Generate
+        run: python -c "import sys; sys.path.insert(0, 'tools'); import build; build.generate()"
+      - name: Build
+        run: sh reaper/build.sh
+      - name: Test (Linux)
+        run: |
+          python reaper/test_tone.py build/lofi/tone.wav
+          build/lofi/spelunkr-lofi build/lofi/tone.wav build/lofi/out.wav --tape slow --lo 14 --hi 12 --excite warm
+          python reaper/test_tone.py --check build/lofi/out.wav 0.80 0.86
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spelunkr-lofi-suite-linux
+          path: build/lofi/pack-linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: spelunkr-lofi-suite-windows
+          path: build/lofi/pack-windows
+
+  test-windows:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: spelunkr-lofi-suite-windows
+          path: pack
+      - name: Test (Windows)
+        shell: bash
+        run: |
+          pip install numpy
+          python reaper/test_tone.py tone.wav
+          "pack/Spelunkr Lofi Suite/spelunkr-lofi.exe" tone.wav out.wav --tape slower --nr 0
+          python reaper/test_tone.py --check out.wav 0.66 0.70
