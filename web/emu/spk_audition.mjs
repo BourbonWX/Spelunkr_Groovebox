@@ -11,10 +11,11 @@ const wasm = fs.readFileSync(wasmPath);
 let fails = 0;
 const check = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) fails++; };
 const KIT0 = 40, CKIT = 14, SAMPLE = 4;
-const KITS = ["CRATE", "BEDROOM", "VAPOR 808", "LINN", "GATED", "NES", "GAMEBOY", "SNES"];
+const KITS = ["CRATE", "BEDROOM", "VAPOR 808", "LINN", "GATED", "NES", "GAMEBOY", "SNES", "CLUB 909", "BREAKS"];   // (presets 40..49)
 const ROWS = [["BD", 36], ["SD", 38], ["CP", 39], ["CH", 42], ["OH", 46], ["TM", 45], ["RS", 37], ["CB", 56]];
 const PRESETS = ["LOFI PIANO", "MALL EP", "DREAM VIBES", "SMOOTH SAX", "GLASS PAD", "KALIMBA", "MUSIC BOX", "WORN TAPE",
-  "MARIMBA", "UPRIGHT", "FM PIANO", "VIBES", "GLOCK", "NIGHT SAX", "8BIT KEYS", "VHS VIBES"];
+  "MARIMBA", "UPRIGHT", "FM PIANO", "VIBES", "GLOCK", "NIGHT SAX", "8BIT KEYS", "VHS VIBES",
+  "ORCH HIT", "BRASS STAB", "HOUSE PIANO", "RAVE PIANO", "HOOVER", "VAPOR ORCH"];   // (Nov 29: the stabs, after the user slots)
 
 async function device() {
   const { instance } = await WebAssembly.instantiate(wasm, WASI_STUB);

@@ -35,13 +35,20 @@ The buttons at the top are menus: **SONG** (new, random), **AUDIO** (record live
 open one, the playlist), **FILE** (save and open a project) and **HELP** (the tour, this guide, the manual, the hover tips on or off). **UNDO**
 is a plain button.
 
-- **SONG ▸ NEW SONG**, **SONG ▸ PRESETS** and **SONG ▸ 🎲 RANDOM SONG**: a blank song, a backing track, or a whole
+- **SONG ▸ NEW SONG**, **SONG ▸ GENERATE** and **SONG ▸ 🎲 RANDOM SONG**: a blank song, a backing track, or a whole
   random song to play with. All three ask first, and **UNDO** brings your song back.
-  **PRESETS** work like a Yamaha QY-70's styles: four for each genre (VAPORWAVE, CHILLWAVE, LO-FI, CITY POP, FUTURE
-  FUNK, CHIPTUNE, ELECTRO), each shown with its tempo and key, your last pick remembered. A preset is drums,
-  percussion, bass and chords in the six sections below (A intro, B main A, C main B, D break, E ending, F a fill into
-  main B) arranged into a song, with **SYNTH 3** and **LEAD** left empty for your own tune. Loading one picks SYNTH 3
-  and turns on *keys stay in key*, so whatever you play over it fits.
+  **GENERATE** makes a backing track to play over. Pick a **GENRE** (19 of them, in four groups: lo-fi and chill:
+  VAPORWAVE, CHILLWAVE, LO-FI, TRIP-HOP, BOOM BAP; retro: CITY POP, FUTURE FUNK, SYNTHWAVE, EUROBEAT, CHIPTUNE; club:
+  HOUSE, TECHNO, TRANCE, UK GARAGE, ELECTRO; breaks: BREAKBEAT, JUNGLE, DRUM & BASS, FOOTWORK) and a **KEY** (any major
+  or minor key, or ANY), then light the parts to make: **DRUMS**, **PERC**, **CHORDS**, **BASS**. You get the six
+  sections below (A intro, B main A, C main B, D bridge, E ending, F a build into main B) arranged into a song, with
+  **SYNTH 3** and **LEAD** left empty for your own tune; SYNTH 3 is picked and *keys stay in key* is on, so whatever you
+  play over it fits. Parts you don't light come out empty (with a sound of the genre's ready on the track).
+  Open it again with the **same genre and key** and only the parts you light are made again, in every section: the
+  others stay as they are, your changes too, and so do the tempo and the arrangement. Like the chords but not the drums?
+  Light only DRUMS. New chords? Light CHORDS and BASS together, so the bass follows them. Tick *Start a new song
+  instead* to start over in the same genre and key. A different genre or key always starts a new song. UNDO takes a
+  generate back, and UNDO again puts it back.
   **RANDOM SONG** writes a whole song, tune and all, in a genre the dice pick. Each genre has its own tempos, chords
   (the 7ths and 9ths, the borrowed minor IV of city pop), drum grooves, bass lines and sounds. **VAPORWAVE** is what
   vaporwave is: another genre's song (city pop most often, else lo-fi, chillwave or future funk) put through **VAPOR**,

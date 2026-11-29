@@ -26,8 +26,18 @@ The kits (KITS):
   NES        the 2A03: the triangle's dropping kick, the 15-bit LFSR noise (and its short metallic mode), pulses
   GAMEBOY    the DMG: the 4-bit wave channel's kick, 7- and 15-bit noise, 64 Hz envelope steps
   SNES       VCSL's kit as a 16-bit console played it: 11 kHz BRR blocks, Gaussian interpolation, the echo
+  CLUB 909   (Nov 29 2026, for house, techno, trance, UK garage, eurobeat) a 909 synthesized: the kick's fast sweep and
+             click, the snappy two-tone snare, the bright clap, 6-bit metallic hats, a ride in the CB row
+  BREAKS     (Nov 29 2026, for jungle, drum & bass, breakbeat, trip-hop) VCSL's kit as a sampled funk break: tuned up,
+             squashed, a small room, 12 bit
+The kits past the first eight (FK_NOLD) come after the user samples' kits in the KIT's MODEL list (eng_cycle.c), so a
+song's user kits keep their numbers: `gen_spk_samples.py --prepare-kits VCSL_DIR NAME ...` adds or remakes just those.
 The instruments (INSTS): UPRIGHT (piano), FM PIANO (the TX81Z's), VIBES, MARIMBA, GLOCK, KALIMBA, SAX (looped),
 GLASS (wine glasses, looped). PRESETS: the SAMPLE engine's factory sounds on them (WOW, AGE: eng_sample.c).
+(Nov 29 2026, the stabs for the new genres) ORCH (an 80s sampler's orchestra hit: synth strings and brass, VCSL's
+timpani, 8 bit), BRASS (a synth brass section stab), HOUSE (VCSL's Steinway, dampened, bright and squashed: the house
+piano), HOOVER (the rave hoover, its dive, looped). They come after the user samples' slots in SET's list (SMP_NSETS
+stays 8: eng_sample.c SMP_NEWSET), so a song's user samples keep their numbers: `--prepare-insts VCSL_DIR NAME ...`.
 """
 import hashlib
 import json
@@ -106,7 +116,15 @@ PRESETS = [
     ("NIGHT SAX", "SAX", dict(cut=72, wow=40, age=52), (8, 127, 127, 60), (0, 0, 30, 60), 1, "L"),
     ("8BIT KEYS", "FM PIANO", dict(bits=80, cut=118), (0, 127, 127, 50), (0, 0, 16, 20), 0, "K"),
     ("VHS VIBES", "VIBES", dict(cut=78, wow=96, age=72), (10, 127, 127, 90), (0, 30, 20, 70), 0, "P"),
+    # (Nov 29: the stabs)
+    ("ORCH HIT", "ORCH", dict(), (0, 127, 127, 40), (0, 0, 10, 40), 0, "U"),
+    ("BRASS STAB", "BRASS", dict(cut=120), (0, 127, 127, 36), (0, 20, 12, 30), 0, "K"),
+    ("HOUSE PIANO", "HOUSE", dict(), (0, 127, 127, 50), (0, 0, 14, 30), 0, "K"),
+    ("RAVE PIANO", "HOUSE", dict(bits=60, drv=30), (0, 127, 127, 40), (0, 0, 20, 26), 0, "K"),
+    ("HOOVER", "HOOVER", dict(), (4, 127, 127, 40), (20, 40, 10, 30), 1, "L"),
+    ("VAPOR ORCH", "ORCH", dict(cut=90, wow=50, age=40), (0, 127, 127, 60), (0, 0, 20, 60), 0, "U"),
 ]
+NOLD = 8   # the sets before the user samples' slots in SET's list (eng_sample.c SMP_NSETS); the rest come after them
 
 
 # ---------------------------------------------------------------- DSP helpers
@@ -317,6 +335,85 @@ def k808_cowbell():
     return x * (0.6 * np.exp(-t / 0.05) + 0.4 * np.exp(-t / 0.28))
 
 
+# ---------------------------------------------------------------- the 909 (CLUB 909)
+def k909_kick(rng):
+    t = t_axis(0.9)
+    f = 52 + 150 * np.exp(-t / 0.012) + 30 * np.exp(-t / 0.06)
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.32)
+    click = hp(rng.standard_normal(len(t)), 2500) * np.exp(-t / 0.0025) * 0.5
+    x[: int(0.0015 * SR)] += np.linspace(0.8, 0, int(0.0015 * SR))
+    return np.tanh(2.2 * (x + click))
+
+
+def k909_snare(rng):
+    t = t_axis(0.5)
+    tone = (np.sin(2 * np.pi * np.cumsum(190 * (1 + 0.3 * np.exp(-t / 0.01))) / SR) * np.exp(-t / 0.06)
+            + 0.7 * np.sin(2 * np.pi * np.cumsum(340 * (1 + 0.2 * np.exp(-t / 0.01))) / SR) * np.exp(-t / 0.04))
+    sn = bp(rng.standard_normal(len(t)), 2200, 9000) * (0.75 * np.exp(-t / 0.14) + 0.25 * np.exp(-t / 0.03))
+    return np.tanh(1.4 * (0.6 * tone + 0.8 * sn))
+
+
+def k909_clap(rng):
+    t = t_axis(0.6)
+    n = bp(rng.standard_normal(len(t)), 1000, 3800)
+    env = np.zeros_like(t)
+    for k, o in enumerate((0.0, 0.009, 0.018, 0.027)):
+        m = t >= o
+        env[m] += np.exp(-(t[m] - o) / (0.003 if k < 3 else 0.12)) * (1 if k < 3 else 1.0)
+    return verb(n * env, 0.25, 0.3, 0.12, 21, 8000)
+
+
+METAL909 = [263.0, 400.0, 421.0, 474.0, 587.0, 845.0]
+
+
+def k909_metal(dur, decay, lo=7500, bits=6):
+    t = t_axis(dur)
+    m = sum(sq(f, t) for f in METAL909)
+    m = hp(bp(m, lo, 13000, 2), lo)
+    return crush(m * np.exp(-t / decay), 32000, bits)     # (its hats were 6-bit samples)
+
+
+def k909_tom(rng):
+    t = t_axis(0.7)
+    f = 130 * (1 + 0.5 * np.exp(-t / 0.05))
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.2)
+    return x + 0.15 * bp(rng.standard_normal(len(t)), 400, 4000) * np.exp(-t / 0.03)
+
+
+def k909_rim(rng):
+    t = t_axis(0.12)
+    x = np.sin(2 * np.pi * 500 * t) * np.exp(-t / 0.012) + 0.8 * np.sin(2 * np.pi * 1720 * t) * np.exp(-t / 0.006)
+    return np.tanh(2 * (x + 0.4 * hp(rng.standard_normal(len(t)), 3000) * np.exp(-t / 0.002)))
+
+
+def k909_kit():
+    rng = np.random.default_rng(0x909)
+    return [k909_kick(rng), k909_snare(rng), k909_clap(rng), k909_metal(0.2, 0.028), k909_metal(0.8, 0.22),
+            k909_tom(rng), k909_rim(rng), k909_metal(1.2, 0.45, lo=5000, bits=6) * 0.8]   # (the CB row: a ride)
+
+
+# ---------------------------------------------------------------- a sampled break (BREAKS)
+def squash(x, thresh_db=-22.0, ratio=6.0, att=0.001, rel=0.08, makeup=True):
+    """a fast compressor (the break bus's): the tail and the room brought up"""
+    th = 10 ** (thresh_db / 20)
+    a, r = np.exp(-1 / (att * SR)), np.exp(-1 / (rel * SR))
+    env, g = 0.0, np.empty_like(x)
+    for i, v in enumerate(np.abs(x)):
+        env = a * env + (1 - a) * v if v > env else r * env + (1 - r) * v
+        g[i] = 1.0 if env <= th else (th * (env / th) ** (1 / ratio)) / env
+    y = x * g
+    return y / (np.abs(y).max() or 1) if makeup else y
+
+
+def breakify(x, semis=2, room_wet=0.35, seed=31):
+    """a drum hit as a sampled funk break: played a little fast (a 33 on 45), squashed, a small room, 12 bit at 32 kHz"""
+    y = varispeed(x, semis)
+    y = verb(y, room_wet, 0.35, 0.09, seed, 7000)
+    y = squash(y)
+    y = lp(hp(y, 45), 9500, 2)
+    return tape(crush(y, 32000, 12), 1.5)
+
+
 # ---------------------------------------------------------------- the 2A03 (NES)
 CPU = 1789773
 FRAME = SR // 60                  # an envelope step (the frame counter's quarter frames are finer: 240 Hz)
@@ -492,6 +589,12 @@ def kits(root):
     k["SNES"] = ([echo(brr(s(key)), 0.112, 0.32 if key not in ("kick", "hat") else 0.15) for key in
                   ("kick", "snare", "clap", "hat", "hat_open", "tom", "side", "cowbell")],
                  [0.7, 0.75, 0.7, 0.2, 0.85, 0.85, 0.4, 0.5])
+    # (Nov 29) CLUB 909 and BREAKS: past the first eight (FK_NOLD), after the user samples' kits
+    k["CLUB 909"] = (k909_kit(), [0.6, 0.38, 0.45, 0.14, 0.7, 0.55, 0.12, 1.1])
+    k["BREAKS"] = ([breakify(s(key), semis, wet, 31 + i) for i, (key, semis, wet) in enumerate(
+        (("kick", 2, 0.25), ("snare", 2, 0.45), ("clap", 1, 0.4), ("hat", 1, 0.2), ("hat_open", 1, 0.3),
+         ("tom", 1, 0.4), ("side", 2, 0.35), ("tamb", 1, 0.25)))],
+                   [0.55, 0.45, 0.45, 0.14, 0.6, 0.6, 0.22, 0.4])
     return k
 
 
@@ -569,6 +672,110 @@ def insts(root):
     return out
 
 
+# ---------------------------------------------------------------- the stabs (Nov 29 2026)
+def bl_saw(ph, fmax):
+    """a band-limited saw on a phase in cycles (its frequency may move: fmax its highest)"""
+    K = max(1, int(18000 / fmax))
+    return sum(np.sin(2 * np.pi * k * ph) / k for k in range(1, K + 1)) * (2 / np.pi)
+
+
+def phase(f):
+    return np.cumsum(np.broadcast_to(f, f.shape) / SR)
+
+
+def stab_orch(root, f0=261.63):
+    t = t_axis(1.2)
+    strings = sum(bl_saw(phase(np.full_like(t, f0 * o * 2 ** (d / 1200))), f0 * o * 1.01)
+                  for o in (0.5, 1, 2) for d in (-14, -6, 6, 14)) / 12
+    strings = lp(strings, 6000)
+    brass_raw = sum(bl_saw(phase(np.full_like(t, f0 * m)), f0 * m) * g for m, g in ((1, 1), (1.5, 0.6), (2, 0.7), (3, 0.3)))
+    brass = lp(brass_raw, 2200) + hp(brass_raw, 2200) * np.exp(-t / 0.04)
+    env = (1 - np.exp(-t / 0.002)) * (np.exp(-t / 0.22) + 0.15 * np.exp(-t / 0.7))
+    try:
+        sr, tm = read_any_wav(Path(root) / "Membranophones/Struck Membranophones/Timpani 1/Hit/Timpani1_Hit_v4_rr1_Sum.wav")
+        tm = np.asarray(tm, float)
+        if sr != SR:
+            tm = signal.resample_poly(tm, SR, sr)
+        tm = fit(start(tm - np.mean(tm), 0.02), 1.2)
+        tm = lp(tm, 1800) / (np.abs(tm).max() or 1)
+    except Exception:
+        tm = np.zeros_like(t)
+    rng = np.random.default_rng(0x0C)
+    cym = hp(rng.standard_normal(len(t)), 6000) * np.exp(-t / 0.15)
+    x = 0.55 * strings * env + 0.6 * brass * env + 0.5 * tm[:len(t)] + 0.08 * cym
+    x = verb(x / (np.abs(x).max() or 1), 0.2, 0.5, 0.18, 41, 6000)
+    return crush(x, 24000, 8)                                # (the 80s sampler's 8 bits)
+
+
+def stab_brass(f0):
+    t = t_axis(0.9)
+    raw = sum(bl_saw(phase(np.full_like(t, f0 * o * 2 ** (d / 1200))), f0 * o * 1.01) * g
+              for o, g in ((1, 1.0), (2, 0.35)) for d in (-12, -5, 0, 5, 12)) / 5
+    e = (1 - np.exp(-t / 0.008)) * np.exp(-t / 0.12)        # (the filter's sweep: open on the attack, closing)
+    x = lp(raw, 650) + (lp(raw, 4200) - lp(raw, 650)) * e
+    amp = (1 - np.exp(-t / 0.006)) * np.exp(-t / 0.45)
+    rng = np.random.default_rng(0xB5)
+    breath = bp(rng.standard_normal(len(t)), 900, 3200) * np.exp(-t / 0.04) * 0.08
+    return tape(x * amp + breath, 1.3)
+
+
+def stab_hoover(f0=130.81):
+    t = t_axis(2.4)
+    f = f0 * 2 ** (3 * np.exp(-t / 0.09) / 12)             # (its dive: from 3 semitones above)
+    x = 0
+    for d in (-20, -9, 9, 20):
+        ph = phase(f * 2 ** (d / 1200))
+        w = 0.5 + 0.3 * np.sin(2 * np.pi * (0.7 + d / 40) * t)   # (PWM: a saw less a shifted one)
+        x = x + bl_saw(ph, f0 * 1.6) - bl_saw(ph + w, f0 * 1.6)
+    x = x / 4 + 0.6 * bl_saw(phase(f / 2), f0)
+    x = lp(x, 5200) * (1 - np.exp(-t / 0.008))
+    return np.tanh(1.2 * x / (np.abs(x).max() or 1))
+
+
+def stab_house(root):
+    """the dampened Steinway (NoSus, loudest), bright, squashed, a little grit: the house piano"""
+    folder = Path(root) / "Chordophones/Zithers/Grand Piano, Steinway B/NoSus"
+    got = []
+    for p in sorted(folder.glob("*_vl4_rr1.wav")):
+        nm = name_midi(p.stem)
+        if nm is None:
+            continue
+        sr, x = read_any_wav(p)
+        x = np.asarray(x, float)
+        if sr != SR:
+            x = signal.resample_poly(x, SR, sr)
+        x = start(x - np.mean(x), 0.02)
+        hz = detect_hz(list(x[: int(0.8 * SR)]), SR)
+        got.append((nm, hz, x))
+    offs = [round((hz_to_midi(hz) - nm) / 12) * 12 for nm, hz, _ in got if hz]
+    off = int(np.median(offs)) if offs else 0
+    zones = []
+    for nm, hz, x in got:
+        midi = nm + off
+        d = hz_to_midi(hz) - midi if hz else 0.0
+        cents = d if abs(d) < 0.5 else 0.0
+        x = fit(x, 1.4) * np.exp(-t_axis(1.4)[: min(len(x), int(1.4 * SR))] / 0.7)
+        x = x + hp(x, 2500) * 1.0                            # (bright)
+        x = squash(x / (np.abs(x).max() or 1), -16.0, 4.0, 0.002, 0.12)
+        x = crush(np.tanh(1.3 * x), 32000, 12)
+        zones.append((fade_end(x, 0.3), int(round((midi + cents) * 16))))
+    return zones
+
+
+def stabs(root):
+    """name -> (kind, [(x at SR, root16, ls, le)]), as insts()"""
+    out = {"ORCH": ("oneshot", [(stab_orch(root), 60 * 16, 0, 0)]),
+           "BRASS": ("oneshot", [(stab_brass(130.81), 48 * 16, 0, 0), (stab_brass(261.63), 60 * 16, 0, 0)]),
+           "HOUSE": ("oneshot", [(x, r, 0, 0) for x, r in stab_house(root)])}
+    y, ls, le, q = find_loop(stab_hoover(), 130.81, 0.9, 2.1)
+    out["HOOVER"] = ("loop", [(y, 48 * 16, ls, le)])
+    for name, (kind, zones) in out.items():
+        g = max(np.abs(z[0]).max() for z in zones) or 1
+        out[name] = (kind, sorted(((z[0] / g * 0.89, *z[1:]) for z in zones), key=lambda z: z[1]))
+        print(f"  {name}: {len(zones)} zones, roots " + " ".join(str(z[1] // 16) for z in out[name][1]))
+    return out
+
+
 # ---------------------------------------------------------------- files
 def to_tr(x):
     return signal.resample_poly(x, 1, 2)
@@ -602,7 +809,7 @@ def prepare(root):
             rows.append(f)
         man["kits"].append({"name": name, "rows": rows})
         print(f"  kit {name}")
-    for name, (kind, zones) in insts(root).items():
+    for name, (kind, zones) in {**insts(root), **stabs(root)}.items():
         zl = []
         for k, (x, root16, ls, le) in enumerate(zones):
             f = f"insts/{name}/{k:02d}-{root16 // 16}.wav"
@@ -615,12 +822,74 @@ def prepare(root):
             write_wav(PREP / f, y)
             zl.append({"file": f, "root16": root16, "ls": ls2, "le": le2, "looped": kind == "loop"})
         man["insts"].append({"name": name, "kind": kind, "zones": zl})
+    write_manifest(man)
+
+
+def write_kit(name, hits, caps):
+    rows = []
+    for i, x in enumerate(hits):
+        cap = (caps or ROW_CAP)[i]
+        x = fade_end(fit(x - np.mean(x), cap), min(0.1, cap * 0.35))
+        y = norm(to_tr(x), -1.0) * ROW_GAIN[i]
+        f = f"kits/{name}/{i}-{ROWS[i]}.wav"
+        write_wav(PREP / f, y)
+        rows.append(f)
+    return {"name": name, "rows": rows}
+
+
+def prepare_kits(root, names):
+    """only the kits named, made again or added (after the others, in kits()' order), the rest of assets/samples-spk as it is"""
+    man = json.loads((PREP / "spk.json").read_text())
+    have = {k["name"]: i for i, k in enumerate(man["kits"])}
+    for name, (hits, caps) in kits(root).items():
+        if name not in names:
+            continue
+        ent = write_kit(name, hits, caps)
+        if name in have:
+            man["kits"][have[name]] = ent
+        else:
+            man["kits"].append(ent)
+        print(f"  kit {name}")
+    write_manifest(man)
+
+
+def write_inst(name, kind, zones):
+    zl = []
+    for k, (x, root16, ls, le) in enumerate(zones):
+        f = f"insts/{name}/{k:02d}-{root16 // 16}.wav"
+        y = to_tr(x)
+        if kind == "loop":
+            ls2, le2 = ls // 2, le // 2
+            y = y[:le2 + 1]
+        else:
+            ls2 = le2 = len(y) - 1
+        write_wav(PREP / f, y)
+        zl.append({"file": f, "root16": root16, "ls": ls2, "le": le2, "looped": kind == "loop"})
+    return {"name": name, "kind": kind, "zones": zl}
+
+
+def prepare_insts(root, names):
+    """only the stabs named, made again or added after the others, the rest of assets/samples-spk as it is"""
+    man = json.loads((PREP / "spk.json").read_text())
+    have = {k["name"]: i for i, k in enumerate(man["insts"])}
+    for name, (kind, zones) in stabs(root).items():
+        if name not in names:
+            continue
+        ent = write_inst(name, kind, zones)
+        if name in have:
+            man["insts"][have[name]] = ent
+        else:
+            man["insts"].append(ent)
+    write_manifest(man)
+
+
+def write_manifest(man):
     (PREP / "spk.json").write_text(json.dumps(man, indent=1) + "\n")
     (PREP / "SOURCES.txt").write_text(
         "Spelunkr Groovebox sounds (tools/gen_spk_samples.py --prepare).\n"
         "Recorded instruments and the acoustic kits: Versilian Community Sample Library (VCSL), Versilian Studios\n"
         "and contributors, CC0 1.0 (https://github.com/sgossner/VCSL), processed here (aged, crushed, looped).\n"
-        "VAPOR 808, NES and GAMEBOY: synthesized by the script (GPL-3.0 like the rest of the source).\n")
+        "VAPOR 808, CLUB 909, NES and GAMEBOY: synthesized by the script (GPL-3.0 like the rest of the source).\n")
 
 
 # ---------------------------------------------------------------- the headers
@@ -659,6 +928,9 @@ def header_kits(man):
          f"#define FK_NSET {len(names)}", f"#define FK_RATE {TR}u",
          "static const char *const FK_SET_NAME[FK_NSET] = {" + ", ".join(f'"{n}"' for n in names) + "};",
          "#define FK_SET_NAMES_INIT " + ", ".join(f'"{n}"' for n in names),
+         f"#define FK_NOLD {min(8, len(names))}   /* the sets before the user samples' kits in the MODEL list (eng_cycle.c) */",
+         "#define FK_SET_NAMES_OLD " + ", ".join(f'"{n}"' for n in names[:8]),
+         "#define FK_SET_NAMES_NEW " + (", ".join(f'"{n}"' for n in names[8:]) or "/* none */"),
          "static const int16_t FK_STEP[89] = {" + ", ".join(map(str, IMA_STEP)) + "};",
          "typedef struct { uint32_t off, n; } fk_hit_t;   /* off: bytes into FK_DATA (two samples a byte, low nibble first) */",
          "static const fk_hit_t FK_HIT[FK_NSET * 8] = {"]
@@ -703,12 +975,14 @@ def header_samples(man):
     L.append("static const smp_set_t SMP_SETS[] = {")
     L += [f'    {{"{n}", {z0}, {nz}}},' for n, z0, nz in sets]
     L.append("};")
-    L.append(f"#define SMP_NSETS {len(sets)}")
+    L.append(f"#define SMP_NSETS {min(NOLD, len(sets))}   /* the sets before the user samples' slots in SET's list */")
+    L.append(f"#define SMP_NNEW {max(0, len(sets) - NOLD)}   /* the sets after them (Nov 29: the stabs): SMP_SETS[SMP_NSETS ..] */")
+    L.append("#define SMP_NEWSET(j) (SMP_NSETS + SMP_USER_SLOTS + (j))   /* a new set's SET value */")
     L.append(f"#define SMP_NPRESETS {len(PRESETS)}")
     L.append("static const preset_t SMP_PRESET_TABLE[] = {")
     for name, st, ev, env, fx, mono, _ in PRESETS:
         loop = 1 if any(i["kind"] == "loop" for i in man["insts"] if i["name"] == st) else 0
-        e = [sidx[st], ev.get("tune", 0), ev.get("bits", 0), loop, ev.get("cut", 127), ev.get("wow", 0),
+        e = [sidx[st] if sidx[st] < NOLD else f"SMP_NEWSET({sidx[st] - NOLD})", ev.get("tune", 0), ev.get("bits", 0), loop, ev.get("cut", 127), ev.get("wow", 0),
              ev.get("drv", 0), ev.get("age", 0)]
         L.append(f'    {{"{name}", {{{", ".join(map(str, e))}}}, {{{", ".join(map(str, env))}}}, 0, {mono}, '
                  f'FX({", ".join(map(str, fx))})}},')
@@ -717,7 +991,8 @@ def header_samples(man):
     L.append("static const uint8_t SMP_SET_ORIG[] = {" + ", ".join(str(i) for i in range(len(sets))) + "};")
     L.append("#define SMP_NALIAS 0")
     names = ", ".join(f'"{SHOWN.get(n, n)}"' for n, _, _ in sets)   # (the card's value: 7 characters)
-    L.append("#define SMP_SET_NAMES_INIT " + names)
+    L.append("#define SMP_SET_NAMES_INIT " + ", ".join(f'"{SHOWN.get(n, n)}"' for n, _, _ in sets[:NOLD]))
+    L.append("#define SMP_SET_NAMES_NEW " + (", ".join(f'"{SHOWN.get(n, n)}"' for n, _, _ in sets[NOLD:]) or "/* none */"))
     L.append("static const char *const SMP_SET_NAMES[] = {" + names + "};")
     L.append("#define SLC_BREAK_INIT {0}")
     L.append("#define SLC_PIANO_INIT {0}")
@@ -756,6 +1031,10 @@ def main(out):
 if __name__ == "__main__":
     if sys.argv[1:2] == ["--prepare"] and len(sys.argv) == 3:
         prepare(sys.argv[2])
+    elif sys.argv[1:2] == ["--prepare-kits"] and len(sys.argv) >= 4:
+        prepare_kits(sys.argv[2], sys.argv[3:])
+    elif sys.argv[1:2] == ["--prepare-insts"] and len(sys.argv) >= 4:
+        prepare_insts(sys.argv[2], sys.argv[3:])
     elif len(sys.argv) == 2:
         main(sys.argv[1])
     else:

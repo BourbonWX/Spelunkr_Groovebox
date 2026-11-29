@@ -17,7 +17,21 @@ typedef struct {
     const char *name;
     uint16_t z0, nz;
 } smp_set_t;
-#include "felucca_samples.h"
+#if SPK_NU                                          /* Spelunkr's web build: the user samples (core.h), whole then CHOP */
+#define SMP_USER_SLOTS (2 * SPK_NU)
+#define SMP_UZ 32u                                  /* (a CHOP: up to SPK_NSLICE zones) */
+#else
+#define SMP_USER_SLOTS 3
+#define SMP_UZ 16u
+#endif
+#include "felucca_samples.h"   /* (its presets' SET of a new set: SMP_NEWSET, after the user slots) */
+#ifndef SMP_NNEW
+#define SMP_NNEW 0
+#endif
+/* SET's list (Nov 29 2026): the first sets (SMP_NSETS), the user slots, then the sets added since (the stabs), so a
+ * song's user samples keep their numbers. A SET value: built in? which of SMP_SETS? */
+static int smp_builtin(uint32_t si) { return si < SMP_NSETS || si >= SMP_NSETS + SMP_USER_SLOTS; }
+static uint32_t smp_set_ix(uint32_t si) { return si < SMP_NSETS ? si : si - SMP_USER_SLOTS; }
 #if defined(SMP_PERC_SLOT) && SMP_PERC_SLOT != SMP_SET_PERC
 #error "tools/gen_samples.py PERC_SLOT != core.h SMP_SET_PERC"
 #endif
@@ -42,13 +56,6 @@ static uint32_t pow2_q16(int32_t d16)
  * window. Slot = header (magic, count, name, data length, CRC32) + up to 16 zones in the
  * smp_zone_t layout (off relative to the slot's data at +512) + IMA ADPCM data. */
 #include "../hal/fm1_xip.h"   /* relative: hostsim includes this file too */
-#if SPK_NU                                          /* Spelunkr's web build: the user samples (core.h), whole then CHOP */
-#define SMP_USER_SLOTS (2 * SPK_NU)
-#define SMP_UZ 32u                                  /* (a CHOP: up to SPK_NSLICE zones) */
-#else
-#define SMP_USER_SLOTS 3
-#define SMP_UZ 16u
-#endif
 #define SMP_USER_BASE 0xA0000u
 #define SMP_USER_SIZE 0x14000u
 #define SMP_USER_DATA 512u
@@ -60,7 +67,7 @@ static uint32_t pow2_q16(int32_t d16)
 #define SMP_USER_GONE(k) (RONDO_LAYOUT && ((k) == 1u || (k) == 2u))
 static uint32_t smp_user_size(uint32_t k) { return SMP_USER_GONE(k) ? 0u : k == 2u ? SMP_USER_TOP : SMP_USER_SIZE; }
 static int smp_user_ok(uint32_t k) { return k < SMP_USER_SLOTS && smp_user_size(k) > SMP_USER_DATA; }
-#define SMP_NALL (SMP_NSETS + SMP_USER_SLOTS)
+#define SMP_NALL (SMP_NSETS + SMP_USER_SLOTS + SMP_NNEW)
 typedef struct {
     uint32_t magic;
     uint16_t version;
@@ -80,9 +87,17 @@ static uint8_t usr_rnz[SPK_NU];
 _Static_assert(SPK_NU == 8 && SPK_NSLICE <= SMP_UZ, "SMP_ALL_NAMES names 8 user samples");
 static const char *const SMP_ALL_NAMES[SMP_NALL] = {SMP_SET_NAMES_INIT, spk_name[0], spk_name[1], spk_name[2], spk_name[3],
     spk_name[4], spk_name[5], spk_name[6], spk_name[7], spk_chop[0], spk_chop[1], spk_chop[2], spk_chop[3], spk_chop[4],
-    spk_chop[5], spk_chop[6], spk_chop[7]};
+    spk_chop[5], spk_chop[6], spk_chop[7],
+#if SMP_NNEW
+    SMP_SET_NAMES_NEW
+#endif
+};
 #else
-static const char *const SMP_ALL_NAMES[SMP_NALL] = {SMP_SET_NAMES_INIT, "USR1", "USR2", "USR3"};
+static const char *const SMP_ALL_NAMES[SMP_NALL] = {SMP_SET_NAMES_INIT, "USR1", "USR2", "USR3",
+#if SMP_NNEW
+    SMP_SET_NAMES_NEW
+#endif
+};
 #endif
 
 #ifndef SMP_USER_XIP                                /* host tests: a RAM image of the slots */
@@ -152,8 +167,8 @@ static void smp_sine(int32_t *out, uint32_t n, const vmod_t *m, int32_t d16, int
 /* SET / SRC si (0..SMP_NALL - 1) has no sample data: an empty or invalid user slot, a built-in set without data */
 static int smp_set_missing(uint32_t si)
 {
-    if (si < SMP_NSETS)
-        return !SMP_ZONES[SMP_SETS[si].z0].n;
+    if (smp_builtin(si))
+        return !SMP_ZONES[SMP_SETS[smp_set_ix(si)].z0].n;
     return !usr_nz[(si - SMP_NSETS) % SMP_USER_SLOTS];
 }
 
@@ -199,7 +214,7 @@ static inline int32_t sample_next(const smp_zone_t *z, voice_t *v, int loop)
 #define SMP_ZI_BANKB 0x400u
 #if SPK_NU
 static uint32_t smp_bank_b(const track_t *t) { return t->p[P_LN3] >= 0 && t->p[P_LN3] < (int16_t)SPK_NU ? (uint32_t)t->p[P_LN3] : 0xFFu; }
-static int smp_is_chop(const track_t *t) { return (uint32_t)t->p[P_E0] % SMP_NALL >= SMP_NSETS + SPK_NU; }
+static int smp_is_chop(const track_t *t) { uint32_t si = (uint32_t)t->p[P_E0] % SMP_NALL; return si >= SMP_NSETS + SPK_NU && si < SMP_NSETS + SMP_USER_SLOTS; }
 /* a chop bank's effects (Nov 27): BANK A in the SAMPLE's own TUNE, BITS, DRV and P_LN0 (REV), BANK B in P_LN4..7
  * (PITCH + 64, REV, CRUSH, SAT; web_spk_use sets them when the bank is made: a value from before reads as off) */
 typedef struct { int16_t pitch, rev, crush, sat; } smp_fx_t;
@@ -224,8 +239,8 @@ static volatile uint32_t spk_struck[NTRK];          /* the chops each track star
 static void sample_note_on(track_t *t, voice_t *v)
 {
     uint32_t si = (uint32_t)t->p[P_E0] % SMP_NALL, i, zi = 0xFFFFu, width = 128u;
-    if (si < SMP_NSETS) {                           /* a built-in set: its zones split the keyboard */
-        const smp_set_t *set = &SMP_SETS[si];
+    if (smp_builtin(si)) {                          /* a built-in set: its zones split the keyboard */
+        const smp_set_t *set = &SMP_SETS[smp_set_ix(si)];
         for (i = 0; i < set->nz; i++)
             if (v->note >= SMP_ZONES[set->z0 + i].lo && v->note <= SMP_ZONES[set->z0 + i].hi) {
                 zi = set->z0 + i;
@@ -273,7 +288,7 @@ static void sample_note_on(track_t *t, voice_t *v)
     v->s[5] = 0;                 /* AGE: the held sample (high 16 bits), the hold's count (low 8) */
     v->ph[2] = (v->age + 1u) * 2654435761u ^ (uint32_t)v->note * 40503u;   /* WOW's phase: each note its own */
     if (smp_set_missing(si))
-        v->s[6] = SPK_NU && si >= SMP_NSETS ? 1 : 2;   /* 2 = no sample data: the sine (smp_sine; ph[0] its phase); (Spelunkr:
+        v->s[6] = SPK_NU && !smp_builtin(si) ? 1 : 2;   /* 2 = no sample data: the sine (smp_sine; ph[0] its phase); (Spelunkr:
                                                   * a user sample not here, a shared song's, is silent) */
 }
 

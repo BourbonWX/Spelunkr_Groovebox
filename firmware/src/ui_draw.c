@@ -838,11 +838,11 @@ static void sound_name(const track_t *t, char *b)
     if (user_of(t) < UP_SLOTS)
         up_name(user_of(t), b);
 #if SPK_NU                                          /* Spelunkr: a user sample's sound is called by the sample */
-    else if (t->eng_req % NENGINES == ENGI_SAMPLE && t->p[P_E0] >= (int16_t)SMP_NSETS && t->p[P_E0] < (int16_t)SMP_NALL)
+    else if (t->eng_req % NENGINES == ENGI_SAMPLE && t->p[P_E0] >= (int16_t)SMP_NSETS && t->p[P_E0] < (int16_t)(SMP_NSETS + SMP_USER_SLOTS))
         str_cpy(b, SMP_ALL_NAMES[t->p[P_E0]], 16);
-    else if (t->eng_req % NENGINES == ENGI_CKIT && t->p[P_LN4] >= (int16_t)(CKM_N + FK_NSET) && t->p[P_LN4] < (int16_t)CKM_ALL &&
+    else if (t->eng_req % NENGINES == ENGI_CKIT && t->p[P_LN4] >= (int16_t)(CKM_N + FK_NOLD) && t->p[P_LN4] < (int16_t)(CKM_N + FK_NOLD + SPK_NU) &&
              t->p[P_LN5] == t->p[P_LN4] && t->p[P_LN6] == t->p[P_LN4] && t->p[P_LN7] == t->p[P_LN4])
-        str_cpy(b, spk_name[t->p[P_LN4] - (CKM_N + FK_NSET)], 16);
+        str_cpy(b, spk_name[t->p[P_LN4] - (CKM_N + FK_NOLD)], 16);
 #endif
     else if (e->npresets)
         str_cpy(b, e->presets[t->preset % e->npresets].name, 16);

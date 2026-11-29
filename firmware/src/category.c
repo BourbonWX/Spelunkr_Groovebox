@@ -37,7 +37,7 @@ static const char *const PRESET_CAT[NENGINES] = {
     "FFFF",                      /* 11 NOISE: WIND, RAIN, ARCADE, METAL */
     "KUBLPUKU",                  /* 12 FM6: TINE EP, BELL, FM BASS, BRASS, PAD, MARIMBA, ORGAN, PLUCK */
     "DD",                        /* 13 SLICE: CHOP, STUTTER */
-    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",   /* 14 (Spelunkr: + CRATE .. SNES, sampled) the NOISE kit (0.9.12: + FM ROCK .. SID BREAKS; 0.9.11: + SIXTEEN BIT .. TIN CAN, on the engines' voices): CAPSULE .. DISCO; 0.9.7: GLITCH HOP CHILLWAVE TAPE DECK WONK (the sets'
+    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",   /* 14 (Spelunkr: + CRATE .. SNES, sampled; Nov 29: + CLUB 909, BREAKS) the NOISE kit (0.9.12: + FM ROCK .. SID BREAKS; 0.9.11: + SIXTEEN BIT .. TIN CAN, on the engines' voices): CAPSULE .. DISCO; 0.9.7: GLITCH HOP CHILLWAVE TAPE DECK WONK (the sets'
                                   * places, synthesized) */
     "PKKPKBBBLLLUBBBBBBBBPPPPPKKKKKUUUULLLLLLLF",
                                  /* 15 FMTONE (RONDO): FM PAD, CHORD EP, STAB, GLASS PAD, ORGAN, FM BASS, SUB BASS,

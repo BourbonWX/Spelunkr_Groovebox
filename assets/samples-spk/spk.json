@@ -103,6 +103,32 @@
     "kits/SNES/6-RS.wav",
     "kits/SNES/7-CB.wav"
    ]
+  },
+  {
+   "name": "CLUB 909",
+   "rows": [
+    "kits/CLUB 909/0-BD.wav",
+    "kits/CLUB 909/1-SD.wav",
+    "kits/CLUB 909/2-CP.wav",
+    "kits/CLUB 909/3-CH.wav",
+    "kits/CLUB 909/4-OH.wav",
+    "kits/CLUB 909/5-TM.wav",
+    "kits/CLUB 909/6-RS.wav",
+    "kits/CLUB 909/7-CB.wav"
+   ]
+  },
+  {
+   "name": "BREAKS",
+   "rows": [
+    "kits/BREAKS/0-BD.wav",
+    "kits/BREAKS/1-SD.wav",
+    "kits/BREAKS/2-CP.wav",
+    "kits/BREAKS/3-CH.wav",
+    "kits/BREAKS/4-OH.wav",
+    "kits/BREAKS/5-TM.wav",
+    "kits/BREAKS/6-RS.wav",
+    "kits/BREAKS/7-CB.wav"
+   ]
   }
  ],
  "insts": [
@@ -724,6 +750,121 @@
      "root16": 1377,
      "ls": 24255,
      "le": 63923,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "name": "ORCH",
+   "kind": "oneshot",
+   "zones": [
+    {
+     "file": "insts/ORCH/00-60.wav",
+     "root16": 960,
+     "ls": 37484,
+     "le": 37484,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "name": "BRASS",
+   "kind": "oneshot",
+   "zones": [
+    {
+     "file": "insts/BRASS/00-48.wav",
+     "root16": 768,
+     "ls": 19844,
+     "le": 19844,
+     "looped": false
+    },
+    {
+     "file": "insts/BRASS/01-60.wav",
+     "root16": 960,
+     "ls": 19844,
+     "le": 19844,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "name": "HOUSE",
+   "kind": "oneshot",
+   "zones": [
+    {
+     "file": "insts/HOUSE/00-36.wav",
+     "root16": 578,
+     "ls": 30869,
+     "le": 30869,
+     "looped": false
+    },
+    {
+     "file": "insts/HOUSE/01-42.wav",
+     "root16": 672,
+     "ls": 30869,
+     "le": 30869,
+     "looped": false
+    },
+    {
+     "file": "insts/HOUSE/02-48.wav",
+     "root16": 768,
+     "ls": 30869,
+     "le": 30869,
+     "looped": false
+    },
+    {
+     "file": "insts/HOUSE/03-54.wav",
+     "root16": 866,
+     "ls": 30869,
+     "le": 30869,
+     "looped": false
+    },
+    {
+     "file": "insts/HOUSE/04-60.wav",
+     "root16": 961,
+     "ls": 30869,
+     "le": 30869,
+     "looped": false
+    },
+    {
+     "file": "insts/HOUSE/05-66.wav",
+     "root16": 1058,
+     "ls": 30869,
+     "le": 30869,
+     "looped": false
+    },
+    {
+     "file": "insts/HOUSE/06-72.wav",
+     "root16": 1153,
+     "ls": 30869,
+     "le": 30869,
+     "looped": false
+    },
+    {
+     "file": "insts/HOUSE/07-78.wav",
+     "root16": 1249,
+     "ls": 30869,
+     "le": 30869,
+     "looped": false
+    },
+    {
+     "file": "insts/HOUSE/08-84.wav",
+     "root16": 1346,
+     "ls": 30869,
+     "le": 30869,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "name": "HOOVER",
+   "kind": "loop",
+   "zones": [
+    {
+     "file": "insts/HOOVER/00-48.wav",
+     "root16": 768,
+     "ls": 19845,
+     "le": 46173,
      "looped": true
     }
    ]

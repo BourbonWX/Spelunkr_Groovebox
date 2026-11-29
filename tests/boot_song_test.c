@@ -4,7 +4,7 @@
  *   build/host/boot_song_test [OUT_DIR]    (tests/run_rondo.sh; OUT_DIR: WAVs of six rolls, 16 bars of the verse each)
  * 1. 300 rolls (Spelunkr: A..F, 2 or 4 bars, an arrangement of 6..16 sections): THE PARTY within its points, a ROGUE in it, the tracks in class order; every track a sound of its
  *    class's own list (a ROGUE a kit: FMKIT's or a SAMPLE kit) and a 16-step part with notes in their registers; the
- *    tempo 70..150 (Spelunkr's styles).
+ *    tempo 62..176 (Spelunkr's styles).
  * 2. they differ: at least 280 of the 300 songs are distinct.
  * 3. the melodic notes belong to the song's scale or its chords (one key, borrowed chords) per song.
  * 4. the dungeon: the four adventurers join, at L1; HOME says PRESS PLAY until PLAY.
@@ -118,7 +118,7 @@ int main(int argc, char **argv)
             bad += !any[k];
             bad += memcmp(trk[k].step, bank_pat[1].step[k], sizeof trk[k].step) != 0;   /* (the tracks: the verse) */
         }
-        bad += song.g[G_BPM] < 62 || song.g[G_BPM] > 150;   /* (Spelunkr: by the genre, 62..150) */
+        bad += song.g[G_BPM] < 62 || song.g[G_BPM] > 176;   /* (Spelunkr: by the genre, 62..176: drum & bass, jungle) */
         {   /* 0.10: CHORDS' B side on, panned apart; PERC's two lanes both play; the verse's pans per step (locks) */
             uint32_t l1 = 0, l2 = 0, pans = 0;
             for (p = 0; p < 4u; p++)

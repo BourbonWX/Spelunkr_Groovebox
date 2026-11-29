@@ -212,8 +212,13 @@ enum { CKM_NOISE, CKM_FM, CKM_CHIP, CKM_COMB, CKM_BLOOP, CKM_N };
 #include "spk_kits.h"
 #define CKM_ALL (CKM_N + FK_NSET + SPK_NU)                 /* the MODEL values (+ the user samples' kits, core.h) */
 #if SPK_NU
-static const char *const N_CK_MODEL[] = {"NOISE", "FM", "CHIP", "COMB", "BLOOP", FK_SET_NAMES_INIT, spk_name[0], spk_name[1],
-                                         spk_name[2], spk_name[3], spk_name[4], spk_name[5], spk_name[6], spk_name[7], 0};
+static const char *const N_CK_MODEL[] = {"NOISE", "FM", "CHIP", "COMB", "BLOOP", FK_SET_NAMES_OLD, spk_name[0], spk_name[1],
+                                         spk_name[2], spk_name[3], spk_name[4], spk_name[5], spk_name[6], spk_name[7],
+#if FK_NSET > FK_NOLD
+                                         FK_SET_NAMES_NEW,
+#endif
+                                         0};   /* (Nov 29: the sets past the first eight after the user kits, so a
+                                                * song's user kits keep their MODEL numbers) */
 _Static_assert(SPK_NU == 8, "N_CK_MODEL names 8 user kits");
 #else
 static const char *const N_CK_MODEL[] = {"NOISE", "FM", "CHIP", "COMB", "BLOOP", FK_SET_NAMES_INIT, 0};
@@ -277,16 +282,22 @@ static int32_t fk_row(uint32_t note)
 /* hit k's data and length: the sets', then the user samples' slices (core.h; length 0: silent) */
 static inline const uint8_t *fk_hit(uint32_t k, uint32_t *n)
 {
-    if (k < FK_NSET * 8u) {
+    if (k < FK_NOLD * 8u) {                               /* (the first eight sets) */
         *n = FK_HIT[k].n;
         return FK_DATA + FK_HIT[k].off;
     }
 #if SPK_NU
-    if ((k -= FK_NSET * 8u) < SPK_NU * 8u) {
+    if (k - FK_NOLD * 8u < SPK_NU * 8u) {                 /* (the user samples' kits) */
+        k -= FK_NOLD * 8u;
         *n = spk_hit_d[k] ? spk_hit_n[k] : 0u;
         return spk_hit_d[k];
     }
+    k -= SPK_NU * 8u;
 #endif
+    if (k < FK_NSET * 8u) {                               /* (the sets after them: CLUB 909, BREAKS) */
+        *n = FK_HIT[k].n;
+        return FK_DATA + FK_HIT[k].off;
+    }
     *n = 0;
     return FK_DATA;
 }
@@ -839,6 +850,10 @@ static const ck_kit_t CK_KITS[] = {
     {{{64, 127, 0, 0, 0, 127, 10}, {64, 127, 0, 0, 0, 127, 10}, {64, 127, 0, 0, 0, 127, 10}, {64, 127, 0, 0, 0, 127, 10}}},   /* NES */
     {{{64, 127, 0, 0, 0, 127, 11}, {64, 127, 0, 0, 0, 127, 11}, {64, 127, 0, 0, 0, 127, 11}, {64, 127, 0, 0, 0, 127, 11}}},   /* GAMEBOY */
     {{{64, 127, 0, 0, 0, 127, 12}, {64, 127, 0, 0, 0, 127, 12}, {64, 127, 0, 0, 0, 127, 12}, {64, 127, 0, 0, 0, 127, 12}}},   /* SNES */
+    /* (Nov 29: CLUB 909 and BREAKS, MODEL past the user samples' kits) */
+#define CK_NEWSET(j) (CKM_N + FK_NOLD + SPK_NU + (j))
+    {{{64, 127, 0, 0, 0, 127, CK_NEWSET(0)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(0)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(0)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(0)}}},   /* CLUB 909 */
+    {{{64, 127, 0, 0, 0, 127, CK_NEWSET(1)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(1)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(1)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(1)}}},   /* BREAKS */
 };
 /* the SET a kit plays: the synthesis (0.9.7: the sets' kits synthesized too) */
 static uint32_t ck_kit_set(uint32_t k) { (void)k; return 0u; }
@@ -899,6 +914,8 @@ static const preset_t CK_PRESETS[] = {
     {"NES", {0, 0, 0, 64, 0, 90, 0, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 8), PAT(12)},
     {"GAMEBOY", {0, 0, 0, 64, 0, 90, 0, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 8), PAT(12)},
     {"SNES", {0, 0, 0, 64, 0, 90, 0, 4}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 14), PAT(12)},
+    {"CLUB 909", {0, 0, 0, 64, 0, 90, 0, 4}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 10), PAT(12)},   /* 48 (Nov 29) */
+    {"BREAKS", {0, 0, 0, 64, 0, 90, 0, 6}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 12), PAT(12)},     /* 49 */
 };
 typedef char ck_kits_fit[NELEM(CK_KITS) == NELEM(CK_PRESETS) ? 1 : -1];
 
@@ -981,7 +998,8 @@ static const char *const N_PC_KIT[] = {
     "DUST", "TRIBAL", "MINIMAL", "FORGE", "BIT KIT", "CRATER", "DISCO", "GLITCH HOP", "CHILLWAVE", "TAPE DECK",
     "WONK", "SIXTEEN BIT", "BREADBIN", "RESONATOR", "POND", "GLITCHWAVE", "VAPOR FM", "ARCADE", "FROGBEAT", "FOUNDRY",
     "TIN CAN", "FM ROCK", "FM JAZZ", "FM FUNK", "FM EIGHT", "FM NINE", "SID ROCK", "SID EIGHT", "SID NINE",
-    "SID JAZZ", "SID BREAKS", "CRATE", "BEDROOM", "VAPOR 808", "LINN", "GATED", "NES", "GAMEBOY", "SNES", 0};
+    "SID JAZZ", "SID BREAKS", "CRATE", "BEDROOM", "VAPOR 808", "LINN", "GATED", "NES", "GAMEBOY", "SNES", "CLUB 909",
+    "BREAKS", 0};
 typedef char pc_kits_named[NELEM(N_PC_KIT) == NELEM(CK_PRESETS) + 1u ? 1 : -1];
 static const char *const N_PC_SND1[PC_NSND + 2u] = {"-", "KICK", "SNARE", "RIM", "CLAP", "CL HAT", "PD HAT", "OP HAT",
                                                     "CRASH", "RIDE", "BELL", "LO TOM", "HI TOM", "COWBELL", "CLAVE",

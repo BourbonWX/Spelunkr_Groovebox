@@ -1311,7 +1311,7 @@ EXPORT void web_spk_use(uint32_t k, uint32_t mode)
         set_engine_of(t, ENGI_CKIT);
         apply_preset_to(t, 40);                      /* (CRATE: no fade, the hits as they are) */
         for (l = 0; l < 4u; l++)
-            t->p[P_LN4 + l] = (int16_t)(CKM_N + FK_NSET + k);
+            t->p[P_LN4 + l] = (int16_t)(CKM_N + FK_NOLD + k);
     } else if (mode == 3u && t->eng_req % NENGINES == ENGI_SAMPLE && smp_is_chop(t)) {
         if (smp_bank_b(t) >= SPK_NU) {               /* (a new BANK B: its effects off) */
             t->p[P_LN4] = 64;
@@ -1402,8 +1402,8 @@ static uint32_t spk_of_sound(uint32_t eng, const int16_t *p)
         m |= 1u << (uint32_t)p[P_LN3];               /* (a chop track's BANK B) */
     if (eng == ENGI_CKIT)
         for (l = 0; l < 4u; l++)
-            if (p[P_LN4 + l] >= (int16_t)(CKM_N + FK_NSET) && p[P_LN4 + l] < (int16_t)(CKM_N + FK_NSET + SPK_NU))
-                m |= 1u << (uint32_t)(p[P_LN4 + l] - (int16_t)(CKM_N + FK_NSET));
+            if (p[P_LN4 + l] >= (int16_t)(CKM_N + FK_NOLD) && p[P_LN4 + l] < (int16_t)(CKM_N + FK_NOLD + SPK_NU))
+                m |= 1u << (uint32_t)(p[P_LN4 + l] - (int16_t)(CKM_N + FK_NOLD));
     return m;
 }
 EXPORT uint32_t web_spk_in_use(void)
@@ -1447,23 +1447,41 @@ EXPORT uint32_t web_tool(uint32_t k, uint32_t which)
     return 1;
 }
 /* UNDO (SAVE held's: a NEW / RANDOM just done, else the last load or tool, ui.c undo_swap; again: redo) */
+static uint8_t web_undo_k;                             /* what the last UNDO undid: 1 GENERATE's re-roll, 2 a NEW (a
+                                                        * fresh GENERATE, RANDOM), 3 a pattern, 4 LEAD, 5 a load (tests, the page) */
+EXPORT uint32_t web_undo_last(void) { return web_undo_k; }
+static uint8_t gen_ok;                                 /* (GENERATE's re-roll undo: web_gen, below) */
+static uint32_t gen_after;
+static int gen_swap(void);
 EXPORT uint32_t web_undo(void)
 {
     if (chain_busy()) {
         ui_message("STOP TO UNDO");
         return 0;
     }
+    web_undo_k = 0;
+    if (gen_ok && autosave_sig() == gen_after && gen_swap()) {   /* GENERATE's re-roll the last thing done (again: redo) */
+        ui_message("GENERATE: UNDO");
+        web_undo_k = 1;
+        return 1;
+    }
     if (bank_undo()) {                                   /* a pattern copied / cleared / made the last thing done */
+        web_undo_k = 3;
         ui.force = 1;
         return 1;
     }
     if (lead_undo()) {                                   /* LEAD's take or CLEAR the last thing done (lead.c) */
         ui_message("LEAD: UNDO");
+        web_undo_k = 4;
         ui.force = 1;
         return 1;
     }
-    if (!new_undo())
+    if (new_undo())
+        web_undo_k = 2;
+    else {
         undo_swap();
+        web_undo_k = 5;
+    }
     ui.force = 1;
     return 1;
 }
@@ -1535,34 +1553,131 @@ EXPORT void web_new_song(uint32_t random)          /* 0 NEW, 1 RANDOM (any genre
         rs_genre = (uint8_t)(random >= 2u && random - 2u < ST_N ? random - 2u : RS_ANY);
         random_song();
         rs_genre = RS_ANY;
-    } else
+    } else {
         new_song(1);
+        rs_fresh = 0;                              /* (a GENERATE / RANDOM after this NEW: its own roll, undone to this) */
+    }
     lead_clear_all();                              /* (LEAD's lanes: the old song's) */
     ui.force = 1;
 }
 
-/* PRESETS (Ed, Nov 27 2026: "drum, bass, chord accompaniments ... where our genre options live", the QY-70's styles): a
- * RANDOM SONG of genre g from a fixed roll (the page's list), the lead's track (SYNTH 3) left empty for the player */
-EXPORT void web_preset(uint32_t g, uint32_t seed)
+/* GENERATE (Ed, Nov 29 2026: "a drop down for the genres and then have a drop down for a chosen key for the song to be
+ * in. Under the drop down we can have buttons for Drums Perc Chords Bass and then users can select what they want
+ * generated"; in PRESETS' place): the page writes six seeds (web_gen_seeds: the frame's, then DRUMS PERC CHORDS BASS
+ * LEAD's, boot_song.c rs_seeds) and calls web_gen(genre ST_* or 255 any, key: root 0..11 (15 any) | 0 major / 1 minor
+ * (3 any) << 4, parts: bit 0 DRUMS 1 PERC 2 CHORDS 3 BASS, fresh). Fresh: a new song of the genre and key, the parts
+ * not ticked empty (with their sounds), SYNTH 3 and LEAD empty for the player's tune, undone as NEW is. Not fresh: the
+ * same song's frame (its seeds), the ticked parts rolled again in every pattern, the rest as it was; undone by its own
+ * copy (gen_swap). Either way the keys stay in key ("automatically tick the stay in key option") */
+EXPORT uint32_t *web_gen_seeds(void) { return rs_seeds; }
+static project_store_t gen_copy __attribute__((section(".pool")));
+static chain_pattern_t gen_pat[NBANK];
+static uint8_t gen_used;
+static int gen_snap(project_store_t *ps, chain_pattern_t *pp, uint8_t *used)
 {
+    project_capture(&proj_scratch);
+    if (!proj_pack(ps, &proj_scratch))
+        return 0;
+    memcpy(pp, bank_pat, sizeof gen_pat);
+    *used = bank.used;
+    return 1;
+}
+static int gen_swap(void)                              /* (UNDO, then REDO: the re-roll and the song before change places) */
+{
+    static project_store_t now;
+    static chain_pattern_t now_pat[NBANK];
+    uint8_t now_used;
+    uint32_t f;
+    if (!gen_snap(&now, now_pat, &now_used))
+        return 0;
+    if (!proj_import(&proj_scratch, &gen_copy, sizeof gen_copy))
+        return 0;
+    proj_bound(&proj_scratch);
+    if (project_restore_runtime(&proj_scratch))
+        return 0;
+    f = motion_guard();
+    memcpy(bank_pat, gen_pat, sizeof gen_pat);
+    bank.used = gen_used;
+    bank.dirty = (uint8_t)((1u << NBANK) - 1u);
+    bank.queue = CHAIN_OFF;
+    bank_give(bank.cur);
+    motion_unguard(f);
+    memcpy(&gen_copy, &now, sizeof now);
+    memcpy(gen_pat, now_pat, sizeof now_pat);
+    gen_used = now_used;
+    gen_after = autosave_sig();
+    ui.force = 1;
+    return 1;
+}
+EXPORT void web_gen(uint32_t g, uint32_t key, uint32_t parts, uint32_t fresh)
+{
+    uint32_t k;
     if (chain.running || chain.armed)
         chain_stop();
     if (song.playing)
         seq_stop();
-    rs_arm_t = (fm1_ms > 1u ? fm1_ms - 1u : 0u) | 1u;   /* (confirmed: web_new_song) */
     rs_genre = (uint8_t)(g < ST_N ? g : RS_ANY);
-    rs_seed = seed ? seed : 1u;
-    rs_backing = 1;
-    random_song();
-    rs_genre = RS_ANY;
-    rs_seed = 0;
-    rs_backing = 0;
-    for (uint32_t k = 0; k < NTRK; k++)                /* keys stay in key (as the page's tick, web_key): the player's tune */
+    rs_key_root = (uint8_t)((key & 15u) < 12u ? key & 15u : RS_ANY);
+    rs_key_minor = (uint8_t)(((key >> 4) & 3u) < 2u ? (key >> 4) & 3u : RS_ANY);
+    rs_mask = (uint8_t)(parts & 15u);                    /* (never the lead: the player's) */
+    if (fresh) {
+        gen_ok = 0;
+        rs_arm_t = (fm1_ms > 1u ? fm1_ms - 1u : 0u) | 1u;   /* (confirmed: web_new_song) */
+        rs_given = 1;
+        random_song();
+        lead_clear_all();
+    } else {
+        gen_ok = (uint8_t)gen_snap(&gen_copy, gen_pat, &gen_used);
+        rs_reroll();
+        ui_message("GENERATED");
+    }
+    for (k = 0; k < NTRK; k++)                         /* keys stay in key (as the page's tick, web_key): the player's tune */
         if (!trk_is_kit(k))
             trk[k].p[P_QUANT] = 1;
-    nw.after = autosave_sig();                         /* (UNDO: the preset is what's undone, project.c new_undo) */
-    lead_clear_all();
+    if (fresh)
+        nw.after = autosave_sig();                     /* (UNDO: the song generated is what's undone, project.c new_undo) */
+    else
+        gen_after = autosave_sig();
+    rs_genre = RS_ANY;
+    rs_key_root = rs_key_minor = RS_ANY;
+    rs_mask = RP_ALL;
     ui.force = 1;
+}
+EXPORT uint32_t web_pat_sig(uint32_t p, uint32_t k)   /* (tests) a fingerprint of pattern p's track k: what plays (a rest's
+                                                        * leftover bytes not counted) and its LEN */
+{
+    const chain_pattern_t *c = &bank_pat[p % NBANK];
+    uint32_t h = 2166136261u, i, j;
+#define PS_H(v) (h = (h ^ (uint32_t)(v)) * 16777619u)
+    for (i = 0; i < NSTEP; i++) {
+        const step_t *st = &c->step[k % NTRK][i];
+        PS_H(st->time);
+        if (st->time != ST_NOTE)
+            continue;
+        PS_H(st->n); PS_H(st->vel); PS_H(st->flags); PS_H(st->hit); PS_H(st->acc);
+        for (j = 0; j < st->n && j < 4u; j++)
+            PS_H(st->note[j]);
+    }
+#undef PS_H
+    return h ^ (uint32_t)c->timing[k % NTRK][0];
+}
+EXPORT uint32_t web_pat_notes(uint32_t p, uint32_t k)  /* (tests) pattern p's track k: its steps that play */
+{
+    uint32_t i, n = 0;
+    for (i = 0; i < NSTEP; i++)
+        n += bank_pat[p % NBANK].step[k % NTRK][i].time == ST_NOTE;
+    return n;
+}
+EXPORT uint32_t web_pat_step(uint32_t p, uint32_t k, uint32_t i)   /* (tests) a step: its first note | count << 8 | time << 16 */
+{
+    const step_t *st = &bank_pat[p % NBANK].step[k % NTRK][i % NSTEP];
+    return st->note[0] | (uint32_t)st->n << 8 | (uint32_t)st->time << 16;
+}
+EXPORT uint32_t web_trk_sound(uint32_t k) { return (uint32_t)trk[k % NTRK].eng_req << 16 | trk[k % NTRK].preset; }   /* (tests) */
+EXPORT uint32_t web_gen_info(void)                     /* the song's last roll: genre | its source << 8 | tonic << 16 | mode
+                                                        * << 24 (tests, the page's line) */
+{
+    return rsg.genre | (uint32_t)rsg.sty << 8 | (uint32_t)(rsg.tonic % 12) << 16 | (uint32_t)rsg.mode << 24;
 }
 
 /* the beginner's device: 1 the screen's words plain and the in-depth pages hidden (the page's default), 0 the device's

@@ -490,14 +490,19 @@ dialog { border: 4px solid var(--rule); box-shadow: 0 0 0 3px var(--night); padd
 dialog::backdrop { background: rgba(11, 5, 48, .7); }
 dialog h2 { margin: 0 0 10px; font: 30px var(--head); color: var(--yellow); font-weight: normal; }
 dialog fieldset { border: 0; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; }
-#presetdlg { max-width: 760px; }
-.plist { display: grid; grid-template-columns: max-content repeat(4, minmax(0, 1fr)); gap: 6px 8px; align-items: center; margin: 4px 0 12px;
-  max-height: 52vh; overflow-y: auto; }
-.plist .pg { font: 22px/1 var(--head); color: var(--yellow); padding-right: 6px; }
-.plist .btn { min-height: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; font: 20px/1 var(--head); }
-.plist .btn small { font: 15px/1 var(--mono); opacity: .85; text-transform: none; }
-.plist .btn[aria-checked="true"] { background: var(--orange); box-shadow: inset 0 0 0 3px var(--yellow); }
-@media (max-width: 560px) { #presetdlg p { font-size: 17px; line-height: 1.35; } #presetdlg .pmore { display: none; } .plist { max-height: 46vh; } .plist { grid-template-columns: repeat(4, minmax(0, 1fr)); } .plist .pg { grid-column: 1 / -1; padding-top: 6px; } }
+#gendlg { max-width: 640px; }
+.genrow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 12px; }
+.genrow label { display: grid; gap: 4px; font: 20px/1 var(--head); color: var(--yellow); }
+.genrow select { font: 20px var(--mono); background: var(--night); color: var(--ink); border: 2px solid var(--rule2); padding: 6px; min-height: 42px; }
+.genparts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
+.genparts .btn { min-height: 50px; font: 22px/1 var(--head); }
+.genparts .btn[aria-pressed="true"] { background: var(--orange); box-shadow: inset 0 0 0 3px var(--yellow); }
+.genparts .btn[aria-pressed="false"] { opacity: .75; }
+.genfresh { display: flex; gap: 8px; align-items: center; margin: 0 0 8px; font-size: 18px; }
+.genfresh[hidden] { display: none; }
+.genwhat { margin: 0 0 8px; min-height: 3.6em; color: var(--ink); font-size: 18px; line-height: 1.35; }
+@media (max-width: 560px) { #gendlg p { font-size: 17px; line-height: 1.35; } #gendlg .pmore { display: none; } .genrow { grid-template-columns: 1fr; }
+  .genparts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 dialog input[type=number] { width: 4em; font: inherit; background: var(--night); color: #fff; border: 2px solid var(--rule2); }
 dialog small { color: var(--soft); }
 dialog progress { width: 100%; }
@@ -1579,7 +1584,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
       <button class="btn orange ddbtn" id="ddsong" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="ddsongm">SONG <i aria-hidden="true">&#9662;</i></button>
       <div class="ddm" id="ddsongm" role="menu" aria-label="Song" hidden>
         <button class="btn ddi" id="newsong" type="button" role="menuitem">NEW SONG<small>start from nothing</small></button>
-        <button class="btn ddi" id="presets" type="button" role="menuitem">PRESETS<small>backing tracks to play over</small></button>
+        <button class="btn ddi" id="generate" type="button" role="menuitem">GENERATE<small>a backing track: genre, key, parts</small></button>
         <button class="btn ddi" id="randsong" type="button" role="menuitem">&#127922; RANDOM SONG<small>roll a whole song, any genre</small></button>
       </div>
     </div>
@@ -1877,15 +1882,26 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
     <div class="buttons"><button class="btn" value="cancel">CANCEL</button><button class="btn orange" value="go" id="newgo">START</button></div>
   </form>
 </dialog>
-<dialog id="presetdlg">
+<dialog id="gendlg">
   <form method="dialog">
-    <h2>PRESETS</h2>
-    <p style="margin:0 0 8px">A backing track to play over, as on a QY-70: drums, percussion, bass and chords<span class="pmore"> in six sections:
-      <b>A</b> intro, <b>B</b> main A, <b>C</b> main B, <b>D</b> break, <b>E</b> ending, <b>F</b> fill into main B, arranged into a
-      song</span>. <b>SYNTH 3</b> and <b>LEAD</b> are left empty for your own tune, and <i>keys stay in key</i> is on. It replaces the song you have now.</p>
-    <div class="plist" id="plist" role="radiogroup" aria-label="Presets"></div>
-    <small>Changed your mind afterwards? UNDO brings your song back.</small>
-    <div class="buttons"><button class="btn" value="cancel">CANCEL</button><button class="btn orange" value="go" id="presetgo">LOAD IT</button></div>
+    <h2>GENERATE</h2>
+    <p style="margin:0 0 10px">A backing track to play over: pick a genre and a key, then the parts to make<span class="pmore">, in six
+      sections (<b>A</b> intro, <b>B</b> main A, <b>C</b> main B, <b>D</b> bridge, <b>E</b> ending, <b>F</b> a build) arranged into a song</span>.
+      <b>SYNTH 3</b> and <b>LEAD</b> stay empty for your own tune, and <i>keys stay in key</i> is on.</p>
+    <div class="genrow">
+      <label>GENRE <select id="gengenre"></select></label>
+      <label>KEY <select id="genkey"></select></label>
+    </div>
+    <div class="genparts" id="genparts" role="group" aria-label="The parts to generate">
+      <button class="btn" type="button" data-part="1" aria-pressed="true">DRUMS</button>
+      <button class="btn" type="button" data-part="2" aria-pressed="true">PERC</button>
+      <button class="btn" type="button" data-part="4" aria-pressed="true">CHORDS</button>
+      <button class="btn" type="button" data-part="8" aria-pressed="true">BASS</button>
+    </div>
+    <label class="genfresh" id="genfreshrow" hidden><input type="checkbox" id="genfresh"> Start a new song instead (a new tempo, chords and arrangement)</label>
+    <p class="genwhat" id="genwhat" aria-live="polite"></p>
+    <small>Changed your mind afterwards? UNDO brings it back (and again puts it back).</small>
+    <div class="buttons"><button class="btn" value="cancel">CANCEL</button><button class="btn orange" value="go" id="gengo">GENERATE</button></div>
   </form>
 </dialog>
 <dialog id="sharedlg">
@@ -3445,6 +3461,7 @@ async function switchOn(withSong) {
     if (!withSong && !hadSaves()) try { first = await unpackSong(FIRST_SONG); } catch { first = null; }
     node = await boot(loadFlash(), withSong ? sharedSong : first);
     if (first) { polApply(FIRST_POLISH); firstSongOn = true; }
+    if (first || withSong) genForget();                 // (GENERATE: the first song, a shared one: not its song)
     {                                                     // (the locked FX pads: the code's, else this browser's)
       let st = null;
       if (withSong) st = sharedPads; else try { st = JSON.parse(localStorage.getItem(PADKEY) || "null"); } catch {}
@@ -3546,6 +3563,8 @@ const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart
 const REC_MAX = 44100 * 60 * 30;
 let rec = null;
 function recPort(m) {
+  if (m.type === "gen") return genReply(m);       // (GENERATE's reply, and UNDO's: which kind it undid)
+  if (m.type === "undone") return genUndone(m);
   if (m.type !== "rec" || !rec) return;
   rec.l.push(m.l); rec.r.push(m.r); rec.n += m.l.length;
   $("rectime").textContent = mmss(rec.n / 44100);
@@ -5132,6 +5151,7 @@ $("openproj").addEventListener("change", async (e) => {
       smpShow();
     }
     await restart(sectors);
+    genForget();
     setTimeout(() => padsApply(j.pads || null), 300);
     polApply(j.polish || null);
     studioSay(`Opened ${f.name}${Array.isArray(j.samples) && j.samples.length ? ` with ${j.samples.length} sample${j.samples.length > 1 ? "s" : ""}` : ""}. Press Space to play.`);
@@ -5233,7 +5253,11 @@ async function shareUpload(packed, samples) {
 const TIPS = {
   "#newsong": "NEW SONG: start from nothing. Clears every track's steps and patterns A–F, and puts the starting sounds back. It asks first.",
   "#randsong": "RANDOM: roll a whole song in any genre, the dice pick (vaporwave, chillwave, lo-fi, city pop, future funk, chiptune, electro): sounds, beat, chords, bass, tune, and six parts (intro, A, B, bridge, outro, build). It asks first.",
-  "#presets": "PRESETS: a backing track to play over, as on a QY-70: four for each genre (vaporwave, chillwave, lo-fi, city pop, future funk, chiptune, electro). Drums, percussion, bass and chords in six sections; SYNTH 3 and LEAD left empty for your tune, the keys kept in key.",
+  "#gengenre": "The genre: its tempos, drum grooves, bass lines, chords and sounds. ANY lets the dice pick.",
+  "#genkey": "The song's key: the chords and bass are written in it, and the keys stay in it. ANY lets the dice pick.",
+  "#genparts": "The parts to make. Lit = made; for the song GENERATE made last (same genre and key), the parts not lit are kept as they are.",
+  "#genfresh": "Tick to start over with a new song (new tempo, chords and arrangement) instead of rolling only the parts you picked.",
+  "#generate": "GENERATE: a backing track to play over. Pick a genre (19 of them, from vaporwave and lo-fi to house, jungle and drum & bass) and a key, then the parts: drums, percussion, chords, bass. SYNTH 3 and LEAD stay empty for your tune, and the keys stay in key. Same genre and key again: only the parts you tick are rolled again, the rest kept.",
   "#recbtn": "RECORD LIVE: record what you hear, live, to a WAV file (everything you play and turn). STOP RECORDING (same place) downloads it.",
   "#bounce": "EXPORT: make a WAV of the song or the pattern, faster than real time, with a WAV for each track if you like.",
   "#share": "SHARE: a short code and a link that play this song in anyone's groovebox, with the samples it uses.",
@@ -5420,67 +5444,126 @@ tipsInit();
 
 // ------------------------------------------------------------------ NEW SONG, RANDOM (felucca_web.c web_new_song): the song
 // replaced, so asked first; the device's undo (SAVE held) still brings the old one back
-// RANDOM SONG: any genre, the dice pick (Ed, Nov 27 2026: "keep random but pull the genre option out of it"; the genres
-// live in PRESETS now)
-// PRESETS (Ed, Nov 27 2026, the QY-70's styles: "drum, bass, chord accompaniments and that is where our genre options
-// live"; four a genre): [boot_song.c ST_*, name, [[the roll (felucca_web.c web_preset), BPM, root, scale]]], picked from 60
-// rolls each for variety (tempo, key, sounds); SYNTH 3 and LEAD empty, keys stay in key on; the last pick remembered
-const PRESETS = [
-  [4, "VAPORWAVE", [[1161831139, 74, 3, 2], [3633419166, 78, 1, 3], [3724843033, 100, 9, 1], [2654436149, 128, 2, 3]]],
-  [1, "CHILLWAVE", [[774553931, 70, 7, 9], [3576916217, 70, 10, 1], [1788458157, 80, 1, 1], [683130064, 84, 9, 2]]],
-  [3, "LO-FI", [[3872769461, 74, 7, 2], [3668340278, 80, 2, 1], [147926816, 84, 5, 2], [3576916411, 92, 8, 1]]],
-  [5, "CITY POP", [[4203543914, 96, 11, 1], [2802362771, 102, 4, 1], [2710938904, 112, 6, 1], [1992887728, 120, 0, 1]]],
-  [6, "FUTURE FUNK", [[978983599, 112, 4, 3], [2415085951, 116, 10, 1], [3485492835, 128, 3, 3], [831057074, 128, 7, 1]]],
-  [0, "CHIPTUNE", [[3189639203, 116, 10, 2], [56502658, 124, 3, 1], [352355708, 134, 6, 4], [3964193037, 150, 0, 1]]],
-  [2, "ELECTRO", [[2323661696, 96, 10, 3], [204429377, 108, 6, 1], [3633418972, 110, 1, 2], [4055617098, 124, 8, 2]]],
+// RANDOM SONG: any genre, the dice pick (Ed, Nov 27 2026: "keep random but pull the genre option out of it")
+// GENERATE (Ed, Nov 29 2026, in PRESETS' place: "a drop down for the genres and then have a drop down for a chosen key ...
+// buttons for Drums Perc Chords Bass and then users can select what they want generated"; the parts not ticked kept;
+// "automatically tick the stay in key option"): felucca_web.c web_gen. Six dice: the song's frame (tempo, key, the
+// sections' pace, the arrangement), then DRUMS PERC CHORDS BASS LEAD's. The song GENERATE made last is remembered
+// (genSong: its genre, key and dice), so the same genre and key again rolls only the ticked parts over the rest;
+// another genre or key, or a song that didn't come from here, is a new song
+const GEN_GROUPS = [                                  // [group, [[boot_song.c ST_*, name]]]
+  ["LO-FI AND CHILL", [[4, "VAPORWAVE"], [1, "CHILLWAVE"], [3, "LO-FI"], [15, "TRIP-HOP"], [16, "BOOM BAP"]]],
+  ["RETRO", [[5, "CITY POP"], [6, "FUTURE FUNK"], [13, "SYNTHWAVE"], [14, "EUROBEAT"], [0, "CHIPTUNE"]]],
+  ["CLUB", [[9, "HOUSE"], [17, "TECHNO"], [10, "TRANCE"], [11, "UK GARAGE"], [2, "ELECTRO"]]],
+  ["BREAKS", [[12, "BREAKBEAT"], [7, "JUNGLE"], [8, "DRUM & BASS"], [18, "FOOTWORK"]]],
 ];
-const PRESETKEY = "spelunkr-groovebox-preset";
-let presetPick = "5:0";
-try { const v = localStorage.getItem(PRESETKEY); if (v && /^\d:\d$/.test(v)) presetPick = v; } catch {}
-const SCNAME = { 1: "major", 2: "minor", 3: "dorian", 4: "mixolydian", 9: "lydian" };
-const presetName = (gi, i) => { const [, n] = PRESETS.find(([g]) => g === gi); return `${n} ${i + 1}`; };
-function presetList() {
-  const l = $("plist");
-  if (l.childElementCount) return;
-  for (const [g, n, ps] of PRESETS) {
-    const h = document.createElement("span"); h.className = "pg"; h.textContent = n; l.append(h);
-    ps.forEach(([, bpm, root, sc], i) => {
-      const b = document.createElement("button");
-      b.type = "button"; b.className = "btn"; b.setAttribute("role", "radio"); b.dataset.p = `${g}:${i}`;
-      b.innerHTML = `${i + 1}<small>${bpm} · ${NOTES[root]} ${SCNAME[sc] || ""}</small>`;
-      b.setAttribute("aria-label", `${n} ${i + 1}, ${bpm} BPM, ${NOTES[root]} ${SCNAME[sc] || ""}`);
-      b.addEventListener("click", () => { presetPick = b.dataset.p; presetMark(); });
-      b.addEventListener("dblclick", () => { presetPick = b.dataset.p; presetMark(); $("presetgo").click(); });
-      l.append(b);
-    });
+const GEN_NAME = Object.fromEntries(GEN_GROUPS.flatMap(([, gs]) => gs));
+const GEN_ANY = 255, KEY_ANY = 63;                    // (web_gen: genre 255 any; key root 15 | kind 3 << 4 any)
+const GEN_PARTS = [[1, "drums"], [2, "percussion"], [4, "chords"], [8, "bass"]];
+const GENKEY = "spelunkr-groovebox-gen", GENPICK = "spelunkr-groovebox-genpick";
+let genSong = null, genPick = { g: 9, key: KEY_ANY, parts: 15 };
+try { genSong = JSON.parse(localStorage.getItem(GENKEY) || "null"); } catch {}
+try { const v = JSON.parse(localStorage.getItem(GENPICK) || "null"); if (v && typeof v.g === "number") genPick = v; } catch {}
+const genSave = () => { try { if (genSong) localStorage.setItem(GENKEY, JSON.stringify(genSong)); else localStorage.removeItem(GENKEY); } catch {} };
+function genForget() { genSong = null; genSave(); }   // (another song opened: GENERATE starts fresh next time)
+const keyName = (key) => key === KEY_ANY ? "any key" : `${NOTES[key & 15]} ${(key >> 4) & 1 ? "minor" : "major"}`;
+const listAnd = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+function genFill() {
+  const gs = $("gengenre"), ks = $("genkey");
+  if (gs.childElementCount) return;
+  const any = document.createElement("option"); any.value = GEN_ANY; any.textContent = "ANY (the dice pick)"; gs.append(any);
+  for (const [grp, list] of GEN_GROUPS) {
+    const og = document.createElement("optgroup"); og.label = grp;
+    for (const [g, n] of list) { const o = document.createElement("option"); o.value = g; o.textContent = n; og.append(o); }
+    gs.append(og);
   }
+  const ka = document.createElement("option"); ka.value = KEY_ANY; ka.textContent = "ANY (the dice pick)"; ks.append(ka);
+  for (let r = 0; r < 12; r++) for (const m of [0, 1]) {
+    const o = document.createElement("option"); o.value = r | m << 4; o.textContent = keyName(r | m << 4); ks.append(o);
+  }
+  gs.addEventListener("change", genWhat);
+  ks.addEventListener("change", genWhat);
+  $("genfresh").addEventListener("change", genWhat);
+  for (const b of $("genparts").querySelectorAll(".btn"))
+    b.addEventListener("click", () => { b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); genWhat(); });
 }
-function presetMark() {
-  for (const b of $("plist").querySelectorAll(".btn")) b.setAttribute("aria-checked", String(b.dataset.p === presetPick));
+function genRead() {
+  let parts = 0;
+  for (const b of $("genparts").querySelectorAll(".btn")) if (b.getAttribute("aria-pressed") === "true") parts |= +b.dataset.part;
+  return { g: +$("gengenre").value, key: +$("genkey").value, parts };
 }
-function presetOpen() {
+const genCanKeep = (p) => !!(genSong && genSong.g === p.g && genSong.key === p.key);
+function genWhat() {
+  const p = genRead(), canKeep = genCanKeep(p), keep = canKeep && !$("genfresh").checked;
+  const on = GEN_PARTS.filter(([b]) => p.parts & b).map(([, n]) => n), off = GEN_PARTS.filter(([b]) => !(p.parts & b)).map(([, n]) => n);
+  const gname = p.g === GEN_ANY ? "a genre the dice pick" : GEN_NAME[p.g], kname = keyName(p.key);
+  $("genfreshrow").hidden = !canKeep;
+  $("gengo").disabled = !p.parts;
+  let t;
+  if (!p.parts) t = "Tick at least one part.";
+  else if (keep) {
+    t = `New ${listAnd(on)} for the song you have, in the same groove and key`
+      + (off.length ? `; its ${listAnd(off)} ${off.length === 1 && off[0] !== "drums" ? "stays as it is" : "stay as they are"}, your changes too.` : "; its tempo and arrangement stay.")
+      + ((p.parts & 4) && !(p.parts & 8) ? " Tip: tick BASS too, so the bass follows the new chords." : "");
+  } else {
+    t = `${p.g === GEN_ANY ? "A new song in a genre the dice pick" : `A new ${gname} song`}, ${kname === "any key" ? "in a key the dice pick" : "in " + kname}, with ${listAnd(on)}`
+      + (off.length ? `; its ${listAnd(off)} left empty for you.` : ".")
+      + " It replaces the song you have now.";
+  }
+  $("genwhat").textContent = t;
+}
+const genDice = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), (x) => x | 1);
+function genOpen() {
   if (!node) { studioSay("Switch the groovebox on first."); return; }
-  presetList(); presetMark();
-  const d = $("presetdlg");
+  genFill();
+  $("gengenre").value = genPick.g; $("genkey").value = genPick.key;
+  if ($("gengenre").value === "") $("gengenre").value = GEN_ANY;
+  if ($("genkey").value === "") $("genkey").value = KEY_ANY;
+  for (const b of $("genparts").querySelectorAll(".btn")) b.setAttribute("aria-pressed", String(!!(genPick.parts & +b.dataset.part)));
+  $("genfresh").checked = false;
+  genWhat();
+  const d = $("gendlg");
   d.returnValue = "";
   d.onclose = () => {
     if (d.returnValue !== "go") return;
-    const [g, i] = presetPick.split(":").map(Number), pr = PRESETS.find(([x]) => x === g);
-    if (!pr) return;
-    try { localStorage.setItem(PRESETKEY, presetPick); } catch {}
-    node.port.postMessage({ type: "preset", g, seed: pr[2][i][0] });
-    firstSongOn = false;
-    padsApply(null);
-    polApply(null);
-    setTimeout(() => send({ type: "track", k: 3 }), 150);   // (SYNTH 3: the tune's track, its sound ready on the keys)
-    studioSay(`${presetName(g, i)}: a backing track. PLAY (Space) loops main A (pattern B); PLAY on the SONG screen (MIX twice) plays it intro to ending. `
-      + "SYNTH 3 is picked and the keys stay in key: play or record your tune over it, or record a take on LEAD.");
+    const p = genRead();
+    if (!p.parts) return;
+    const keep = genCanKeep(p) && !$("genfresh").checked;
+    genPick = p;
+    try { localStorage.setItem(GENPICK, JSON.stringify(genPick)); } catch {}
+    const fresh = genDice(), seeds = keep ? genSong.seeds.slice() : fresh;
+    if (keep) GEN_PARTS.forEach(([b], i) => { if (p.parts & b) seeds[1 + i] = fresh[1 + i]; });
+    genPending = { g: p.g, key: p.key, seeds, keep, parts: p.parts, before: genSong };
+    node.port.postMessage({ type: "gen", g: p.g, key: p.key, parts: p.parts, fresh: !keep, seeds });
+    if (!keep) {
+      firstSongOn = false;
+      padsApply(null);
+      polApply(null);
+      setTimeout(() => send({ type: "track", k: 3 }), 150);   // (SYNTH 3: the tune's track, its sound ready on the keys)
+    }
   };
   d.showModal();
-  const on = $("plist").querySelector('[aria-checked="true"]');
-  if (on) on.scrollIntoView({ block: "nearest" });
 }
-$("presets").addEventListener("click", presetOpen);
+let genPending = null;
+function genReply(m) {                                // (the worklet: the song made; its genre, key and tempo for the line)
+  const q = genPending; genPending = null;
+  if (!q) return;
+  genSong = { g: q.g, key: q.key, seeds: q.seeds, prev: q.keep ? genSong && genSong.seeds : null, before: q.keep ? null : q.before || null };
+  genSave();
+  const gi = m.info & 255, src = (m.info >> 8) & 255, root = (m.info >> 16) & 255, mode = (m.info >>> 24) & 255;
+  const kind = mode === 0 || mode === 1 ? "minor" : "major";   // (boot_song.c RM_MIN RM_DOR: minor)
+  const name = GEN_NAME[gi] || "A song", from = gi === 4 && GEN_NAME[src] ? ` (${GEN_NAME[src].toLowerCase()} through VAPOR)` : "";
+  const parts = listAnd(GEN_PARTS.filter(([b]) => q.parts & b).map(([, n]) => n));
+  studioSay(q.keep ? `New ${parts}, the rest kept. UNDO takes it back; UNDO again puts it back.`
+    : `${name}${from} in ${NOTES[root % 12]} ${kind}, ${m.bpm} BPM: ${parts}. PLAY (Space) loops main A (pattern B); PLAY on the SONG screen (MIX twice) `
+      + "plays it intro to ending. SYNTH 3 is picked and the keys stay in key: play or record your tune over it, or record a take on LEAD.");
+}
+function genUndone(m) {                               // (UNDO: GENERATE's re-roll swapped back, or a fresh one undone)
+  if (!genSong) return;
+  if (m.kind === 1 && genSong.prev) { const s0 = genSong.seeds; genSong.seeds = genSong.prev; genSong.prev = s0; genSave(); }
+  else if (m.kind === 2 && genSong.before !== undefined) { genSong = genSong.before; genSave(); }
+}
+$("generate").addEventListener("click", genOpen);
 function newSong(random) {
   if (!node) { studioSay("Switch the groovebox on first."); return; }
   $("newtitle").textContent = random ? "ROLL A RANDOM SONG?" : "START A NEW SONG?";
@@ -5493,6 +5576,7 @@ function newSong(random) {
   d.onclose = () => {
     if (d.returnValue !== "go") return;
     node.port.postMessage({ type: "newsong", random, genre: -1 });
+    genForget();                                        // (GENERATE: this one isn't its song)
     firstSongOn = false;
     padsApply(null);                                    // (a new song: the locked FX pads off)
     polApply(null);                                     // (and POLISH)
@@ -5522,9 +5606,10 @@ const TOUR = [                                           // (Ed: "cover every pa
       + (phoneMQ.matches ? "" : "Hover over anything on the page to see what it does. ")
       + "<kbd>HELP</kbd>" + (phOn ? " (in <kbd>☰</kbd>)" : " at the top") + " brings this tour back and opens the written guide." },
   { t: "1 · START A SONG", el: "#newsong", x: () => "The <kbd>SONG</kbd> menu" + (phOn ? " (in <kbd>☰</kbd>)" : " at the top") + ": <kbd>NEW SONG</kbd> starts from nothing: no steps, the starting sounds, VAPOR off. "
-      + "<kbd>PRESETS</kbd> are backing tracks to play over, as on a QY-70: four for each genre (vaporwave, chillwave, lo-fi, city pop, future funk, "
-      + "chiptune, electro), drums, percussion, bass and chords in six sections (intro, main A, main B, break, ending, a fill), with SYNTH 3 and LEAD "
-      + "left empty for your own tune and the keys kept in key. <kbd>🎲 RANDOM SONG</kbd> writes a whole song, tune and all, in a genre the dice "
+      + "<kbd>GENERATE</kbd> makes a backing track to play over: pick a genre (house, jungle, drum &amp; bass, trance, city pop, lo-fi and more) and a key, "
+      + "then tick the parts to make: drums, percussion, chords, bass. SYNTH 3 and LEAD are left empty for your own tune and the keys stay in key. "
+      + "Like the chords but not the drums? Open it again with the same genre and key, tick only DRUMS: new drums, the rest kept. "
+      + "<kbd>🎲 RANDOM SONG</kbd> writes a whole song, tune and all, in a genre the dice "
       + "pick. All three ask first, and <kbd>UNDO</kbd> next to them takes back the last thing you did, a pattern copied by mistake too "
       + "(click it again to put it back)." },
   { t: "2 · PLAY AND STOP", el: () => (phOn ? $("phplay") : document.querySelector(btnSel("PLAY"))), x: () => `<kbd>PLAY</kbd>${phOn ? " (the ▶ at the bottom)" : phoneMQ.matches ? "" : " (or the space bar)"} starts and stops the music. `
@@ -5743,6 +5828,7 @@ addEventListener("hashchange", async () => {
   sharedSamplesIn();
   const pads = sharedPads, polish = sharedPolish; sharedPads = sharedPolish = null;
   await restart(loadFlash(), song);
+  genForget();
   setTimeout(() => padsApply(pads), 300);
   polApply(polish);
   sharedDone(true);
