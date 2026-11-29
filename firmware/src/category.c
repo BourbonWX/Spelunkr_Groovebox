@@ -68,6 +68,9 @@ static const char *const PRESET_CAT[NENGINES] = {
     "BBBLKKPL",                  /* 28 GLORP: GLORP, FROG BASS, TOAD, GLOOP LEAD, BUBBLE KEYS, WAH CHORDS, OOZE, SWAMP TALK */
     "BULFLPKL",                  /* 29 VULT: LATERAL BASS, RESO PLUCK, ACID VULT, METAL COMB, CZ SWEEP, HOLLOW PAD, DUST KEYS,
                                   * SQUELCH LEAD */
+    "BBBBBBBBKL",                /* 30 ACID (Spelunkr): 303 .. TB BASS, ACID STAB, SCREAM */
+    "PKPPLKKKKUBBL",             /* 31 DCO: DCO STRINGS, DCO BRASS, PWM PAD, WARM PAD, HOOVER 6, POLY KEYS, CITY STAB, SOFT KEYS,
+                                  * GLASS CHORDS, ARP PLUCK, DCO BASS, SUB SQUARE, DCO LEAD */
 };
 static uint32_t preset_cat(uint32_t e, uint32_t k)    /* factory preset k of engine e */
 {

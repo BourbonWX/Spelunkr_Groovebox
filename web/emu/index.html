@@ -1608,6 +1608,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
       <div class="ddm" id="ddaudiom" role="menu" aria-label="Audio" hidden>
         <button class="btn ddi" id="recbtn" type="button" role="menuitem" title="Record what you hear, live, to a WAV file"><span id="reclab">&#9679; RECORD LIVE</span><small>what you hear, to a WAV</small></button>
         <button class="btn ddi" id="bounce" type="button" role="menuitem" title="Render the song (or the pattern) to WAV, with stems if you like">EXPORT WAV<small>the song, with stems if you like</small></button>
+        <button class="btn ddi" id="smoothbtn" type="button" role="menuitemcheckbox" aria-checked="false" title="Crackles or dropouts (a phone, a slower computer, USB or Bluetooth speakers)? Turn this on: the browser keeps more sound ready, at the cost of a little more delay on the keys. On by itself on phones. Takes effect when you reload.">SMOOTH AUDIO: OFF<small>a bigger buffer: no crackles, a bit more delay</small></button>
       </div>
     </div>
     <div class="dd">
@@ -3500,7 +3501,7 @@ async function switchOn(withSong) {
   $("gobare").hidden = true;
   go.textContent = "STARTING…";
   try {
-    ac = new AudioContext({ sampleRate: 44100, latencyHint: "interactive" });
+    ac = new AudioContext({ sampleRate: 44100, latencyHint: audioHint() });
     [wasmBytes] = await Promise.all([
       wasmEarly.catch(() => (wasmEarly = getWasm())),
       ac.audioWorklet.addModule("worklet.js")]);
@@ -3888,7 +3889,7 @@ function smpHear(a, b) {
   const s = smp[smpSel];
   if (!s) return;
   if (smpPlay && smpPlay.a === a && smpPlay.b === b) { smpStop(); return; }   // (the same button again: stop)
-  if (!ac) ac = new AudioContext({ sampleRate: 44100, latencyHint: "interactive" });
+  if (!ac) ac = new AudioContext({ sampleRate: 44100, latencyHint: audioHint() });
   ac.resume();
   smpStop();
   const seg = s.pcm.subarray(a, b), buf = ac.createBuffer(1, Math.max(1, seg.length), SPK.RATE);
@@ -5445,6 +5446,29 @@ function tipPlace() {
 }
 // HOVER TIPS on / off (Ed, Nov 25: "an option in the drop down to turn off the hover tips. on by default"): HELP's item,
 // kept in this browser; off, the box never shows (the help stays in each control's accessible label)
+// SMOOTH AUDIO (Ed, Nov 29 2026: a song "crackling an awful lot on my phone ... Vivaldi ... feeding audio to my car
+// speakers over usb"): the device's audio thread also draws the screen, a few blocks in every 30 taking several times the
+// rest; with the smallest buffer ("interactive") a phone has no room for them. "playback" asks the browser for a bigger
+// one (~0.1-0.2 s more between a key and its sound). On by itself on phones and tablets; AUDIO ▸ SMOOTH AUDIO either way,
+// taking effect on the next start (a reload)
+const SMOOTHKEY = "spelunkr-groovebox-smooth";
+const smoothDefault = () => matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+let smoothOn = smoothDefault();
+try { const v = localStorage.getItem(SMOOTHKEY); if (v) smoothOn = v === "on"; } catch {}
+const audioHint = () => (smoothOn ? "playback" : "interactive");
+function smoothShowState() {
+  const b = $("smoothbtn");
+  b.firstChild.textContent = "SMOOTH AUDIO: " + (smoothOn ? "ON" : "OFF");
+  b.setAttribute("aria-checked", String(smoothOn));
+}
+$("smoothbtn").addEventListener("click", () => {
+  smoothOn = !smoothOn;
+  try { localStorage.setItem(SMOOTHKEY, smoothOn ? "on" : "off"); } catch {}
+  smoothShowState();
+  studioSay(smoothOn ? "SMOOTH AUDIO on: a bigger audio buffer, no crackles on slower phones, USB or Bluetooth (a little more delay). Reload the page to apply it."
+                     : "SMOOTH AUDIO off: the quickest response to the keys. Reload the page to apply it; turn it back on if you hear crackles.");
+});
+smoothShowState();
 const TIPSKEY = "spelunkr-groovebox-tips";
 let tipsOn = true;
 try { tipsOn = localStorage.getItem(TIPSKEY) !== "off"; } catch {}
@@ -5507,6 +5531,8 @@ const GEN_GROUPS = [                                  // [group, [[boot_song.c S
   ["RETRO", [[5, "CITY POP"], [6, "FUTURE FUNK"], [13, "SYNTHWAVE"], [14, "EUROBEAT"], [0, "CHIPTUNE"]]],
   ["CLUB", [[9, "HOUSE"], [17, "TECHNO"], [10, "TRANCE"], [11, "UK GARAGE"], [2, "ELECTRO"]]],
   ["BREAKS", [[12, "BREAKBEAT"], [7, "JUNGLE"], [8, "DRUM & BASS"], [18, "FOOTWORK"]]],
+  ["CLASSICS", [[19, "MARCH"], [20, "POLKA"], [21, "WALTZ"], [22, "SWING"], [23, "SLOW ROCK"], [24, "ROCK & ROLL"], [25, "COUNTRY"],
+                [26, "SAMBA"], [27, "BOSSA NOVA"], [28, "TANGO"], [29, "CHA-CHA"], [30, "RUMBA"]]],   // (Nov 29: the home keyboard's rhythms)
 ];
 const GEN_NAME = Object.fromEntries(GEN_GROUPS.flatMap(([, gs]) => gs));
 const GEN_ANY = 255, KEY_ANY = 63;                    // (web_gen: genre 255 any; key root 15 | kind 3 << 4 any)

@@ -324,9 +324,12 @@ static void controls(void)
             ok &= preset_cat(E4[k], 0) != CAT_OTHER && E->npresets == strlen(PRESET_CAT[E4[k]]);
         }
         check("the three SIGNAL engines: HOME's knobs SCAN WARP FOLD CLARITY, SIG first; a category a sound", ok);
-        ok = NENG_SHOWN == 8u && ENGINE_ORDER[0] == ENGI_CKIT && ENGINE_ORDER[1] == ENGI_SAMPLE && ENGINE_ORDER[2] == ENGI_GENESIS &&
+        ok = ENGINE_ORDER[0] == ENGI_CKIT && ENGINE_ORDER[1] == ENGI_SAMPLE && ENGINE_ORDER[2] == ENGI_GENESIS &&
              ENGINE_ORDER[3] == ENGI_SID && ENGINE_ORDER[4] == 0u && ENGINE_ORDER[5] == ENGI_MORPH && ENGINE_ORDER[6] == ENGI_GLORP &&
              ENGINE_ORDER[7] == ENGI_PFM;
+        ok &= NENG_SHOWN == 10u && ENGINE_ORDER[8] == ENGI_ACID && ENGINE_ORDER[9] == ENGI_DCO &&   /* (Nov 29: ACID, DCO) */
+              !strcmp(ENGINES[ENGI_ACID]->name, "ACID") && !strcmp(ENGINES[ENGI_DCO]->name, "DCO") &&
+              strlen(PRESET_CAT[ENGI_ACID]) == ENG_ACID.npresets && strlen(PRESET_CAT[ENGI_DCO]) == ENG_DCO.npresets;
         for (k = 0; k < NENG_SHOWN; k++)
             ok &= eng_ok(ENGINE_ORDER[k]);
         ok &= !eng_ok(ENGI_DEBRIS) && !eng_ok(ENGI_VULT) && eng_subst(ENGI_DEBRIS) == ENGI_MORPH && eng_subst(ENGI_VULT) == 0u &&
@@ -335,7 +338,7 @@ static void controls(void)
               eng_subst(ENGI_VOX) == ENGI_MORPH && eng_subst(ENGI_NUMBERS) == ENGI_MORPH &&
               !strcmp(ENGINES[0]->name, "ANALOG") && !strcmp(ENGINES[ENGI_SID]->name, "SID") &&
               !strcmp(ENGINES[ENGI_GENESIS]->name, "GENESIS") && !strcmp(ENGINES[ENGI_SAMPLE]->name, "SAMPLE");
-        check("Spelunkr: the keys KIT SAMPLE GENESIS SID ANALOG MORPH GLORP FM; DEBRIS -> MORPH, VULT -> ANALOG, FOLDER, "
+        check("Spelunkr: the keys KIT SAMPLE GENESIS SID ANALOG MORPH GLORP FM ACID DCO; DEBRIS -> MORPH, VULT -> ANALOG, FOLDER, "
               "GRANULAR, PHASE (once DEBRIS) -> MORPH, VOX and NUMBERS -> MORPH", ok);
     }
 }
@@ -408,6 +411,76 @@ static void glorp(void)
     for (i = FS / 50; i < FS / 2; i++) d += (double)(buf[i] - a[i]) * (buf[i] - a[i]), r += (double)a[i] * a[i];
     snprintf(what, sizeof what, "GLORP: the wah is heard: WAH 127 against WAH 0, %.1f dB of difference", 10.0 * log10(d / r));
     check(what, d > 0.1 * r);
+}
+/* ACID (eng_acid.c) and DCO (eng_dco.c), Nov 29 2026: an accent opens the filter, accents in a row climb, a slide keeps
+ * the filter's envelope; DCO's chorus is heard, its sounds as loud as ANALOG's pads within reason */
+static double brite(uint32_t a, uint32_t e)
+{
+    double d = 0, x = 0;
+    for (uint32_t i = a + 1u; i < e && i < buf_n; i++)
+        d += (double)(buf[i] - buf[i - 1u]) * (buf[i] - buf[i - 1u]), x += (double)buf[i] * buf[i];
+    return x > 0 ? sqrt(d / x) : 0;
+}
+static void acid_dco(void)
+{   /* (each setup clears the mono stack: parts_clear leaves the tests before's keys in it) */
+    static float a[FS / 2];
+    double b96, b127, d = 0, r = 0, ra, rd;
+    int32_t e1, e2;
+    uint32_t i, k;
+    char what[200];
+    parts_clear(); host_preset(&trk[1], ENGI_ACID, 0); trk[1].nmono = trk[1].mono_note = 0;
+    trk_note_on(&trk[1], 45, 96); render_part(1, FS / 8); b96 = brite(0, FS / 8);
+    parts_clear(); host_preset(&trk[1], ENGI_ACID, 0); trk[1].nmono = trk[1].mono_note = 0;
+    trk_note_on(&trk[1], 45, 127); render_part(1, FS / 8); b127 = brite(0, FS / 8);
+    snprintf(what, sizeof what, "ACID: an accent opens the filter (brightness %.3f vs %.3f)", b127, b96);
+    check(what, b127 > b96 * 1.3);
+    {
+        double first = 0, last = 0;
+        parts_clear(); host_preset(&trk[1], ENGI_ACID, 0); trk[1].nmono = trk[1].mono_note = 0;
+        for (k = 0; k < 6u; k++) {
+            trk_note_on(&trk[1], 45, 127); render_part(1, FS * 60 / 1000);
+            if (!k) first = brite(0, buf_n);
+            last = brite(0, buf_n);
+            trk_note_off(&trk[1], 45); render_part(1, FS * 50 / 1000);
+        }
+        snprintf(what, sizeof what, "ACID: accents a note apart climb (SWEEP: %.3f, the sixth %.3f)", first, last);
+        check(what, last > first * 1.08);
+    }
+    parts_clear(); host_preset(&trk[1], ENGI_ACID, 0); trk[1].nmono = trk[1].mono_note = 0;
+    trk_note_on(&trk[1], 45, 96); render_part(1, FS / 4);
+    trk[1].slide_glide = 1; trk_note_on(&trk[1], 52, 96); trk[1].slide_glide = 0;
+    e1 = trk[1].v[0].s[4];
+    for (k = 0; k < NVOICE; k++) if (trk[1].v[k].active && trk[1].v[k].note == 52) e1 = trk[1].v[k].s[4];
+    trk_note_off(&trk[1], 45); trk_note_off(&trk[1], 52); render_part(1, FS / 50);
+    trk_note_on(&trk[1], 45, 96);
+    e2 = 0;
+    for (k = 0; k < NVOICE; k++) if (trk[1].v[k].active && trk[1].v[k].note == 45) e2 = trk[1].v[k].s[4];
+    snprintf(what, sizeof what, "ACID: a slide keeps the envelope running (%.2f), a new note opens it again (%.2f)",
+             e1 / 16777216.0, e2 / 16777216.0);
+    check(what, e1 < (1 << 24) * 0.8 && e2 == 1 << 24);
+    /* DCO: CHORUS I against OFF on a held chord */
+    parts_clear(); host_preset(&trk[1], ENGI_DCO, 0); trk[1].p[P_E7] = 0;
+    trk_note_on(&trk[1], 60, 100); trk_note_on(&trk[1], 64, 100); render_part(1, FS / 2); memcpy(a, buf, sizeof a);
+    rd = rms(FS / 10, FS / 2);
+    parts_clear(); host_preset(&trk[1], ENGI_DCO, 0); trk[1].p[P_E7] = 1;
+    trk_note_on(&trk[1], 60, 100); trk_note_on(&trk[1], 64, 100); render_part(1, FS / 2);
+    for (i = FS / 10; i < FS / 2; i++) d += (double)(buf[i] - a[i]) * (buf[i] - a[i]), r += (double)a[i] * a[i];
+    snprintf(what, sizeof what, "DCO: the chorus is heard (%.1f dB of difference)", 10.0 * log10(d / r));
+    check(what, d > 0.05 * r);
+    ra = rms(FS / 10, FS / 2);
+    snprintf(what, sizeof what, "DCO: the chorus keeps the level (%.3f vs %.3f)", ra, rd);
+    check(what, ra > rd * 0.6 && ra < rd * 1.6);
+    for (k = 0; k < ENG_DCO.npresets + ENG_ACID.npresets; k++) {
+        uint32_t e = k < ENG_DCO.npresets ? ENGI_DCO : ENGI_ACID, j = k < ENG_DCO.npresets ? k : k - ENG_DCO.npresets;
+        int32_t pk;
+        parts_clear(); host_preset(&trk[1], e, j);
+        trk_note_on(&trk[1], 36 + (k % 3u) * 12u, 127); pk = render_part(1, FS / 2);
+        if (pk <= 0 || pk >= 32767) {
+            snprintf(what, sizeof what, "%s %s: sounds, no clip (peak %d)", ENGINES[e]->name, ENGINES[e]->presets[j].name, pk);
+            check(what, 0);
+        }
+    }
+    check("ACID, DCO: every sound sounds, none clips", 1);
 }
 /* VULT (eng_vult.c): a held A2 with E values v8: brightness over 0.1..0.5 s, and the render in buf */
 static double vlt_tone(const int16_t *v8, double *rm)
@@ -537,6 +610,7 @@ int main(int argc, char **argv)
     presets(ENGI_PFM, ref);
     presets(ENGI_GLORP, ref);
     glorp();
+    acid_dco();
     presets(ENGI_VULT, ref);
     vult();
     controls();

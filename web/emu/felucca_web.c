@@ -1631,6 +1631,30 @@ EXPORT void web_new_song(uint32_t random)          /* 0 NEW, 1 RANDOM (any genre
  * same song's frame (its seeds), the ticked parts rolled again in every pattern, the rest as it was; undone by its own
  * copy (gen_swap). Either way the keys stay in key ("automatically tick the stay in key option") */
 EXPORT uint32_t *web_gen_seeds(void) { return rs_seeds; }
+/* (tests: the variety report) the last roll's plan: the parts' choices as numbers */
+EXPORT const char *web_gen_plan(void)
+{
+    static char b[512];
+    uint32_t h = 2166136261u, k, r;
+    for (k = 0; k < 3u; k++)
+        for (r = 0; r < 4u; r++)
+            h = (h ^ (uint32_t)(rsg.prog[k][r].deg * 64 + rsg.prog[k][r].acc * 16 + rsg.prog[k][r].q * 4 + rsg.prog[k][r].inv)) * 16777619u;
+    uint32_t h0 = 2166136261u;
+    for (r = 0; r < 4u; r++)
+        h0 = (h0 ^ (uint32_t)(rsg.prog[0][r].deg * 64 + rsg.prog[0][r].acc * 16 + rsg.prog[0][r].q * 4 + rsg.prog[0][r].inv)) * 16777619u;
+    {
+        uint32_t ha = 2166136261u;
+        for (r = 0; r < chain_config.count; r++)
+            for (k = 0; k <= NTRK; k++)
+                ha = (ha ^ (k < NTRK ? chain_config.row[r].slot[k] : chain_config.row[r].repeat)) * 16777619u;
+        snprintf(b, sizeof b, "{\"sty\":%u,\"bpm\":%u,\"swing\":%u,\"grv\":%u,\"half\":%u,\"kick\":[%u,%u,%u,%u],\"fill\":[%u,%u,%u,%u],"
+                 "\"build\":%u,\"crhy\":%u,\"bmode\":%u,\"appr\":%u,\"hr\":%u,\"prog\":%u,\"minor\":%u,\"arr\":%u,\"rhy\":[%u,%u],\"snare\":%u,\"hat\":%u,\"prog0\":%u}",
+                 rsg.sty, rsg.bpm, rsg.swing, rsg.grv, rsg.half, rsg.kick[0][0], rsg.kick[0][1], rsg.kick[1][0], rsg.kick[1][1],
+                 rsg.fill[0], rsg.fill[1], rsg.fill[2], rsg.fill[3], rsg.build, rsg.crhy, rsg.bmode, rsg.appr, rsg.hr, h, rsg.minor,
+                 ha, rsg.rhythm[0], rsg.rhythm[1], rsg.snare, rsg.hat, h0);
+    }
+    return b;
+}
 static project_store_t gen_copy __attribute__((section(".pool")));
 static chain_pattern_t gen_pat[NBANK];
 static uint8_t gen_used;

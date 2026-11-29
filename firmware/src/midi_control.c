@@ -246,6 +246,8 @@ static const uint8_t MIDI_CC_ENG[NENGINES] = {
     0x50, 0x00, 0x24,                                 /* DEBRIS CLARITY, VOX (retired), NUMBERS RADIO HUMAN */
     0x14,                                             /* GLORP VOWEL GLOOP */
     0x12,                                             /* VULT CUTOFF RESO */
+    0x23,                                             /* ACID CUT RES */
+    0x67,                                             /* DCO CUT RES */
 };
 /* a CC sets parameter id of track t as a knob would: 0..127 over its range */
 static void midi_cc_set(track_t *t, uint32_t id, uint32_t value)

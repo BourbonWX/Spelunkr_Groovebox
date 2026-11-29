@@ -30,14 +30,16 @@ const info = () => { const i = ex.web_gen_info() >>> 0; return { g: i & 255, src
 const minorMode = (m) => m === 0 || m === 1;
 // the genres' tempo ranges (boot_song.c STYLE: bpm .. bpm + 2 (n - 1))
 const BPM = { 0: [116, 150], 1: [70, 90], 2: [96, 124], 3: [72, 92], 4: [70, 128], 5: [96, 120], 6: [110, 128], 7: [160, 176], 8: [170, 176],
-  9: [120, 128], 10: [134, 140], 11: [130, 136], 12: [125, 137], 13: [90, 118], 14: [150, 158], 15: [80, 94], 16: [86, 96], 17: [126, 136], 18: [158, 162] };
+  9: [120, 128], 10: [134, 140], 11: [130, 136], 12: [125, 137], 13: [90, 118], 14: [150, 158], 15: [80, 94], 16: [86, 96], 17: [126, 136], 18: [158, 162],
+  19: [112, 124], 20: [120, 140], 21: [120, 160], 22: [120, 160], 23: [62, 76], 24: [150, 174], 25: [104, 130], 26: [96, 110],
+  27: [120, 140], 28: [110, 126], 29: [112, 126], 30: [96, 110] };
 
 const notes = (p, k) => ex.web_pat_notes(p, k);
 
 // 1. every genre, a few keys each, all four parts
 {
   let badT = [], badKey = [], badPat = [], badLead = [], badQ = [];
-  for (let g = 0; g < 19; g++) for (const key of [0 | 1 << 4, 9 | 0 << 4, 5 | 1 << 4, 63]) {
+  for (let g = 0; g < 31; g++) for (const key of [0 | 1 << 4, 9 | 0 << 4, 5 | 1 << 4, 63]) {
     gen(g, key, 15, true, dice());
     const bpm = guide().bpm, inf = info(), s = sigs(), gd = guide();
     if (bpm < BPM[g][0] || bpm > BPM[g][1]) badT.push(`${g}:${bpm}`);
@@ -47,7 +49,7 @@ const notes = (p, k) => ex.web_pat_notes(p, k);
     for (let p = 0; p < 6; p++) if (notes(p, 3)) badLead.push(`${g} ${p}`);
     if (!gd.key || gd.key[2] !== 1) badQ.push(`${g} ${JSON.stringify(gd.key)}`);
   }
-  check("19 genres x 4 keys: the tempo in the genre's range", !badT.length, badT.slice(0, 6).join(" "));
+  check("31 genres x 4 keys: the tempo in the genre's range", !badT.length, badT.slice(0, 6).join(" "));
   check("... the genre asked, and the key asked (root, major or minor)", !badKey.length, badKey.slice(0, 6).join(" "));
   check("... drums, chords, bass, PERC written in A..F (PERC may rest in the intro)", !badPat.length, badPat.slice(0, 8).join(" "));
   check("... SYNTH 3 empty in every pattern (the player's tune)", !badLead.length, badLead.slice(0, 6).join(" "));

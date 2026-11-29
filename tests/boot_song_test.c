@@ -71,7 +71,7 @@ int main(int argc, char **argv)
              * 6..16 sections from the intro, each a pattern or "-" per track, at least one chorus, 1..16 repeats */
             uint32_t r, chorus = 0;
             bad += bank.used != 0x3Fu || bank.cur != 1u || chain_config.count < 6u || chain_config.count > CHAIN_ROWS ||
-                   chain_config.row[0].slot[1] != 0u || (rsg.len != 32u && rsg.len != 64u);
+                   chain_config.row[0].slot[1] != 0u || (rsg.len != 32u && rsg.len != 64u && rsg.len != 48u);
             for (r = 0; r < chain_config.count; r++) {
                 const chain_row_t *row = &chain_config.row[r];
                 uint32_t on = 0;
@@ -131,7 +131,7 @@ int main(int argc, char **argv)
             bnew[0] += b_on(&trk[1]) && bsr[0].s.pn == -trk[1].p[P_PAN] && bsr[0].s.pn > 0;
             bnew[1] += b_on(&trk[2]) + b_on(&trk[3]);
             bnew[2] += l1 && l2;
-            bnew[3] += pans >= 4u;
+            bnew[3] += pans >= 4u || rsg.sty >= ST_MARCH;   /* (the CLASSICS' written grooves: fewer lone off-beat hats to pan) */
         }
         {   /* one key: the pitch classes the song's scale's or its chords' (Nov 26: borrowed chords, the minor iv, bVII) */
             uint32_t fit = (pcs & ~rs_song_pcs()) == 0;
@@ -226,7 +226,7 @@ int main(int argc, char **argv)
         press(B_OCTUP); frames(50);
         rolled = song_hash();
         okb("  OCT+: a song rolled: patterns A..D, SONG's sections, on B (\"RANDOM SONG\", the name cleared), the MENU up",
-            rolled != before && ui.menu && msg_is("RANDOM SONG") && !proj_name[0] && (trk[0].p[P_SLEN] == 32 || trk[0].p[P_SLEN] == 64) &&
+            rolled != before && ui.menu && msg_is("RANDOM SONG") && !proj_name[0] && (trk[0].p[P_SLEN] == 32 || trk[0].p[P_SLEN] == 64 || trk[0].p[P_SLEN] == 48) &&
             bank.used == 0x3Fu && bank.cur == 1u && chain_config.count >= 6u);
         press(B_OCTUP); frames(50);
         again = song_hash();

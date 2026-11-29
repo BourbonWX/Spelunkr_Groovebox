@@ -37,9 +37,11 @@ is a plain button.
 
 - **SONG ▸ NEW SONG**, **SONG ▸ GENERATE** and **SONG ▸ 🎲 RANDOM SONG**: a blank song, a backing track, or a whole
   random song to play with. All three ask first, and **UNDO** brings your song back.
-  **GENERATE** makes a backing track to play over. Pick a **GENRE** (19 of them, in four groups: lo-fi and chill:
+  **GENERATE** makes a backing track to play over. Pick a **GENRE** (31 of them, in five groups: lo-fi and chill:
   VAPORWAVE, CHILLWAVE, LO-FI, TRIP-HOP, BOOM BAP; retro: CITY POP, FUTURE FUNK, SYNTHWAVE, EUROBEAT, CHIPTUNE; club:
-  HOUSE, TECHNO, TRANCE, UK GARAGE, ELECTRO; breaks: BREAKBEAT, JUNGLE, DRUM & BASS, FOOTWORK) and a **KEY** (any major
+  HOUSE, TECHNO, TRANCE, UK GARAGE, ELECTRO; breaks: BREAKBEAT, JUNGLE, DRUM & BASS, FOOTWORK; classics, the rhythm
+  buttons of an old home keyboard: MARCH, POLKA, WALTZ (in 3/4), SWING, SLOW ROCK (in 12/8), ROCK & ROLL, COUNTRY,
+  SAMBA, BOSSA NOVA, TANGO, CHA-CHA, RUMBA) and a **KEY** (any major
   or minor key, or ANY), then light the parts to make: **DRUMS**, **PERC**, **CHORDS**, **BASS**. You get the six
   sections below (A intro, B main A, C main B, D bridge, E ending, F a build into main B) arranged into a song, with
   **SYNTH 3** and **LEAD** left empty for your own tune; SYNTH 3 is picked and *keys stay in key* is on, so whatever you
@@ -133,6 +135,13 @@ is a plain button.
   warbly tape), **AGE** (hiss and grit).
 - **GENESIS** and **SID**: the sound chips of old game consoles and computers.
 - **ANALOG** and **MORPH**: classic and strange synths. **GLORP** and **FM**: wobbly and bell-like ones.
+- **ACID**: the squelchy bass of acid house, after the TB-303. Its controls: **CUT** and **RES** (the squelch), **ENV**
+  (how far each note opens it) and **DECAY** (how fast it closes). Steps with an **ACCENT** open it further and play
+  louder (accents in a row climb: **SWEEP**), and **SLIDE** steps glide into the next note without opening again.
+  **DRIVE** puts it through a distortion box.
+- **DCO**: the 80s poly synth, after the Juno-60 and 106: strings, brass, PWM pads, the hoover. A saw, a pulse (**PWM**
+  makes it shimmer), a **SUB** an octave down, a high-pass (**HPF**: thinner, airier) and the famous **CHORUS** (I, II,
+  or both).
 
 ## LEAD: the voice over it all
 
@@ -316,3 +325,6 @@ with a MIDI keyboard on every system.
   engine, so it won't start) and can block song codes. That's their job; use another browser for this.
 - **Browsers more than about three years old**: the groovebox may play, but SHARE and CODE need newer features.
 
+**Crackles or dropouts?** Turn on **AUDIO ▸ SMOOTH AUDIO** and reload. The browser then keeps more sound ready, so a
+busy phone, a slower computer or USB / Bluetooth speakers don't break it up; the keys answer a little later. It's on
+by itself on phones and tablets.
