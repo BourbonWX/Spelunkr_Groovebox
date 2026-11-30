@@ -332,7 +332,22 @@ div.mname { cursor: default; }
 .smpinfo { color: var(--soft); font-size: 17px; }
 .tapesrc { margin: 0; color: var(--dim); font-size: 16px; }
 /* JAM */
-.jamv { padding: 8px; display: grid; grid-template-columns: 220px 220px minmax(280px, 1fr) 260px; gap: 10px; align-items: start; }
+.jamv { padding: 8px; display: flex; flex-direction: column; gap: 10px; }
+.jtop { display: grid; grid-template-columns: 220px 220px minmax(260px, 1fr) 260px; gap: 10px; align-items: start; }
+.fxk { display: grid; gap: 6px; align-content: start; }
+.fxk b { font: 18px var(--head); color: var(--yellow); }
+.fxk p { margin: 0; color: var(--dim); font-size: 16px; }
+.fxkeys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.fxkeys .btn { min-height: 58px; display: grid; place-items: center; gap: 2px; white-space: normal; touch-action: none; line-height: 1; }
+.fxkeys .btn i { font-style: normal; font-size: 22px; }
+.fxkeys .btn.down { background: var(--orange); color: var(--night); }
+.jkbh { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.jkbh span { flex: 1; text-align: center; font: 18px var(--head); color: var(--yellow); }
+.kb2 { position: relative; height: 150px; display: flex; user-select: none; touch-action: none; }
+.kb2 .w { flex: 1; background: var(--keyw); border: 1px solid var(--night); border-radius: 0 0 6px 6px; color: var(--keyink); font: 15px var(--head); display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding-bottom: 6px; cursor: pointer; text-align: center; line-height: 1.05; }
+.kb2 .b { position: absolute; top: 0; height: 60%; background: var(--keyink); color: var(--keyw); border-radius: 0 0 4px 4px; z-index: 2; font: 12px var(--head); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; cursor: pointer; text-align: center; }
+.kb2 .down { background: var(--yellow) !important; color: var(--night) !important; }
+.kb2 .w small, .kb2 .b small { font: 11px var(--mono); opacity: .75; }
 .xyb { display: grid; gap: 4px; justify-items: center; }
 .xyb b { font: 17px var(--head); color: var(--yellow); }
 .xy { width: 210px; height: 210px; background: radial-gradient(circle at 50% 50%, var(--row), var(--night)); border: 3px solid var(--rule); position: relative; touch-action: none; cursor: crosshair; }
@@ -355,8 +370,8 @@ div.mname { cursor: default; }
 .genrow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
 .genrow label { font: 16px var(--head); color: var(--dim); display: flex; gap: 6px; align-items: center; }
 #genparts .btn[aria-pressed="false"] { background: var(--btndim); color: var(--soft); }
-@media (max-width: 1300px) { .jamv { grid-template-columns: 220px minmax(260px, 1fr); } }
-@media (max-width: 900px) { .jamv { grid-template-columns: minmax(0, 1fr); justify-items: center; } .jplay, .jlane { width: 100%; } }
+@media (max-width: 1300px) { .jtop { grid-template-columns: 220px 220px minmax(220px, 1fr); } .jlane { grid-column: 1 / -1; } }
+@media (max-width: 900px) { .jtop { grid-template-columns: minmax(0, 1fr); justify-items: center; } .fxk, .jlane { width: 100%; } .kb2 { height: 120px; } }
 /* switching on */
 .start { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: color-mix(in srgb, var(--night) 82%, transparent); }
 .start > div { background: var(--panel); border: 4px solid var(--rule); padding: 22px 26px; max-width: 560px; box-shadow: 10px 10px 0 rgba(0,0,0,.5); display: grid; gap: 12px; }
@@ -546,17 +561,23 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
         <p class="tapesrc" id="tapesrc" hidden></p>
       </div></div></div>
       <div class="view" data-v="jam"><div class="scroll"><div class="jamv" id="jamv">
-        <div class="xyb"><div class="xy" id="xy0" role="slider" tabindex="0" aria-label="FILTER and GATE"><span class="dot"></span><span class="l t">CHOP FAST</span><span class="l b">CHOP SLOW</span><span class="l lf">DARK</span><span class="l r">THIN</span></div><b>FILTER · GATE</b></div>
-        <div class="xyb"><div class="xy" id="xy1" role="slider" tabindex="0" aria-label="ECHO and FLANGE"><span class="dot"></span><span class="l t">JET</span><span class="l b">HOLLOW</span><span class="l lf">ECHO</span><span class="l r">PING</span></div><b>ECHO · FLANGE</b></div>
-        <div class="jplay"><div class="jhead" id="jhead"></div><div class="jpads" id="jpads"></div></div>
-        <div class="jlane">
-          <b>THE JAM LANE</b>
-          <p>What you play here, on your keys or a MIDI keyboard, and the pads' moves, kept with the song.</p>
-          <button class="btn" type="button" id="jamrec" aria-pressed="false" title="Every take is kept when you stop">JAM REC</button>
-          <button class="btn hot" type="button" id="jamkeep" title="Keep the take you just played">KEEP THAT</button>
-          <button class="btn" type="button" id="jammute" aria-pressed="false" title="Hear the song without the jam lane">MUTE IT</button>
-          <button class="btn dim" type="button" id="jamclear" title="Clear the jam lane (UNDO brings it back)">CLEAR</button>
-          <p class="jstat" id="jstat"></p>
+        <div class="jtop">
+          <div class="xyb"><div class="xy" id="xy0" role="slider" tabindex="0" aria-label="FILTER and GATE"><span class="dot"></span><span class="l t">CHOP FAST</span><span class="l b">CHOP SLOW</span><span class="l lf">DARK</span><span class="l r">THIN</span></div><b>FILTER · GATE</b></div>
+          <div class="xyb"><div class="xy" id="xy1" role="slider" tabindex="0" aria-label="ECHO and FLANGE"><span class="dot"></span><span class="l t">JET</span><span class="l b">HOLLOW</span><span class="l lf">ECHO</span><span class="l r">PING</span></div><b>ECHO · FLANGE</b></div>
+          <div class="fxk"><b>FX KEYS</b><div class="fxkeys" id="fxkeys"></div><p>Hold one: the whole song glitches while you do.</p></div>
+          <div class="jlane">
+            <b>THE JAM LANE</b>
+            <p>What you play here, on your keys or a MIDI keyboard, and the pads' moves, kept with the song.</p>
+            <button class="btn" type="button" id="jamrec" aria-pressed="false" title="Every take is kept when you stop">JAM REC</button>
+            <button class="btn hot" type="button" id="jamkeep" title="Keep the take you just played">KEEP THAT</button>
+            <button class="btn" type="button" id="jammute" aria-pressed="false" title="Hear the song without the jam lane">MUTE IT</button>
+            <button class="btn dim" type="button" id="jamclear" title="Clear the jam lane (UNDO brings it back)">CLEAR</button>
+            <p class="jstat" id="jstat"></p>
+          </div>
+        </div>
+        <div class="jkb">
+          <div class="jkbh"><button class="btn" type="button" id="kboct-" aria-label="Octave down">◀ OCT</button><span id="jhead"></span><button class="btn" type="button" id="kboct+" aria-label="Octave up">OCT ▶</button></div>
+          <div class="kb2" id="kb2"></div>
         </div>
       </div></div></div>
       <div class="view" data-v="fx"><div class="scroll"><div class="fxv" id="fxv"></div></div></div>
@@ -901,6 +922,7 @@ function setView(v) {
   if (v === "smp") requestAnimationFrame(smpShow);
   if (v === "fx" || v === "vap") fxShow();
   if (v === "jam") { jamFor = ""; jamLive(); }
+  fxLock(v === "jam");
   slotsShow(); slotsLight();
 }
 document.querySelectorAll(".tab").forEach((t) => t.onclick = () => setView(t.dataset.v));
@@ -976,15 +998,6 @@ async function browserBuild() {
   dg.onclick = () => { smpPick(smpFree()); setView("smp"); tapeDig(); };
   act.append(lf, dg); box.append(act);
   const sl = el("div"); sl.id = "bslots"; box.append(sl);
-  // ACCOMPANIMENT: a genre opens the dialog
-  box.append(el("div", "bsec", "ACCOMPANIMENT"));
-  for (const [grp, list] of GEN_GROUPS) {
-    const d = el("div", "eng gen");
-    const h = el("button"); h.type = "button"; h.append(grp, el("small", "", list.length)); h.onclick = () => d.classList.toggle("open");
-    const ul = el("ul");
-    for (const [g, nm] of list) { const li = el("li"), b = el("button", "", nm); b.type = "button"; b.title = `A ${nm} backing track to play over`; b.onclick = () => genOpen(g); li.append(b); ul.append(li); }
-    d.append(h, ul); box.append(d);
-  }
   slotsShow();
   browserMark();
 }
@@ -2099,22 +2112,44 @@ document.querySelectorAll(".xy").forEach((pad, j) => {
     const mv = (f) => put(f); pad.addEventListener("pointermove", mv);
     pad.addEventListener("pointerup", () => { pad.removeEventListener("pointermove", mv); pad.classList.remove("on"); xyAt[j] = null; dot.style.left = dot.style.top = "50%"; send({ type: "xy", j, x: 64, y: 64, on: 0, k: sel }); }, { once: true }); });
 });
-let jamFor = "";
+// the FX KEYS: the device's glitches (its FX layer locked while JAM is open), held like its keys
+const FXK = [[0, "¼", "ROLL 1/4"], [2, "⅛", "ROLL 1/8"], [4, "¹⁶", "ROLL 1/16"], [5, "³²", "ROLL 1/32"], [7, "❄", "FREEZE"], [9, "◌", "ECHO"],
+  [16, "◣", "LOW PASS"], [14, "◢", "HIGH PASS"], [17, "≋", "VERB"]];
+let fxMask = 0;
+const fxSend = () => send({ type: "keys", mask: fxMask });
+FXK.forEach(([key, icon, lab]) => {
+  const b = el("button", "btn"); b.type = "button"; b.append(el("i", "", icon), lab); b.title = `${lab}: hold it`;
+  b.onpointerdown = (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add("down"); fxMask |= 1 << key; fxSend();
+    const up = () => { b.classList.remove("down"); fxMask &= ~(1 << key); fxSend(); }; b.addEventListener("pointerup", up, { once: true }); b.addEventListener("pointercancel", up, { once: true }); };
+  $("fxkeys").append(b);
+});
+let fxLocked = false;
+function fxLock(on) { if (on === fxLocked || !node) return; fxLocked = on; if (!on && fxMask) { fxMask = 0; fxSend(); } send({ type: "fxkeys", on: on ? 1 : 0, open: on ? 1 : 0 }); }
+// the two-octave keyboard: the picked channel (a kit's drums from C2: KICK on C2, SNARE on D2 ..)
+let kbOct = 0, jamFor = "";
+const kbBase = () => (isKit(sel) ? 36 : 48) + kbOct * 12;
+$("kboct-").onclick = () => { kbOct = Math.max(-2, kbOct - 1); jamFor = ""; jamPads(); };
+$("kboct+").onclick = () => { kbOct = Math.min(2, kbOct + 1); jamFor = ""; jamPads(); };
 function jamPads() {
-  const P = $("jpads"); if (!P || !trk[sel]) return;
-  const sig = sel + "|" + isKit(sel) + "|" + (G && G.key.join());
+  const K = $("kb2"); if (!K || !trk[sel]) return;
+  const sig = sel + "|" + isKit(sel) + "|" + kbOct + "|" + (G && G.polk && G.polk.join());
   if (sig === jamFor) return; jamFor = sig;
-  P.innerHTML = ""; P.className = "jpads" + (isKit(sel) ? "" : " keys");
-  $("jhead").textContent = `${TRK_NAME[sel]} · ${G ? G.tracks[sel].sound : ""}: ${isKit(sel) ? "hit the pads" : "play the keys (in key)"}`;
-  const notes = [];
-  if (isKit(sel)) LANES.forEach((ln, l) => notes.push([sel === 4 && l < 2 && G.polk && G.polk[1 + l] || ln, LANE_NOTE[l]]));
-  else { const root = G ? G.key[0] : 0, m0 = SCALE_MASK[G ? G.key[1] : 2] || 0x5AD; for (let n = 48 + root; notes.length < 16; n++) if (m0 >> ((n - root) % 12) & 1) notes.push([noteName(n), n]); }
-  for (const [nm, n] of notes) {
-    const b = el("button", "btn", nm); b.type = "button";
-    b.onpointerdown = (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add("down"); send({ type: "mnote", k: sel, note: n, vel: 110 });
-      const up = () => { b.classList.remove("down"); send({ type: "mnote", k: sel, note: n, vel: 0 }); }; b.addEventListener("pointerup", up, { once: true }); b.addEventListener("pointercancel", up, { once: true }); };
-    P.append(b);
-  }
+  K.innerHTML = "";
+  $("jhead").textContent = `${TRK_NAME[sel]} · ${G ? G.tracks[sel].sound : ""}: ${noteName(kbBase())} to ${noteName(kbBase() + 24)}`;
+  const lane = (n) => { const l = LANE_NOTE.indexOf(n); return l < 0 || !isKit(sel) ? "" : sel === 4 && l < 2 && G.polk && G.polk[1 + l] ? G.polk[1 + l] : LANES[l]; };
+  const whites = []; for (let n = kbBase(); n <= kbBase() + 24; n++) if (!BLACK[n % 12]) whites.push(n);
+  const W = 100 / whites.length;
+  const hold = (d, n) => d.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); d.setPointerCapture(e.pointerId); d.classList.add("down"); send({ type: "mnote", k: sel, note: n, vel: 110 });
+    const up = () => { d.classList.remove("down"); send({ type: "mnote", k: sel, note: n, vel: 0 }); };
+    d.addEventListener("pointerup", up, { once: true }); d.addEventListener("pointercancel", up, { once: true });
+  });
+  whites.forEach((n) => { const d = el("div", "w"); const ln = lane(n); if (ln) d.append(el("small", "", ln)); d.append(n % 12 === 0 || ln ? noteName(n) : ""); hold(d, n); K.append(d); });
+  whites.forEach((n, i) => {
+    if (!BLACK[(n + 1) % 12] || n + 1 > kbBase() + 24) return;
+    const d = el("div", "b"); d.style.left = `calc(${(i + 1) * W}% - ${W * 0.3}%)`; d.style.width = W * 0.6 + "%";
+    const ln = lane(n + 1); if (ln) d.append(el("small", "", ln)); hold(d, n + 1); K.append(d);
+  });
 }
 let jamRec = false; try { jamRec = localStorage.getItem("spelunkr-groovebox-jamrec") === "on"; } catch {}
 $("jamrec").onclick = () => { jamRec = !jamRec; try { localStorage.setItem("spelunkr-groovebox-jamrec", jamRec ? "on" : "off"); } catch {} send({ type: "jamrec", on: jamRec }); jamLive(); };

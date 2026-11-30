@@ -325,13 +325,13 @@ every sound. PAT / SONG next to PLAY says whether PLAY loops the pattern or play
 F6 F7 F9 F10 open the windows, Ctrl Z undoes your edits there. Your THEME and SKIN come with you (VIEW menu).
 
 The browser also holds **MY SAMPLES** (your eight slots: LOAD A FILE, 📼 DIG A TAPE; click one to open the
-**SAMPLER**: trim, chops, then PUT IT ON a channel as a synth, as chops or as a drum kit) and **ACCOMPANIMENT** (pick a
-genre for a backing track). The effects sit in the **mixer** like a studio's insert slots: COMP (POLISH's compressor) and
+**SAMPLER**: trim, chops, then PUT IT ON a channel as a synth, as chops or as a drum kit); FILE ▸ Accompaniment makes a backing
+track. The effects sit in the **mixer** like a studio's insert slots: COMP (POLISH's compressor) and
 DUCK (the sidechain) on each channel, EQ, EXCITE and VAPOR on the master; the mixer is a row a
 channel (MASTER on top), each level sliding left to right. Click a slot to open POLISH: the compressor, sidechain, EQ and exciter side by side in the
 order the sound goes through them (VAPOR has its own window: DIGITAL or ANALOG, one at a time); Shift-click switches it on or off. CHANNEL shows the sound on the left and one page of
 its controls on the right: ◀ ▶ cycle from the engine's own page to ENVELOPE, WOBBLE, ARPEGGIO, PLAYING and EFFECTS. **JAM** has the two FX pads, pads or keys for the picked channel and the jam lane
-(JAM REC, KEEP THAT).
+(JAM REC, KEEP THAT), the nine FX KEYS (hold one: the song glitches) and a two-octave keyboard for the picked channel (a kit: its drums from C2).
 
 It's the same groovebox underneath: the song you make in one view is in the other (each saves before switching), and
 so are your samples and POLISH. Keep just one of them open at a time. Song codes, export and recording are on the main
