@@ -297,6 +297,28 @@ static void fl_plain_window_init(void) {}
 #include "../../firmware/src/boot_song.c"      /* Dungeon Tracker: the power-on song (main.c) */
 #include "../../firmware/src/lead.c"           /* the Spelunkr Groovebox: LEAD, PHANTOM recorded and with more sounds */
 
+/* the editor protocol (editor.c, web/EDITOR_PROTOCOL.md) for the page's own views (/modern): a frame in through
+ * web_sysex, its replies out of web_sx_out (no USB here: ota_wire_send collects them) */
+static uint8_t web_sx_o[16384];
+static uint32_t web_sx_on;
+static int ota_wire_send(const uint8_t *p, uint32_t n)
+{
+    if (n > sizeof web_sx_o - web_sx_on)
+        return -1;
+    memcpy(web_sx_o + web_sx_on, p, n);
+    web_sx_on += n;
+    return 0;
+}
+#define SXQ 64u
+static uint32_t so_w, so_r;                        /* (usb.c's reply queue: none here, always room) */
+static void audio_silence(void) {}
+static int fl_erase4k(uint32_t off, uint32_t *took_us) { if (took_us) *took_us = 0; return st_erase(off); }
+static int fl_write(uint32_t off, const uint8_t *src, uint32_t n) { return st_prog(off, src, n); }
+static void fl_inval(uint32_t off, uint32_t n) { (void)off; (void)n; }
+static int ota_frame_get(const uint8_t **p, uint32_t *n) { (void)p; (void)n; return 0; }   /* (frames: web_sysex) */
+static void ota_frame_done(void) {}
+#include "../../firmware/src/editor.c"
+
 /* ------------------------------------------------- main.c and its HAL --- */
 #if FELUCCA_CPU2
 typedef struct { uint32_t magic, count, vec, pc, emu, dbg, rets, core; } fm1_crash_t;
@@ -2857,3 +2879,39 @@ static void web_buttons_json(void)
     }
     wj("]");
 }
+
+/* ------------------------------------------------------------------ the editor protocol for /modern (editor.c above) */
+static uint8_t web_sx_i[16384];
+EXPORT uint8_t *web_sx_in(void) { return web_sx_i; }
+EXPORT uint8_t *web_sx_out(void) { return web_sx_o; }
+/* one editor frame (the bytes between F0 and F7, n of them, in web_sx_in): its replies (F0..F7 each) in web_sx_out,
+ * their length returned */
+EXPORT uint32_t web_sysex(uint32_t n)
+{
+    web_sx_on = 0;
+    if (n >= 4u && n <= sizeof web_sx_i && web_sx_i[0] == ED_HDR0 && web_sx_i[1] == ED_HDR1 && web_sx_i[2] == ED_HDR2) {
+        ed_w.last_ms = fm1_ms;
+        ed_handle(web_sx_i, n);
+    }
+    return web_sx_on;
+}
+/* the editor's pushes while watched (ED_WATCH): what changed since, as frames in web_sx_out */
+EXPORT uint32_t web_sx_poll(void) { web_sx_on = 0; ed_sync(); return web_sx_on; }
+/* /modern's own calls: a note on track k (its preview: the track picked, as a click on its channel does; vel 0 lets
+ * go), and the transport (1 play the pattern, 2 stop: SONG ops 6 / 7 play the song) */
+EXPORT void web_m_note(uint32_t k, uint32_t note, uint32_t vel)
+{
+    int16_t r = song.g[G_ROUTE];
+    if (k >= NTRK)
+        return;
+    if (ph_focus) {
+        ph_focus = 0;
+        ui.force = 1;
+    }
+    if (k != song.sel)
+        track_select(k);
+    song.g[G_ROUTE] = ROUTE_SEL;
+    midi_note_event(0u, note & 127u, vel & 127u);
+    song.g[G_ROUTE] = r;
+}
+EXPORT void web_m_transport(uint32_t v) { if (v == 1u || v == 2u) transport_req = (uint8_t)v; }

@@ -44,5 +44,9 @@ wait $p1
 wait $p2
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@PREVIEW@//g" -e "s|@SHARE_API@|${SHARE_API:-@SHARE_API@}|g" -e "s|@SOURCE@|${EMU_SOURCE:-https://github.com/BourbonWX/Dungeon-Tracker}|g" web/emu/index.html > "$OUT/index.html"
 cp web/emu/worklet.js web/emu/bounce.js web/emu/spk_samples.js "$OUT/"
+# /modern: the STUDIO page (web/emu/modern.html), wearing index.html's themes and skins (tools/modern_css.py)
+mkdir -p "$OUT/modern"
+python3 tools/modern_css.py web/emu/index.html web/emu/modern.html "$OUT/modern/index.html"
+sed -i -e "s/@VERSION@/$VERSION/g" "$OUT/modern/index.html"
 cp web/emu/fonts/DotGothic16-subset.woff web/emu/fonts/OFL.txt "$OUT/fonts/"
 echo "emu: $OUT ($(wc -c < "$OUT/felucca.wasm" | tr -d ' ') B wasm, $(wc -c < "$OUT/felucca-simd.wasm" | tr -d ' ') B simd, $VERSION)"

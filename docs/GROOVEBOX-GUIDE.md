@@ -314,6 +314,20 @@ browser, in a SAVE file and in a song code, and heard in exports and stems. **NE
 **NEXT** and **BACK** skip; your own song isn't touched, and pressing PLAY on the groovebox stops the playlist. The
 playlist is kept in this browser, but the codes still expire after a month: an expired one is skipped.
 
+## The STUDIO view (beta)
+
+FILE ▸ STUDIO VIEW (or the address /modern) opens the same song laid out like a computer music studio, with no
+device screen: a **playlist** for the song (sections across, channels down: click a block to pick its pattern), a
+**channel rack** for the beats (click a step on or off, Shift-click for an accent), a **piano roll** for the synth
+channels (click a note in, drag it, drag its right edge to lengthen it, right-click to delete it; ADD A CHORD puts a
+chord in the song's key), a **mixer**, the **channel** settings (every knob of the picked sound) and a **browser** of
+every sound. PAT / SONG next to PLAY says whether PLAY loops the pattern or plays the playlist; Space plays and stops,
+F6 F7 F9 F10 open the windows, Ctrl Z undoes your edits there. Your THEME and SKIN come with you (VIEW menu).
+
+It's the same groovebox underneath: the song you make in one view is in the other (each saves before switching).
+Keep just one of them open at a time. VAPOR's amounts are in its mixer; POLISH, ANALOG VAPOR, samples, JAM and song
+codes are on the main page.
+
 ## POWER USER
 
 Without it, the groovebox shows what you need to make a song: the main sound pages and plain names. Tick **POWER
