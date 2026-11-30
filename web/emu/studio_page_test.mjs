@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The STUDIO page's engine calls (web/emu/modern.html): the editor protocol through felucca_web.c web_sysex, the
+// The STUDIO page's engine calls (web/emu/studio.html): the editor protocol through felucca_web.c web_sysex, the
 // preview notes (web_m_note) and the transport (web_m_transport), on the built emulator in node:
-//   node web/emu/modern_test.mjs [build/emu/felucca.wasm]
+//   node web/emu/studio_page_test.mjs [build/emu/felucca.wasm]
 import fs from "fs";
 import { WASI_STUB } from "./worklet.js";
 

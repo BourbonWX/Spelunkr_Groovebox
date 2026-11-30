@@ -350,7 +350,7 @@ if (typeof registerProcessor === "function") {
       } else if (m.type === "vaporkind") { if (ex.web_vapor_kind) ex.web_vapor_kind(m.m);   // (0 CLEAN, 1 / 2 FOSTEX SLOW / SLOWER, 3 MD-VE)
       } else if (m.type === "vapor") { ex.web_vapor(m.k, m.v);
       } else if (m.type === "polish") { if (ex.web_polish) ex.web_polish(m.id, m.v | 0);   // (POLISH: felucca_web.c)
-      } else if (m.type === "sx") {                    // /modern: editor-protocol frames (felucca_web.c web_sysex), their replies
+      } else if (m.type === "sx") {                    // /studio: editor-protocol frames (felucca_web.c web_sysex), their replies
         const out = [];
         if (ex.web_sysex) for (const f of m.frames) {
           new Uint8Array(ex.memory.buffer, ex.web_sx_in(), f.length).set(f);
@@ -358,7 +358,7 @@ if (typeof registerProcessor === "function") {
           out.push(new Uint8Array(ex.memory.buffer, ex.web_sx_out(), n).slice());
         }
         this.port.postMessage({ type: "sx", id: m.id, out });
-      } else if (m.type === "noscreen") { this.noscreen = true; this.guideMs = m.guideMs || 120;   // (/modern: no screen; the guide more often)
+      } else if (m.type === "noscreen") { this.noscreen = true; this.guideMs = m.guideMs || 120;   // (/studio: no screen; the guide more often)
       } else if (m.type === "mnote") { if (ex.web_m_note) ex.web_m_note(m.k, m.note, m.vel);
       } else if (m.type === "mtransport") { if (ex.web_m_transport) ex.web_m_transport(m.v);
       } else if (m.type === "xy") { ex.web_xy(m.j, m.x, m.y, m.on ? 1 : 0, m.k ?? 255);
@@ -406,7 +406,7 @@ if (typeof registerProcessor === "function") {
       }
       const transfer = [];
       const draws = ex.web_screen_draws();
-      if (!this.noscreen && draws !== this.sentDraws) {   // only the rows that changed (none for /modern: no screen) (felucca_web.c web_screen_rows)
+      if (!this.noscreen && draws !== this.sentDraws) {   // only the rows that changed (none for /studio: no screen) (felucca_web.c web_screen_rows)
         const side = this.fbSide, rows = ex.web_screen_rows ? ex.web_screen_rows() : 0;
         let y0 = 0, y1 = side;
         if (this.sentDraws !== undefined && ex.web_screen_rows) { y0 = rows & 0xFFFF; y1 = rows >>> 16; }

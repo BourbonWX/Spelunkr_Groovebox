@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# /modern (web/emu/modern.html) wears the same THEMEs and SKINs as the groovebox page: this takes index.html's CSS rules
+# /studio (web/emu/studio.html) wears the same THEMEs and SKINs as the groovebox page: this takes index.html's CSS rules
 # that belong to them (a selector naming data-theme or data-skin, inside @media too, and the @keyframes they use) and
-# puts them into modern.html where it says /*@SHARED-LOOKS@*/.
-#   tools/modern_css.py web/emu/index.html web/emu/modern.html OUT.html
+# puts them into studio.html where it says /*@SHARED-LOOKS@*/.
+#   tools/studio_css.py web/emu/index.html web/emu/studio.html OUT.html
 import re, sys
 
 def blocks(css):
@@ -83,10 +83,10 @@ def main(src, page, dst):
             text += "\n" + pre + " { " + body.strip() + " }"
     out = open(page, encoding="utf-8").read()
     if "/*@SHARED-LOOKS@*/" not in out:
-        sys.exit("modern_css: no /*@SHARED-LOOKS@*/ in " + page)
-    out = out.replace("/*@SHARED-LOOKS@*/", "/* the THEMEs and SKINs of index.html (tools/modern_css.py) */\n" + text)
+        sys.exit("studio_css: no /*@SHARED-LOOKS@*/ in " + page)
+    out = out.replace("/*@SHARED-LOOKS@*/", "/* the THEMEs and SKINs of index.html (tools/studio_css.py) */\n" + text)
     open(dst, "w", encoding="utf-8").write(out)
-    print(f"modern: {len(kept)} theme and skin rules shared")
+    print(f"studio: {len(kept)} theme and skin rules shared")
 
 if __name__ == "__main__":
     main(*sys.argv[1:4])

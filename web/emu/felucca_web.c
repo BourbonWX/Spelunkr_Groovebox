@@ -297,7 +297,7 @@ static void fl_plain_window_init(void) {}
 #include "../../firmware/src/boot_song.c"      /* Dungeon Tracker: the power-on song (main.c) */
 #include "../../firmware/src/lead.c"           /* the Spelunkr Groovebox: LEAD, PHANTOM recorded and with more sounds */
 
-/* the editor protocol (editor.c, web/EDITOR_PROTOCOL.md) for the page's own views (/modern): a frame in through
+/* the editor protocol (editor.c, web/EDITOR_PROTOCOL.md) for the page's own views (/studio): a frame in through
  * web_sysex, its replies out of web_sx_out (no USB here: ota_wire_send collects them) */
 static uint8_t web_sx_o[16384];
 static uint32_t web_sx_on;
@@ -2880,7 +2880,7 @@ static void web_buttons_json(void)
     wj("]");
 }
 
-/* ------------------------------------------------------------------ the editor protocol for /modern (editor.c above) */
+/* ------------------------------------------------------------------ the editor protocol for /studio (editor.c above) */
 static uint8_t web_sx_i[16384];
 EXPORT uint8_t *web_sx_in(void) { return web_sx_i; }
 EXPORT uint8_t *web_sx_out(void) { return web_sx_o; }
@@ -2897,7 +2897,7 @@ EXPORT uint32_t web_sysex(uint32_t n)
 }
 /* the editor's pushes while watched (ED_WATCH): what changed since, as frames in web_sx_out */
 EXPORT uint32_t web_sx_poll(void) { web_sx_on = 0; ed_sync(); return web_sx_on; }
-/* /modern's own calls: a note on track k (its preview: the track picked, as a click on its channel does; vel 0 lets
+/* /studio's own calls: a note on track k (its preview: the track picked, as a click on its channel does; vel 0 lets
  * go), and the transport (1 play the pattern, 2 stop: SONG ops 6 / 7 play the song) */
 EXPORT void web_m_note(uint32_t k, uint32_t note, uint32_t vel)
 {
