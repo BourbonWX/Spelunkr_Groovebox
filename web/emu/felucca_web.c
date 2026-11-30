@@ -619,14 +619,18 @@ EXPORT void web_vapor_trim(uint32_t db)
  * under fluorescent office lights"), from its
  * specs (no unit measured): G_INFO (on no page since 1.2), bits 0..1 MODE (0 LP4, 1 LP2, 2 SP, 3 MONO: the REC MODE
  * button's four), 2..4 SPEED (0..6: 80 85 90 95 100 105 110 %, the jog dial's seven steps, the pitch kept), 5..6 SOUND
- * (0 off, 1 SOUND 1, 2 SOUND 2: MEGA BASS). All zero: LP4 at 80 %, SOUND off */
+ * (0 off, 1 SOUND 1, 2 SOUND 2: MEGA BASS; 3 V-UP, Nov 29), 7 OUTPUT (0 PHONES, 1 the 28 mm SPEAKER, Nov 29). All zero: LP4 at
+ * 80 %, SOUND off, PHONES. (Nov 29, Ed: "I think I cracked the code on the minidisc", his notes on the MZ-B100's DSP:
+ * the SOUND button's four states, V-UP, the 28 ms speed grains, the PHONES / SPEAKER outputs; their biquads computed
+ * here from the frequencies / gains / Qs his notes give, RBJ's cookbook: the notes' own coefficients don't match them) */
 static uint32_t vap_md(void) { return !((uint32_t)(uint16_t)song.g[G_DRLVL] & 0x80u) && ((uint32_t)(uint16_t)song.g[G_DRREV] & 0x80u); }
 static uint32_t vap_md_mode(void) { return (uint32_t)(uint16_t)song.g[G_INFO] & 3u; }
 static uint32_t vap_md_speed(void) { uint32_t v = ((uint32_t)(uint16_t)song.g[G_INFO] >> 2) & 7u; return v > 6u ? 6u : v; }
-static uint32_t vap_md_sound(void) { uint32_t v = ((uint32_t)(uint16_t)song.g[G_INFO] >> 5) & 3u; return v > 2u ? 2u : v; }
-EXPORT void web_vapor_md(uint32_t mode, uint32_t speed, uint32_t sound)
+static uint32_t vap_md_sound(void) { return ((uint32_t)(uint16_t)song.g[G_INFO] >> 5) & 3u; }   /* (Nov 29: 3 = V-UP) */
+static uint32_t vap_md_out(void) { return ((uint32_t)(uint16_t)song.g[G_INFO] >> 7) & 1u; }      /* 0 PHONES, 1 the 28 mm SPEAKER */
+EXPORT void web_vapor_md(uint32_t mode, uint32_t speed, uint32_t sound, uint32_t out)
 {
-    song.g[G_INFO] = (int16_t)((mode & 3u) | ((speed > 6u ? 6u : speed) << 2) | ((sound > 2u ? 2u : sound) << 5));
+    song.g[G_INFO] = (int16_t)((mode & 3u) | ((speed > 6u ? 6u : speed) << 2) | ((sound & 3u) << 5) | ((out & 1u) << 7));
 }
 /* (Ed, Nov 29 2026: "an option within analog vapor to provide the fostex's profile without required the tempo to be
  * lowered"): REAL SPEED, G_SYNC bit 15 with the FOSTEX on and not SLOWER: played back at the speed it was recorded
@@ -726,11 +730,61 @@ EXPORT uint32_t web_vapor_get(uint32_t k) { return k == 4u ? vap_kind_now() : va
 #define MD_NB 25u
 #define MD_BUF 16384u
 #define MD_AMP 2.0
+#define MD_GH 618u                                       /* SPEED's grains: 28 ms (1236 samples), half overlapped (Ed's notes) */
 static const uint16_t MD_EDGE[MD_NB + 1] = {0, 2, 3, 4, 5, 6, 7, 9, 11, 13, 15, 17, 20, 23, 27, 31, 37, 43, 51, 62, 74, 89, 110,
                                             139, 180, 257};
 static float md_cos[MD_N / 2], md_sin[MD_N / 2], md_win[MD_N];
 static float md_in[MD_N][2], md_ola[MD_H][2], md_buf[MD_BUF][2];
 static double md_bz[2][2], md_bass[5], md_rp;
+/* (Nov 29) the codec's edge (two Butterworth low-passes: 24 dB/oct), LP4's side above 3.5 kHz, SOUND's and the outputs'
+ * filters, each [b0 b1 b2 a1 a2] (fos_bq's); z per filter and channel */
+enum { MDF_LP1, MDF_LP2, MDF_JS, MDF_S60, MDF_S35, MDF_SHS, MDF_VHP, MDF_VPK, MDF_VSB, MDF_KHP, MDF_KH1, MDF_KPK, MDF_KLP, MDF_KL1, MDF_N };
+static double md_f[MDF_N][5], md_fz[MDF_N][2][2], md_lim;
+static uint32_t md_fkey = ~0u;
+static void md_rbj(double *c, uint32_t t, double f, double db, double q)   /* t: 0 LP 1 HP 2 peak 3 high shelf (S = q) 4 band 5 LP1 6 HP1 */
+{
+    double A = pow(10.0, db / 40.0), w = f / FS, cs = sin_d(0.25 + w), sn = sin_d(w), al = sn / (2.0 * q), b0, b1, b2, a0, a1, a2;
+    if (t == 5u || t == 6u) {                           /* (first order, bilinear) */
+        double k = tan(3.141592653589793 * w), n = 1.0 / (1.0 + k);
+        c[0] = (t == 5u ? k : 1.0) * n; c[1] = (t == 5u ? k : -1.0) * n; c[2] = 0; c[3] = (k - 1.0) * n; c[4] = 0;
+        return;
+    }
+    if (t == 0u) { b0 = (1 - cs) / 2; b1 = 1 - cs; b2 = b0; a0 = 1 + al; a1 = -2 * cs; a2 = 1 - al; }
+    else if (t == 1u) { b0 = (1 + cs) / 2; b1 = -(1 + cs); b2 = b0; a0 = 1 + al; a1 = -2 * cs; a2 = 1 - al; }
+    else if (t == 2u) { b0 = 1 + al * A; b1 = -2 * cs; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * cs; a2 = 1 - al / A; }
+    else if (t == 4u) { b0 = al; b1 = 0; b2 = -al; a0 = 1 + al; a1 = -2 * cs; a2 = 1 - al; }
+    else {                                              /* (high shelf, slope q) */
+        double sa;
+        al = sn / 2.0 * sqrt((A + 1.0 / A) * (1.0 / q - 1.0) + 2.0);
+        sa = 2.0 * sqrt(A) * al;
+        b0 = A * ((A + 1) + (A - 1) * cs + sa); b1 = -2 * A * ((A - 1) + (A + 1) * cs); b2 = A * ((A + 1) + (A - 1) * cs - sa);
+        a0 = (A + 1) - (A - 1) * cs + sa; a1 = 2 * ((A - 1) - (A + 1) * cs); a2 = (A + 1) - (A - 1) * cs - sa;
+    }
+    c[0] = b0 / a0; c[1] = b1 / a0; c[2] = b2 / a0; c[3] = a1 / a0; c[4] = a2 / a0;
+}
+static void md_filters(uint32_t mode, uint32_t snd)
+{
+    static const double EDGE[4] = {13500.0, 16500.0, 20000.0, 16500.0};   /* LP4, LP2, SP, MONO */
+    uint32_t key = mode | snd << 2;
+    if (key == md_fkey)
+        return;
+    md_rbj(md_f[MDF_LP1], 0u, EDGE[mode], 0, 0.5412);  /* (fourth-order Butterworth: Qs 0.54 and 1.31) */
+    md_rbj(md_f[MDF_LP2], 0u, EDGE[mode], 0, 1.3066);
+    md_rbj(md_f[MDF_JS], 1u, 3500.0, 0, 0.7071);       /* LP4: the side's highs, taken out (joint stereo) */
+    md_rbj(md_f[MDF_S60], 2u, 60.0, snd == 2u ? 13.0 : 7.0, snd == 2u ? 0.75 : 0.8);   /* MEGA BASS */
+    md_rbj(md_f[MDF_S35], 2u, 35.0, 3.0, 1.0);         /* (SOUND 1's sub warmth) */
+    md_rbj(md_f[MDF_SHS], 3u, 10000.0, snd == 2u ? 3.5 : 2.0, 0.7);   /* the air lift for small earbuds */
+    md_rbj(md_f[MDF_VHP], 1u, 130.0, 0, 0.7071);       /* V-UP: the rumble cut, 12 dB/oct */
+    md_rbj(md_f[MDF_VPK], 2u, 2600.0, 6.0, 1.1);       /* .. the voice's presence */
+    md_rbj(md_f[MDF_VSB], 4u, 2191.0, 0, 0.42);        /* .. the side's 800 Hz .. 6 kHz (a band, 0 dB at its peak) */
+    md_rbj(md_f[MDF_KHP], 1u, 340.0, 0, 1.0);          /* the 28 mm SPEAKER: 18 dB/oct up from 340 Hz (2nd + 1st order), */
+    md_rbj(md_f[MDF_KH1], 6u, 340.0, 0, 0);
+    md_rbj(md_f[MDF_KPK], 2u, 950.0, 5.0, 2.2);        /* the plastic case's peak, */
+    md_rbj(md_f[MDF_KLP], 0u, 4800.0, 0, 1.0);         /* 18 dB/oct down from 4.8 kHz */
+    md_rbj(md_f[MDF_KL1], 5u, 4800.0, 0, 0);
+    md_fkey = key;
+}
+#define MDQ(f, c, x) fos_bq(md_f[f], md_fz[f][c], (x))
 static uint32_t md_init, md_was, md_w, md_g0, md_g1, md_t, md_snd = 99u, md_fill;
 static void md_fft(float *re, float *im, int inv)        /* in place, MD_N points, radix 2 */
 {
@@ -892,7 +946,7 @@ static void md_frame(uint32_t mode)
 static void md_render(uint32_t n)
 {
     static const double SPD[7] = {0.80, 0.85, 0.90, 0.95, 1.0, 1.05, 1.10};
-    uint32_t k, mode = vap_md_mode(), snd = vap_md_sound();
+    uint32_t k, mode = vap_md_mode(), snd = vap_md_sound(), out = vap_md_out();
     double sp = SPD[vap_md_speed()];
     if (!md_init) {
         for (k = 0; k < MD_N / 2u; k++) { md_cos[k] = (float)sin_d(0.25 + (double)k / MD_N); md_sin[k] = (float)sin_d((double)k / MD_N); }
@@ -901,6 +955,8 @@ static void md_render(uint32_t n)
     }
     if (md_was != 1u) {                                  /* (a fresh disc) */
         memset(md_in, 0, sizeof md_in); memset(md_ola, 0, sizeof md_ola); memset(md_bz, 0, sizeof md_bz);
+        memset(md_fz, 0, sizeof md_fz);                  /* (every filter from rest: no pop on switching) */
+        md_lim = 0;
         md_w = md_g0 = md_g1 = md_t = 0;
         md_rp = 0;
         md_fill = 0;
@@ -916,6 +972,9 @@ static void md_render(uint32_t n)
         md_bass[4] = ((A + 1) + (A - 1) * cs - sa) / a0;
         md_snd = snd;
     }
+    if (snd == 3u && mode == 3u)                         /* (V-UP: off in MONO, as the hardware locks it out) */
+        snd = 0;
+    md_filters(mode, snd);
     for (k = 0; k < n; k++) {
         float v[2];
         uint32_t c;
@@ -929,27 +988,71 @@ static void md_render(uint32_t n)
             md_g0 = (uint32_t)md_rp;
             md_g1 = md_g0;
             md_t = 0;
-        } else {                                         /* (grains of 1024, a new one every 512 out, read at the pitch) */
-            uint32_t a = md_g0 + md_t, b = md_g1 + md_t + 512u;
-            float wa = (float)(0.5 - 0.5 * sin_d(0.25 + md_t / 1024.0)), wb = 1.0f - wa;
+        } else {                                         /* (grains of 2 MD_GH, a new one every MD_GH out, read at the pitch) */
+            uint32_t a = md_g0 + md_t, b = md_g1 + md_t + MD_GH;
+            float wa = (float)(0.5 - 0.5 * sin_d(0.25 + md_t / (2.0 * MD_GH))), wb = 1.0f - wa;
             while (md_w < (a > b ? a : b) + 1u)
                 md_frame(mode);
             v[0] = wa * md_buf[a % MD_BUF][0] + wb * md_buf[b % MD_BUF][0];
             v[1] = wa * md_buf[a % MD_BUF][1] + wb * md_buf[b % MD_BUF][1];
-            if (++md_t == 512u) {
+            if (++md_t == MD_GH) {
                 md_t = 0;
                 md_g1 = md_g0;
-                md_rp += sp * 512.0;
+                md_rp += sp * MD_GH;
                 md_g0 = (uint32_t)md_rp;
             }
         }
-        for (c = 0; c < 2u; c++) {                       /* SOUND (a little of its boost given back: louder, not 14 dB louder), then the
-                                                         * 1.5 V amp's rails, 6 dB over the device's usual peaks (VOLUME at its start):
-                                                         * soft from 0.8 of them, flat at 0.98; heard at the level it came in */
-            double x = (snd ? fos_bq(md_bass, md_bz[c], v[c]) * (snd == 1u ? 0.79 : 0.56) : v[c]) * MD_AMP, ay = x < 0 ? -x : x;
-            if (ay > 0.8)
-                ay = 0.8 + 0.18 * tanh((ay - 0.8) / 0.18);
-            (c ? out_r : out_l)[k] = (float)((x < 0 ? -ay : ay) / MD_AMP);
+        {
+            /* (Nov 29) the codec's edge, LP4's joint stereo; SOUND; then PHONES (the 1.5 V amp) or the SPEAKER */
+            double x[2], m, sd;
+            for (c = 0; c < 2u; c++)
+                x[c] = MDQ(MDF_LP2, c, MDQ(MDF_LP1, c, v[c]));
+            if (mode == 0u) {                            /* LP4: the side above 3.5 kHz summed away, the lows kept apart */
+                m = 0.5 * (x[0] + x[1]); sd = 0.5 * (x[0] - x[1]);
+                sd -= MDQ(MDF_JS, 0, sd);
+                x[0] = m + sd; x[1] = m - sd;
+            }
+            if (snd == 1u || snd == 2u) {                /* MEGA BASS 1 / 2 (a little of the boost given back: louder, not 13 dB louder) */
+                for (c = 0; c < 2u; c++) {
+                    double y = MDQ(MDF_S60, c, x[c]);
+                    if (snd == 1u)
+                        y = MDQ(MDF_S35, c, y);
+                    x[c] = MDQ(MDF_SHS, c, y) * (snd == 1u ? 0.79 : 0.56);
+                }
+                if (snd == 1u) {                         /* SOUND 1's limiter: 2 ms in, 80 ms out, at the amp's 0.9 */
+                    double pk = fabs(x[0]) > fabs(x[1]) ? fabs(x[0]) : fabs(x[1]), g;
+                    pk *= MD_AMP;
+                    md_lim += (pk - md_lim) * (pk > md_lim ? 1.0 - exp(-1.0 / (0.002 * FS)) : 1.0 - exp(-1.0 / (0.080 * FS)));
+                    g = md_lim > 0.9 ? 0.9 / md_lim : 1.0;
+                    x[0] *= g; x[1] *= g;
+                }
+            } else if (snd == 3u) {                      /* V-UP: the rumble cut, the voice's presence, the side +4.5 dB in 800 Hz .. 6 kHz */
+                for (c = 0; c < 2u; c++)
+                    x[c] = MDQ(MDF_VPK, c, MDQ(MDF_VHP, c, x[c]));
+                m = 0.5 * (x[0] + x[1]); sd = 0.5 * (x[0] - x[1]);
+                sd += 0.6788 * MDQ(MDF_VSB, 0, sd);
+                x[0] = m + sd; x[1] = m - sd;
+            }
+            if (out) {                                   /* the 28 mm SPEAKER: mono, 340 Hz .. 4.8 kHz, the case's peak, the cone's
+                                                         * give (soft, a little lopsided); 6 dB of make-up: the band is thin */
+                double y = 0.5 * (x[0] + x[1]);
+                y = MDQ(MDF_KH1, 0, MDQ(MDF_KHP, 0, y));
+                y = MDQ(MDF_KL1, 0, MDQ(MDF_KLP, 0, MDQ(MDF_KPK, 0, y)));
+                y *= 2.0 * MD_AMP;
+                y = y > 0 ? tanh(y * 1.1) / 1.1 : tanh(y * 0.9) / 0.9;
+                out_l[k] = out_r[k] = (float)(y / MD_AMP);
+            } else
+                for (c = 0; c < 2u; c++) {               /* PHONES: the 1.5 V amp's rails, 6 dB over the device's usual peaks (VOLUME
+                                                         * at its start): soft from 0.8 of them (SOUND 2: 0.71, -3 dB: it crunches),
+                                                         * the negative side a little later (the rail's lopsided give), flat at 0.98;
+                                                         * the volume wheel's channels 0.4 dB apart; heard at the level it came in */
+                    double t = (c ? 1.0233 : 0.9772) * x[c] * MD_AMP, kn = snd == 2u ? 0.71 : 0.8, ay;
+                    if (t < 0) kn += 0.04;
+                    ay = t < 0 ? -t : t;
+                    if (ay > kn)
+                        ay = kn + (0.98 - kn) * tanh((ay - kn) / (0.98 - kn));
+                    (c ? out_r : out_l)[k] = (float)((t < 0 ? -ay : ay) / MD_AMP);
+                }
         }
     }
 }
@@ -2446,8 +2549,8 @@ EXPORT const char *web_guide(void)
        web_pad ? (int)web_pad_k : -1);
     wj(",\"vapor\":[%u,%u,%u,%u]", vap_get(0), vap_get(1), vap_get(2), vap_get(3));
     wj(",\"veq\":[%u,%u]", vap_eq_step(0), vap_eq_step(1));
-    wj(",\"vkind\":%u,\"vnr\":%u,\"vtrim\":%u,\"vmd\":[%u,%u,%u]", vap_kind_now(), vap_nr(), vap_trim_db(),
-       vap_md_mode(), vap_md_speed(), vap_md_sound());                  /* (0 CLEAN, 1 BOURBY'S FOSTEX: SLOW, 2: SLOWER) */
+    wj(",\"vkind\":%u,\"vnr\":%u,\"vtrim\":%u,\"vmd\":[%u,%u,%u,%u]", vap_kind_now(), vap_nr(), vap_trim_db(),
+       vap_md_mode(), vap_md_speed(), vap_md_sound(), vap_md_out());                  /* (0 CLEAN, 1 BOURBY'S FOSTEX: SLOW, 2: SLOWER) */
     {                                                  /* the selected track's chop banks: slot + 1, 0 none (the PADS page, SAMPLES) */
         uint32_t bk = web_spk_banks();
         smp_fx_t fa, fb;

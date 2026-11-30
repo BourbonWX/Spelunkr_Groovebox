@@ -561,6 +561,10 @@ dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top
 .sbar label.btn { display: inline-flex; align-items: center; }
 .sbar .lab { font: 22px var(--head); color: var(--yellow); }
 .sbar .hint, .sbar .drop { color: var(--soft); font-size: 19px; }
+.vmd .vmdrow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 6px 0; }
+.vmd .vmdrow > span { min-width: 84px; color: var(--soft); font-size: 17px; }
+.vmd .vmdrow .btn { padding: 3px 9px; font-size: 17px; }
+.vmd .vmdrow .btn[aria-pressed="true"] { background: var(--yellow); color: var(--ink, #1C0A57); }
 .tapesrc { margin: 4px 0 0; color: var(--soft); font-size: 17px; }
 .tapesrc a { color: var(--yellow); }
 .smplimits { margin: 6px 0 0; color: var(--soft); font-size: 17px; line-height: 1.35; border-top: 2px solid var(--rule); padding-top: 8px; }
@@ -1723,7 +1727,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
     <section class="panel vappanel lowp" aria-label="VAPOR">
       <div class="vapor">
         <div class="title strip"><b>VAPOR</b><span>on the song</span>
-          <select id="vapkind" aria-label="The kind of VAPOR"><option value="0">DIGITAL VAPOR</option><option value="1">ANALOG VAPOR</option></select>
+          <select id="vapkind" aria-label="The kind of VAPOR"><option value="0">DIGITAL VAPOR</option><option value="1">ANALOG VAPOR</option><option value="2">MINIDISC VAPOR</option></select>
           <button class="btn" type="button" id="vapgo" title="One tap: slowed, warbly, dusty, different every tap">VAPORIZE</button><button class="btn" type="button" id="vapclean" title="Takes all of VAPOR off" disabled>OFF</button></div>
         <p class="vdesc" id="vaphint">Focuses on emulating analog audio equipment: a slowed record, warped tape, dust and crunch. Saved with the song, heard in exports and shared links.</p>
         <div class="vknobs" id="vknobs"></div>
@@ -1743,6 +1747,17 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
             <div class="vtrim" id="vfeqlo"></div>
             <div class="vtrim" id="vfeqhi"></div>
           </div>
+        </div>
+        <div class="vmd" id="vmd" hidden>
+          <p class="vdesc">Record your song onto a <a href="https://minidisc.wiki/equipment/sony/portable/mz-b100" target="_blank" rel="noopener">Sony MZ-B100</a> MiniDisc and play it back: the codec's shimmer, the jog dial's speed, MEGA BASS, its tiny speaker.</p>
+          <div class="vmdrow" role="group" aria-label="REC MODE"><span>REC MODE</span>
+            <button class="btn" type="button" data-md="0" data-v="2">SP</button><button class="btn" type="button" data-md="0" data-v="1">LP2</button><button class="btn" type="button" data-md="0" data-v="0">LP4</button><button class="btn" type="button" data-md="0" data-v="3">MONO</button></div>
+          <div class="vmdrow" role="group" aria-label="SPEED"><span>SPEED</span>
+            <button class="btn" type="button" data-md="1" data-v="0">80</button><button class="btn" type="button" data-md="1" data-v="1">85</button><button class="btn" type="button" data-md="1" data-v="2">90</button><button class="btn" type="button" data-md="1" data-v="3">95</button><button class="btn" type="button" data-md="1" data-v="4">100</button><button class="btn" type="button" data-md="1" data-v="5">105</button><button class="btn" type="button" data-md="1" data-v="6">110</button></div>
+          <div class="vmdrow" role="group" aria-label="SOUND"><span>SOUND</span>
+            <button class="btn" type="button" data-md="2" data-v="0">OFF</button><button class="btn" type="button" data-md="2" data-v="1">SOUND 1</button><button class="btn" type="button" data-md="2" data-v="2">SOUND 2</button><button class="btn" type="button" data-md="2" data-v="3">V-UP</button></div>
+          <div class="vmdrow" role="group" aria-label="OUTPUT"><span>OUTPUT</span>
+            <button class="btn" type="button" data-md="3" data-v="0">PHONES</button><button class="btn" type="button" data-md="3" data-v="1">SPEAKER</button></div>
         </div>
       </div>
     </section>
@@ -2226,9 +2241,26 @@ function vaporize() {
 // SLOW and SLOWER"): CLEAN, the knobs above; BOURBY'S FOSTEX, his cassette deck modelled from his test tape
 // (felucca_web.c), at SLOW or SLOWER. The CLEAN amounts stay as they were under it. OFF: all of VAPOR off
 let vapKind = 0, vapFosSlower = false, vapFosReal = false, vapNr = true, vapTrim = 12;
+// MINIDISC VAPOR (MD-VE, felucca_web.c md_*; Ed, Nov 29 2026: his notes on the MZ-B100's DSP): REC MODE (the engine's 0 LP4,
+// 1 LP2, 2 SP, 3 MONO), SPEED (0..6: 80..110 %, the pitch kept), SOUND (0 OFF, 1 / 2 MEGA BASS, 3 V-UP: not in MONO),
+// OUTPUT (0 PHONES, 1 the 28 mm SPEAKER). First pick: LP4, 100 %, OFF, PHONES
+let vapMd = [0, 4, 0, 0];
+function mdShow() {
+  for (const b of document.querySelectorAll("#vmd [data-md]")) {
+    const i = +b.dataset.md, v = +b.dataset.v;
+    b.setAttribute("aria-pressed", String(vapMd[i] === v));
+    if (i === 2 && v === 3) b.disabled = vapMd[0] === 3;
+  }
+}
+const mdSend = () => send({ type: "vapormd", mode: vapMd[0], speed: vapMd[1], sound: vapMd[2], out: vapMd[3] });
+for (const b of document.querySelectorAll("#vmd [data-md]")) b.addEventListener("click", () => {
+  vapMd[+b.dataset.md] = +b.dataset.v;
+  if (vapMd[0] === 3 && vapMd[2] === 3) vapMd[2] = 0;     // (MONO: V-UP off)
+  vapTouched = performance.now(); mdSend(); mdShow();
+});
 // ANALOG VAPOR's TRIM (Ed, Nov 28 2026: "a trim pot that feeds from all the sounds in the front of the signal chain (up to
 // and including the Exciter) then the output of that trim pot feeds into the slowed effect"): 0..+18 dB into the tape,
-// the loudness kept. (MD-VE, the Sony MZ-B100: shelved till it's measured on Ed's own; felucca_web.c md_*)
+// the loudness kept. (MD-VE, the Sony MZ-B100: MINIDISC VAPOR since Nov 29, from Ed's notes; felucca_web.c md_*)
 const trimEl = Object.assign(makeKnob($("vftrim"), "trim", false), { onTurn: (n) => { vapTrim = Math.max(0, Math.min(18, vapTrim + n)); vapTouched = performance.now(); trimShow(); send({ type: "vaportrim", db: vapTrim }); } });
 // EQ LO / EQ HI (Ed, Nov 28 2026: the X-28's stereo-mix EQ, measured knob by knob on his deck): 20 half-hour steps,
 // 10 at 12 o'clock; after the tape, its hiss EQ'd too (felucca_web.c vap_eq_gain: the measured gains)
@@ -2260,11 +2292,13 @@ function vapOptShow() { $("vfnr").setAttribute("aria-pressed", String(vapNr)); }
 $("vfnr").addEventListener("click", () => { vapNr = !vapNr; vapTouched = performance.now(); vapOptShow(); send({ type: "vapornr", nr: vapNr }); });
 const fosKind = (k) => k === 1 || k === 2 || k === 4;
 function vapKindShow(k) {                                // (the engine's: 0 CLEAN, 1 / 2 FOSTEX SLOW / SLOWER, 3 MD-VE, 4 FOSTEX REAL SPEED)
-  vapKind = fosKind(k) ? 1 : 0;
+  vapKind = fosKind(k) ? 1 : k === 3 ? 2 : 0;
   if (fosKind(k)) { vapFosSlower = k === 2; vapFosReal = k === 4; }
   $("vapkind").value = String(vapKind);
   $("vknobs").style.display = vapKind ? "none" : "";     // (style, not [hidden]: .btn and the knobs' grid set display)
   $("vfos").hidden = vapKind !== 1;
+  $("vmd").hidden = vapKind !== 2;
+  mdShow();
   $("vapgo").style.display = vapKind ? "none" : "";
   $("vaphint").style.display = vapKind ? "none" : "";
   $("vfreal").setAttribute("aria-pressed", String(vapFosReal));
@@ -2282,7 +2316,11 @@ const vapClean = () => { if (vapKind) vapKindSet(0); vapEls.forEach((el, k) => v
 const vapToggle = () => (vapKind || vapEls.some((e) => e.v) ? vapClean() : vaporize());   // (the box's page: one push)
 $("vapgo").addEventListener("click", vaporize);
 $("vapclean").addEventListener("click", vapClean);
-$("vapkind").addEventListener("change", () => vapKindSet(+$("vapkind").value ? (vapFosReal ? 4 : vapFosSlower ? 2 : 1) : 0));
+$("vapkind").addEventListener("change", () => {
+  const v = +$("vapkind").value;
+  if (v === 2) { mdSend(); vapKindSet(3); return; }
+  vapKindSet(v ? (vapFosReal ? 4 : vapFosSlower ? 2 : 1) : 0);
+});
 $("vfreal").addEventListener("click", () => { vapFosSlower = false; vapFosReal = true; vapKindSet(4); });
 $("vfslow").addEventListener("click", () => { vapFosSlower = vapFosReal = false; vapKindSet(1); });
 $("vfslower").addEventListener("click", () => { vapFosSlower = true; vapFosReal = false; vapKindSet(2); });
@@ -2875,9 +2913,10 @@ function showGuide(g) {
   if (g.vapor && performance.now() - vapTouched > 600) {   // VAPOR as the song has it (a load, a shared link)
     g.vapor.forEach((v, k) => { if (vapEls[k].v !== v) vapShow(vapEls[k], v); });
     const vk = g.vkind || 0;
-    if ((fosKind(vk) ? 1 : 0) !== vapKind || (fosKind(vk) && ((vk === 2) !== vapFosSlower || (vk === 4) !== vapFosReal))) vapKindShow(vk);
+    if ((fosKind(vk) ? 1 : vk === 3 ? 2 : 0) !== vapKind || (fosKind(vk) && ((vk === 2) !== vapFosSlower || (vk === 4) !== vapFosReal))) vapKindShow(vk);
     if (g.vnr !== undefined && !!g.vnr !== vapNr) { vapNr = !!g.vnr; vapOptShow(); }
     if (g.vtrim !== undefined && g.vtrim !== vapTrim) { vapTrim = g.vtrim; trimShow(); }
+    if (Array.isArray(g.vmd) && g.vmd.length === 4 && g.vkind === 3 && g.vmd.some((x, i) => x !== vapMd[i]) && performance.now() - vapTouched > 1500) { vapMd = g.vmd.slice(); mdShow(); }
     if (g.veq && (g.veq[0] !== vapEq[0] || g.veq[1] !== vapEq[1])) { vapEq = [g.veq[0], g.veq[1]]; eqShow(); }
     $("vapclean").disabled = !vk && !g.vapor.some((v) => v);
   }

@@ -248,6 +248,14 @@ under the music; the song stays about as loud. **EQ LO** and **EQ HI** are the d
 knob on a real X-28: up to 12 dB of cut or boost each, broad shelves (the bass reaching up past 600 Hz, the treble
 from 1 to 2 kHz up). They act after the tape, as on the deck, so the hiss and hum follow them.
 
+**MINIDISC VAPOR** records your song onto a [Sony MZ-B100](https://minidisc.wiki/equipment/sony/portable/mz-b100)
+MiniDisc and plays it back. **REC MODE**: **SP** (the cleanest), **LP2** (the top cut at 16.5 kHz, quiet tails
+shimmering), **LP4** (13.5 kHz, the highs narrowed toward mono, the watery, bubbly cymbals) and **MONO**. **SPEED** is
+the jog dial: 80 to 110 %, the pitch kept, and the grains of the old time-stretch heard on long notes. **SOUND**:
+**SOUND 1** and **SOUND 2** are MEGA BASS (a big lift at 60 Hz, a little air on top; SOUND 2 pushes the 1.5 V amp
+until loud bass crunches), **V-UP** cuts the rumble, lifts voices and widens the stereo (not in MONO). **OUTPUT**:
+**PHONES**, or the **SPEAKER**: the recorder's tiny built-in speaker, mono, no bass, a plastic honk.
+
 
 **FX KEYS** (on **JAM PADS**, the button left of the screen): the keys glitch the whole mix while you hold them
 (stutter, tunnel, jumps, crush: the screen shows which key does what); tap **FX KEYS OFF** and the keys play notes.
