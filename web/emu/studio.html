@@ -293,7 +293,8 @@ div.mname { cursor: default; }
 .slot:hover { border-color: var(--rule2); }
 /* the effect window */
 .fxv { padding: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
-.fxv.vapv { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 1100px; }
+.fxv.vapv { grid-template-columns: minmax(0, 640px); }
+.vapv h3 select { font: 18px var(--head); }
 .fxv > .mod.hl { border-color: var(--yellow); }
 .fxv .knobs { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
 .fxfoot { grid-column: 1 / -1; display: flex; justify-content: flex-end; }
@@ -494,7 +495,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
           <button class="tab" type="button" role="tab" data-v="chan" aria-selected="false">CHANNEL <kbd>F10</kbd></button>
           <button class="tab" type="button" role="tab" data-v="smp" aria-selected="false">SAMPLER</button>
           <button class="tab" type="button" role="tab" data-v="jam" aria-selected="false">JAM</button>
-          <button class="tab" type="button" role="tab" data-v="fx" aria-selected="false" id="fxtab">EFFECTS</button>
+          <button class="tab" type="button" role="tab" data-v="fx" aria-selected="false" id="fxtab">POLISH</button>
           <button class="tab" type="button" role="tab" data-v="vap" aria-selected="false">VAPOR</button>
         </div>
         <div class="what" id="what"></div>
@@ -1420,7 +1421,7 @@ function drawMix() {
     // MASTER
     const mr = el("div", "mrow master");
     mr.append(el("div", "mname", "MASTER"), el("div", "ms"));
-    const mi = el("div", "ins"); for (const kd of ["eq", "exc", "vapor", "tape"]) mi.append(slotEl(kd, 6));
+    const mi = el("div", "ins"); for (const kd of ["eq", "exc", "vapor"]) mi.append(slotEl(kd, 6));
     const mf = hFader(() => masterV, (v) => { masterV = v; send({ type: "master", value: v }); try { localStorage.setItem("spelunkr-groovebox-studio-master", v); } catch {} mr.querySelector(".lv").textContent = Math.round(v / 10.23) + "%"; }, 1023, "Master volume");
     mf.value = masterV;
     mr.append(mi, el("div", "panbox"), mf, el("div", "lv", Math.round(masterV / 10.23) + "%"));
@@ -1699,6 +1700,7 @@ function vaporize() {
   const r = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
   [r(25, 100), r(20, 80), Math.random() < 0.7 ? r(20, 90) : 0, Math.random() < 0.25 ? r(10, 50) : 0].forEach((v, j) => vapSet(j, v));
   if (tapeOn()) tapeKind(0);
+  vapAnalog = false;
   fxShow();
 }
 function tapeKind(m) { vapHold = performance.now(); G.vkind = m; send({ type: "vaporkind", m }); slotsLight(); fxShow(); }
@@ -1711,7 +1713,7 @@ const SLOT = {
   duck: { name: "DUCK", on: (k) => pol.s.on && (pol.s.m >> k & 1), tip: "SIDECHAIN: this channel dips at every kick" },
   eq: { name: "EQ", on: () => pol.e.on, tip: "POLISH's three-band EQ on the whole mix" },
   exc: { name: "EXCITE", on: () => pol.x.on, tip: "POLISH's exciter on the whole mix" },
-  vapor: { name: "VAPOR", on: () => vapOn(), tip: "VAPOR: slowed, wow, vinyl, crush on the whole song" },
+  vapor: { name: "VAPOR", on: () => vapOn() || tapeOn(), tip: "VAPOR on the whole song: DIGITAL (slowed, wow, vinyl, crush) or ANALOG (a Fostex X-28)" },
   tape: { name: "TAPE", on: () => tapeOn(), tip: "ANALOG VAPOR: the song through a Fostex X-28 cassette deck" },
 };
 let fxOpen = { kind: "comp", k: 0 }, fxJump = false;
@@ -1731,7 +1733,7 @@ function slotToggle(kind, k) {
   else if (kind === "duck") { polSet("s", "m", pol.s.m ^ (1 << k)); if (pol.s.m) polSet("s", "on", 1); }
   else if (kind === "eq") polSet("e", "on", pol.e.on ? 0 : 1);
   else if (kind === "exc") polSet("x", "on", pol.x.on ? 0 : 1);
-  else if (kind === "vapor") { if (vapOn()) [0, 1, 2, 3].forEach((j) => vapSet(j, 0)); else vaporize(); }
+  else if (kind === "vapor") { if (vapOn() || tapeOn()) vapOff(); else vaporize(); }
   else if (kind === "tape") tapeKind(tapeOn() ? 0 : 1);
   fxShow();
 }
@@ -1754,33 +1756,37 @@ function modEl(title, sub, on, toggle) {
   if (toggle) { const p = el("button", "btn power" + (on ? " on" : ""), on ? "ON" : "OFF"); p.type = "button"; p.setAttribute("aria-pressed", !!on); p.onclick = toggle; h.append(p); }
   m.append(h); return m;
 }
-function vapShow() {                                     // the VAPOR window: VAPOR, then the TAPE (Ed, Nov 30: "give vapor its own menu")
+let vapAnalog = false, fosLast = 1;                       // (the window's pick when VAPOR is off; the deck's last speed)
+function vapOff() { if (tapeOn()) tapeKind(0); [0, 1, 2, 3].forEach((j) => vapSet(j, 0)); fxShow(); }
+function vapShow() {                                     // the VAPOR window (Ed, Nov 30: "only one menu, either the digital one or the analog one")
   const V = $("vapv"); if (!V || lay.view !== "vap" || !G) return;
-  const top = V.parentElement.scrollTop;
+  if (tapeOn()) { vapAnalog = true; fosLast = G.vkind; } else if (vapOn()) vapAnalog = false;
   V.innerHTML = "";
-  // 3 VAPOR
-  {
-    const m = modEl("VAPOR", tapeOn() ? "the TAPE is on: it plays instead" : "time and wear on the whole song", vapOn(), () => slotToggle("vapor")); m.dataset.kind = "vapor";
+  const m = el("div", "mod"); m.dataset.kind = "vapor";
+  const h = el("h3", "", "VAPOR");
+  const ks = el("select"); ks.setAttribute("aria-label", "The kind of VAPOR");
+  ks.append(new Option("DIGITAL VAPOR", "0"), new Option("ANALOG VAPOR", "1")); ks.value = vapAnalog ? "1" : "0";
+  ks.onchange = () => { vapAnalog = ks.value === "1"; if (vapAnalog) tapeKind(fosLast); else { tapeKind(0); fxShow(); } };
+  const off = el("button", "btn power", "OFF"); off.type = "button"; off.title = "Takes all of VAPOR off"; off.disabled = !(vapOn() || tapeOn()); off.onclick = vapOff;
+  h.append(ks, off); m.append(h);
+  if (!vapAnalog) {
+    m.append(el("p", "fxnote", "A slowed record, warped tape, dust and crunch. Saved with the song, heard in exports and shared links."));
     const g = el("div", "knobs");
-    VAP.forEach(([lab, fmt], j) => g.append(knobBox(lab, () => G.vapor[j], (v) => { vapSet(j, v); if (tapeOn()) tapeKind(0); }, { fmt })));
-    const c = el("div", "chips"), r = el("button", "btn hot", "VAPORIZE"), cl = el("button", "btn", "CLEAN"); r.type = cl.type = "button";
-    r.title = "New amounts every tap"; r.onclick = vaporize; cl.onclick = () => { [0, 1, 2, 3].forEach((j) => vapSet(j, 0)); fxShow(); };
-    c.append(r, cl); m.append(g, c); V.append(m);
-  }
-  // 6 TAPE
-  {
-    const m = modEl("TAPE", "ANALOG VAPOR: the finished mix onto a Fostex X-28", tapeOn(), () => slotToggle("tape")); m.dataset.kind = "tape";
+    VAP.forEach(([lab, fmt], j) => g.append(knobBox(lab, () => G.vapor[j], (v) => vapSet(j, v), { fmt })));
+    const c = el("div", "chips"), r = el("button", "btn hot", "VAPORIZE"); r.type = "button"; r.title = "One tap: slowed, warbly, dusty, different every tap"; r.onclick = vaporize;
+    c.append(r); m.append(g, c);
+  } else {
+    const p = el("p", "fxnote", "Run your song through a "), a = el("a", "", "Fostex X-28"); a.href = "https://www.muzines.co.uk/articles/fostex-x28/7544"; a.target = "_blank"; a.rel = "noopener";
+    p.append(a, " for authentic tape saturation: the finished mix, POLISH and all, onto the tape."); m.append(p);
     const sp = G.vkind === 2 ? 1 : G.vkind === 4 ? 2 : 0;
-    m.append(chipsEl("SPEED", [["SLOW", "The deck a little slow: lower and lazier"], ["SLOWER", "Slower still"], ["REAL SPEED", "The tape's sound at the song's own tempo"]], tapeOn() ? sp : -1, (i) => tapeKind([1, 2, 4][i])));
+    m.append(chipsEl("SPEED", [["SLOW", "The deck a little slow: lower and lazier"], ["SLOWER", "Slower still"], ["REAL SPEED", "The tape's sound at the song's own tempo"]], tapeOn() ? sp : -1, (i) => { fosLast = [1, 2, 4][i]; tapeKind(fosLast); }));
     const g = el("div", "knobs");
     g.append(knobBox("TRIM", () => G.vtrim, (v) => { vapHold = performance.now(); G.vtrim = v; send({ type: "vaportrim", db: v }); }, { max: 18, fmt: (v) => "+" + v + " dB" }),
              knobBox("EQ LO", () => G.veq[0], (v) => { vapHold = performance.now(); G.veq[0] = v; send({ type: "vaporeq", lo: G.veq[0], hi: G.veq[1] }); }, { max: 20, center: 10, def: 10, fmt: (v) => eqGain(0, v).toFixed(1) + " dB" }),
              knobBox("EQ HI", () => G.veq[1], (v) => { vapHold = performance.now(); G.veq[1] = v; send({ type: "vaporeq", lo: G.veq[0], hi: G.veq[1] }); }, { max: 20, center: 10, def: 10, fmt: (v) => eqGain(1, v).toFixed(1) + " dB" }));
     m.append(g, chipsEl("BOLBY NR", [["ON", "The deck's noise reduction: less hiss"], ["OFF", "All the hiss"]], G.vnr ? 0 : 1, (i) => { vapHold = performance.now(); G.vnr = i ? 0 : 1; send({ type: "vapornr", nr: !i }); fxShow(); }));
-    V.append(m);
   }
-  const mine = V.querySelector(`[data-kind="${fxOpen.kind}"]`); if (mine) mine.classList.add("hl");
-  V.parentElement.scrollTop = top;
+  V.append(m);
   slotsLight();
 }
 function fxShow() {
@@ -1833,7 +1839,7 @@ function fxShow() {
     const g = el("div", "knobs"); g.append(knobBox("AMOUNT", () => pol.x.a, (v) => polSet("x", "a", v), { fmt: pct })); m.append(g);
     V.append(m);
   }
-  const off = el("div", "fxfoot"), ob = el("button", "btn dim", "ALL FOUR OFF"); ob.type = "button"; ob.onclick = () => { polAllOff(); fxShow(); }; off.append(ob); V.append(off);
+  const off = el("div", "fxfoot"), ob = el("button", "btn dim", "POLISH ALL OFF"); ob.type = "button"; ob.onclick = () => { polAllOff(); fxShow(); }; off.append(ob); V.append(off);
   vapShow();
   const mine = V.querySelector(`[data-kind="${fxOpen.kind}"]`);
   if (mine) mine.classList.add("hl");
