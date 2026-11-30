@@ -184,9 +184,10 @@ Press **SAMPLES** in the side menu. There are 8 slots.
 1. Pick a slot, then **LOAD A FILE** (or drop one on the panel): WAV, MP3, OGG or FLAC. A longer file keeps its
    first 30 seconds, however big it is. **▶ ALL** and the numbered buttons let you hear it; **■ STOP** (or Esc, or the
    same button again) stops it.
-   Or tap **📼 DIG A TAPE**: 30 random seconds of a random in-store tape from the 70s to the 90s (the Kmart and Kresge
-   tapes of *Attention K-Mart Shoppers*, collected by Mark Davis, at the Internet Archive), chopped at the hits and ready
-   to play. Dig again for another. When shared through a code, the listener's browser fetches the same clip from the
+   Or tap **📼 DIG A TAPE**: it pulls a random 30 second clip from *Attention K-Mart Shoppers*: about 175 hours of real
+   in-store tapes from the 70s to the 90s, saved by a former Kmart employee (Mark Davis) and kept at the Internet Archive.
+   That's over 21,000 different sections of audio, and a dig can start at any moment of any tape: every tap is a new
+   crate to dig through. It comes in chopped at the hits, ready to play. When shared through a code, the listener's browser fetches the same clip from the
    Internet Archive; the tapes are never stored on our servers.
 2. **Trim**: drag the orange edges. **Chop**: it chops at the hits by itself, each chop ending where its sound dies
    away; **AUTO**, **4**, **6**, **8**, **12** or **NONE** chop it again. Each chop has its own **start** (the yellow

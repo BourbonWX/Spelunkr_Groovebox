@@ -5792,7 +5792,7 @@ const TIPS = {
   "#vapclean": "OFF: takes all of VAPOR off (DIGITAL VAPOR's knobs to zero, ANALOG VAPOR out).",
   "#smpfile": "",
   "#smplimits": "What samples can and can't do here.",
-  "#tapedig": "DIG A TAPE: 30 random seconds of a random 1970s-90s Kmart / Kresge in-store tape (Attention K-Mart Shoppers, at the Internet Archive), chopped at the hits. Dig again for another.",
+  "#tapedig": "DIG A TAPE pulls a random 30 second clip from Attention K-Mart Shoppers: about 175 hours of real in-store tapes from the 70s to the 90s, saved by a former Kmart employee and kept at the Internet Archive. That's over 21,000 different sections of audio, and a dig can start at any moment of any tape. Every tap is a new crate to dig through.",
   "label:has(#smpfile)": "LOAD A FILE: a WAV, MP3, OGG or FLAC into this slot. A longer one keeps its first 30 seconds, however big the file. You can also drop a file on the panel.",
   "#smpstop": "STOP: stop hearing it (Esc too, or the same button again).",
   "#smpname": "The sample's name (8 letters): the tracks show it.",
@@ -6180,29 +6180,32 @@ const TOUR = [                                           // (Ed: "cover every pa
       + "or just the kick or snare (it starts on PUNCH on the kick, a classic); the <b>SIDECHAIN</b> makes the tracks you pick dip at each kick "
       + "(the classic pump); the <b>EQ</b> shapes the whole song's tone (try the presets); the <b>EXCITER</b> adds "
       + "sparkle or bass you can hear on small speakers. Picking a preset turns it on; it's saved with the song." },
-  { t: "20 · YOUR OWN SAMPLES", el: () => (phOn ? document.querySelector('.phdot[data-c="samples"]') : $("smpgo")), x: () => "<kbd>SAMPLES</kbd> takes you to your own sounds: load a file (a long one keeps its first 30 seconds) or tap <kbd>📼 DIG A TAPE</kbd> for 30 random seconds of an old Kmart in-store tape, "
+  { t: "20 · YOUR OWN SAMPLES", el: () => (phOn ? document.querySelector('.phdot[data-c="samples"]') : $("smpgo")), x: () => "<kbd>SAMPLES</kbd> takes you to your own sounds: load a file (a long one keeps its first 30 seconds) or dig up a tape (next), "
       + "trim it (the orange edges), hear it (<kbd>■ STOP</kbd> stops it), and put it on a track as a synth, as chops, or as a drum kit." },
-  { t: "21 · CHOP IT", el: "#smpwave", x: () => "A sample comes in chopped at its hits, up to 12 chops. Each has a <b>start</b> (the yellow line and its number) "
+  { t: "21 · DIG A TAPE", el: "#tapedig", x: () => "<kbd>📼 DIG A TAPE</kbd> pulls a random 30 second clip from <i>Attention K-Mart Shoppers</i>: about 175 hours of real "
+      + "in-store tapes from the 70s to the 90s, saved by a former Kmart employee and kept at the Internet Archive. That's over 21,000 different "
+      + "sections of audio, and a dig can start at any moment of any tape. Every tap is a new crate to dig through." },
+  { t: "22 · CHOP IT", el: "#smpwave", x: () => "A sample comes in chopped at its hits, up to 12 chops. Each has a <b>start</b> (the yellow line and its number) "
       + "and an <b>end</b> (the pink line and its <b>]</b>): grab one anywhere in the band beside its line and drag it; click the wave to add a chop, "
       + "double-click a line to remove one. <kbd>AUTO</kbd>, <kbd>4</kbd> <kbd>6</kbd> <kbd>8</kbd> <kbd>12</kbd> chop it again. "
       + "<kbd>AS CHOPS · BANK A</kbd> puts them on the track's keys C3 to B3; <kbd>BANK B</kbd> puts another sample's on C4 to B4 of the same track. "
       + "A chop plays to its end however short the tap." },
-  { t: "22 · THE PADS", el: () => ($("padsgo").hidden ? $("screen") : $("padsgo")), x: () => "On a track that plays chops, <kbd>▦ PADS</kbd> on the screen "
+  { t: "23 · THE PADS", el: () => ($("padsgo").hidden ? $("screen") : $("padsgo")), x: () => "On a track that plays chops, <kbd>▦ PADS</kbd> on the screen "
       + "opens them as 12 pads, numbered like an MPC (1 bottom left), with <kbd>A</kbd> and <kbd>B</kbd> for the banks. Tap a pad to play it; with "
       + "<kbd>RECORD</kbd> on, your taps go into the pattern (without it, <kbd>KEEP THAT</kbd> can keep them as part of your jam), and the pads light whenever their chop plays. Under the pads, the bank's effects, on "
       + "all its chops at once: <kbd>PITCH</kbd> (the speed goes with it, like an old SP sampler: lower is slower), <kbd>REV</kbd>, <kbd>CRUSH</kbd> "
       + "and <kbd>SAT</kbd>; each bank keeps its own. <kbd>✕</kbd> brings the screen back." },
-  { t: "23 · SAVE AND SHARE", el: "#share", x: () => "Your song saves in this browser by itself. <kbd>FILE</kbd> ▸ SAVE PROJECT downloads a project file (your samples too, signed by this browser so OPEN can tell if it was changed) "
+  { t: "24 · SAVE AND SHARE", el: "#share", x: () => "Your song saves in this browser by itself. <kbd>FILE</kbd> ▸ SAVE PROJECT downloads a project file (your samples too, signed by this browser so OPEN can tell if it was changed) "
       + "and OPEN PROJECT brings it back. <kbd>SHARE</kbd> ▸ SHARE THIS SONG gives a short code (SPGB_…) and a link, carrying the samples, VAPOR, "
       + "POLISH, locked FX pads and the jam you kept: whoever opens the link, or types the code into SHARE ▸ OPEN A CODE, hears your song and can "
       + "carry on from it. A code lasts a month from when it was made; each SHARE makes a new one. <kbd>PLAYLIST</kbd> plays up to 10 codes back to "
       + "back, like an album." },
-  { t: "24 · EXPORT", el: "#bounce", x: () => "<kbd>AUDIO</kbd> ▸ EXPORT WAV makes the WAV: the song once through (or the pattern looped), with a WAV for each "
+  { t: "25 · EXPORT", el: "#bounce", x: () => "<kbd>AUDIO</kbd> ▸ EXPORT WAV makes the WAV: the song once through (or the pattern looped), with a WAV for each "
       + "track if you like. RECORD LIVE, in the same menu, records you playing live instead." },
-  { t: "25 · MAKE IT YOURS", el: ".railfoot", x: () => (phOn ? "In <kbd>☰</kbd>: " : "") + "<kbd>THEME</kbd> recolours the page (MALL NEON, GAME CART, PUBLIC ACCESS, SNOW DAY, LATE LATE SHOW), "
+  { t: "26 · MAKE IT YOURS", el: ".railfoot", x: () => (phOn ? "In <kbd>☰</kbd>: " : "") + "<kbd>THEME</kbd> recolours the page (MALL NEON, GAME CART, PUBLIC ACCESS, SNOW DAY, LATE LATE SHOW), "
       + "<kbd>SCREEN</kbd> the groovebox's screen (it matches the theme unless you pick one), and <kbd>SKIN</kbd> restyles it all: PRIME TIME, "
       + "SPGB AMP, AERO GLASS." },
-  { t: "26 · HOVER TIPS", el: "#tipsbtn", x: () => (phOn || phoneMQ.matches ? "On a computer, pointing at anything shows what it does. "
+  { t: "27 · HOVER TIPS", el: "#tipsbtn", x: () => (phOn || phoneMQ.matches ? "On a computer, pointing at anything shows what it does. "
       : "Point at anything on the page and a little box says what it does. Know your way around? ")
       + "<kbd>HELP</kbd> ▸ <kbd>HOVER TIPS</kbd> turns them off (and back on); this tour and the guide are in the same menu. That's a whole song: have fun!" },
 ];
