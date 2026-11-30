@@ -316,7 +316,7 @@ playlist is kept in this browser, but the codes still expire after a month: an e
 
 ## The STUDIO view (beta)
 
-FILE ▸ STUDIO VIEW (or the address /studio) opens the same song laid out like a computer music studio, with no
+The two squares at the top right switch layouts (vertical lines: CLASSIC, the tracker; horizontal lines: STUDIO; or the address /studio). STUDIO opens the same song laid out like a computer music studio, with no
 device screen: a **playlist** for the song (sections across, channels down: click a block to pick its pattern), a
 **channel rack** for the beats (click a step on or off, Shift-click for an accent), a **piano roll** for the synth
 channels (click a note in, drag it, drag its right edge to lengthen it, right-click to delete it; ADD A CHORD puts a

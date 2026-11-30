@@ -92,6 +92,15 @@ header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; backg
   .logo span { display: none; }
   .meter { width: 64px; }
 }
+/* CLASSIC / STUDIO (Ed, Nov 30: "a toggle all the way on the top right of both interfaces"): a square with vertical
+ * lines for the tracker, one with horizontal lines for the studio; the page you're on lit */
+.views { display: flex; border: 2px solid var(--rule); background: var(--night); flex: none; margin-left: auto; }
+.views .vw { display: grid; place-items: center; width: 40px; height: 36px; color: var(--soft); background: transparent; text-decoration: none; cursor: pointer; }
+.views .vw + .vw { border-left: 2px solid var(--rule); }
+.views .vw svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.views .vw:hover { color: var(--yellow); background: var(--rowhot); }
+.views .vw[aria-current="page"] { background: var(--yellow); color: var(--indigo); cursor: default; }
+.views .vw:focus-visible { outline: 2px solid var(--yellow); outline-offset: 1px; }
 /* the work area */
 .app { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 8px; padding: 8px; min-height: 0; }
 .app.nobrowser { grid-template-columns: minmax(0, 1fr); }
@@ -422,8 +431,6 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
         <button type="button" role="menuitem" data-act="new">New song (empty)</button>
         <button type="button" role="menuitem" data-act="random">Random song</button>
         <button type="button" role="menuitem" data-act="accomp">Accompaniment…</button>
-        <hr>
-        <button type="button" role="menuitem" data-act="classic">Open in the classic page</button>
       </div></div>
     <div class="dd"><button class="btn" type="button" aria-haspopup="true" aria-expanded="false">EDIT</button>
       <div class="ddm" role="menu" hidden>
@@ -472,6 +479,10 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
   <div class="meter" title="The output, left and right" aria-hidden="true"><i><b id="ml"></b></i><i><b id="mr"></b></i></div>
   <div class="spacer"></div>
   <button class="btn" type="button" id="brbtn" title="The browser of sounds (F8)">SOUNDS</button>
+  <div class="views" role="group" aria-label="Layout">
+    <a class="vw" id="classicbtn" href="../" aria-label="CLASSIC: the groovebox with its tracker screen" title="CLASSIC: the groovebox with its tracker screen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="1.5"/><path d="M8.5 6v12M12 6v12M15.5 6v12"/></svg></a>
+    <a class="vw" href="./" aria-current="page" aria-label="STUDIO: you're here" title="STUDIO (you're here)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="1.5"/><path d="M6 8.5h12M6 12h12M6 15.5h12"/></svg></a>
+  </div>
 </header>
 
 <div class="app" id="app">
@@ -841,7 +852,6 @@ function menuAct(a) {
   if (a === "new") { if (confirm("Start a new, empty song? (UNDO brings this one back.)")) { send({ type: "newsong", random: 0 }); devUndo("NEW SONG"); [0, 1, 2, 3].forEach((j) => send({ type: "vapor", k: j, v: 0 })); send({ type: "vaporkind", m: 0 }); polAllOff(); afterBig(); } }
   else if (a === "random") { send({ type: "newsong", random: 1, genre: -1 }); devUndo("RANDOM SONG"); polAllOff(); afterBig(); }
   else if (a === "accomp") genOpen();
-  else if (a === "classic") leave();
   else if (a === "undo") undoRedo(undo, redo, "UNDO");
   else if (a === "redo") undoRedo(redo, undo, "REDO");
   else if (["beat", "rnd", "vary", "clear"].includes(a)) { devUndo(a.toUpperCase()); send({ type: "tool", k: sel, which: ["beat", "rnd", "vary", "clear"].indexOf(a) }); setTimeout(() => readSteps([sel]), 250); }
@@ -860,6 +870,8 @@ async function leave() {                                  // (to the main page: 
   location.href = "../";
 }
 document.querySelector(".logo").addEventListener("click", (e) => { if (node) { e.preventDefault(); leave(); } });
+document.querySelector('.views .vw[aria-current="page"]').addEventListener("click", (e) => e.preventDefault());   // (the page you're on)
+$("classicbtn").addEventListener("click", (e) => { if (node && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); leave(); } });
 function afterBig() { const last = undo.length && undo[undo.length - 1].dev ? undo[undo.length - 1] : null; undo.length = redo.length = 0; if (last) undo.push(last); setTimeout(async () => { await readTracks(); await readSteps(); drawAll(); chanShow(); }, 400); }
 
 // ------------------------------------------------------------------ layout: the playlist's height, the browser, the views
