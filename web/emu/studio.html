@@ -199,6 +199,9 @@ header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; backg
 .steps.lane .st { height: 26px; }
 .prev { height: 30px; position: relative; background: var(--night); border: 1px solid var(--rule); cursor: pointer; }
 .prev i { position: absolute; height: 3px; background: var(--yellow); }
+.leadprev { width: calc(16 * (var(--cw) + 2px) + 5px); min-width: 440px; }
+.pvnone { position: absolute; left: 8px; top: 6px; color: var(--dim); font-size: 15px; white-space: nowrap; }
+.ch.lead .cname { background: var(--strip); } .ch.lead.sel .cname { background: var(--orange); color: var(--night); }
 .rack .more { margin: 4px 0 8px 98px; display: flex; gap: 6px; }
 .rack .more .btn { min-height: 26px; font-size: 15px; }
 .racktools { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -953,8 +956,22 @@ function setView(v) {
   slotsShow(); slotsLight();
 }
 document.querySelectorAll(".tab").forEach((t) => t.onclick = () => setView(t.dataset.v));
+// LEAD (Ed, Nov 30: "the Lead line isn't in the studio"): picked like a channel (sel stays the track before; leadOn says
+// LEAD is the one: the device's focus, lead.c), its own piano roll of the recorded lane (felucca_web.c web_lead_*)
+let leadOn = false;
+const playNote = (note, vel) => send(leadOn ? { type: "leadnote", note, vel } : { type: "mnote", k: sel, note, vel });
+function pickLead(view) {
+  if (!leadOn) { leadOn = true; send({ type: "leadfocus", on: 1 }); leadLane = null; leadRead(); }
+  browserBuild();
+  if (view) setView(view); else drawAll();
+  if (lay.view === "chan") chanShow();
+}
 function pickChannel(k, view) {
+  if (k === 5) { pickLead(view); return; }
+  const wasLead = leadOn;
+  if (leadOn) { leadOn = false; send({ type: "track", k }); }
   if (k !== sel) { sel = k; send({ type: "track", k }); }
+  if (wasLead) browserBuild();
   browserMark();
   if (view) setView(view); else drawAll();
   if (lay.view === "chan") chanShow();
@@ -999,8 +1016,24 @@ function knobEl(get, set, o = {}) {
 }
 
 // ------------------------------------------------------------------ BROWSER
+let brLead = null, brTok = 0;
 async function browserBuild() {
-  const box = $("blist"); box.innerHTML = "";
+  const real = $("blist"), tok = ++brTok, box = document.createDocumentFragment();   // (built aside: a newer build wins)
+  const done = () => { if (tok !== brTok) return false; real.innerHTML = ""; real.append(box); return true; };
+  if (leadOn) {                                          // (LEAD: its own list, MORPH's signals, FM, SAMPLE, GENESIS)
+    brLead = true;
+    box.append(el("div", "bsec", "LEAD SOUNDS"));
+    const names = await leadNamesGet(), groups = {};
+    names.forEach(([eng, nm], k) => (groups[eng] ||= []).push([nm, k]));
+    for (const [eng, list] of Object.entries(groups)) {
+      const d = el("div", "eng open"); const h = el("button"); h.type = "button"; h.append(eng, el("small", "", list.length)); h.onclick = () => d.classList.toggle("open");
+      const ul = el("ul");
+      for (const [nm, k] of list) { const li = el("li"), b = el("button", "", nm); b.type = "button"; b.dataset.lk = k; b.onclick = () => leadSound(k); li.append(b); ul.append(li); }
+      d.append(h, ul); box.append(d);
+    }
+    if (done()) browserMark(); return;
+  }
+  brLead = false;
   box.append(el("div", "bsec", "SOUNDS"));
   for (const e of SHOWN_ENG) {
     const list = await engNamesOf(e);
@@ -1025,10 +1058,18 @@ async function browserBuild() {
   dg.onclick = () => { smpPick(smpFree()); setView("smp"); tapeDig(); };
   act.append(lf, dg); box.append(act);
   const sl = el("div"); sl.id = "bslots"; box.append(sl);
+  if (!done()) return;
   slotsShow();
   browserMark();
 }
 function browserMark() {
+  if (leadOn) {
+    $("brfor").textContent = "for LEAD";
+    const at = leadNames ? leadNames.at : -1;
+    document.querySelectorAll("#blist li button[data-lk]").forEach((b) => b.classList.toggle("cur", +b.dataset.lk === at));
+    const cur = document.querySelector("#blist li button.cur"); if (cur && !$("bfind").value) cur.scrollIntoView({ block: "nearest" });
+    return;
+  }
   const t = trk[sel]; if (!t) return;
   $("brfor").textContent = "for " + TRK_NAME[sel];
   document.querySelectorAll("#blist .eng:not(.gen)").forEach((d) => {
@@ -1245,6 +1286,61 @@ function drawRack() {
       R.append(row);
     }
   }
+  // LEAD: its lane of this pattern, drawn (double-click: its piano roll)
+  const L = G.lead, row = el("div", "ch" + (leadOn ? " sel lead" : " lead"));
+  const led = el("button", "led" + (L.mute ? " off" : "")); led.type = "button"; led.title = (L.mute ? "Muted: click to hear it" : "On: click to mute") + " (right-click: solo)";
+  led.onclick = () => send({ type: "mute", k: 5 }); led.oncontextmenu = (e) => { e.preventDefault(); send({ type: "solo", k: 5 }); };
+  const vol = knobEl(() => G.lead.lv, (v) => { G.lead.lv = v; send({ type: "level", k: 5, v }); }, { label: "LEAD volume", def: 104 });
+  const pan = knobEl(() => G.lead.pan, (v) => { G.lead.pan = v; send({ type: "pan", k: 5, v }); }, { label: "LEAD pan", min: -64, max: 63, center: 0, cls: "pan" });
+  const nm = el("button", "cname"); nm.type = "button"; nm.append("LEAD", el("small", "", L.snd));
+  nm.title = `LEAD: ${L.snd}. Click: pick it (your keys play it; REC records it) · double-click: its piano roll · right-click: its sound`;
+  nm.onclick = () => pickLead(); nm.ondblclick = () => pickLead("roll"); nm.oncontextmenu = (e) => { e.preventDefault(); pickLead("chan"); };
+  const pv = el("div", "prev leadprev"); pv.title = "LEAD's notes in this pattern: double-click to edit them"; pv.ondblclick = () => pickLead("roll"); pv.onclick = () => pickLead();
+  const ln = leadLane && leadLane.p === leadPatNow() ? leadLane : null;
+  if (ln && ln.notes.length) {
+    const lo = Math.min(...ln.notes.map((n) => n.note)), hi = Math.max(...ln.notes.map((n) => n.note)), sp = Math.max(1, hi - lo);
+    for (const n of ln.notes) { const i = el("i"); i.style.left = n.t0 / ln.loop * 100 + "%"; i.style.width = Math.max(0.5, (n.t1 - n.t0) / ln.loop * 100) + "%"; i.style.top = (24 - (n.note - lo) / sp * 22) + "px"; pv.append(i); }
+  } else pv.append(el("span", "pvnone", (L.n[leadPatNow()] ? "" : "no notes yet: pick LEAD, then play your keys with REC on, or draw them in its piano roll")));
+  row.append(led, vol, pan, nm, pv);
+  R.append(row);
+}
+
+// ------------------------------------------------------------------ LEAD's lane (felucca_web.c web_lead_get / set)
+let leadLane = null, leadVer = 0;                         // {p, loop, notes: [{t0, t1, note}]}
+const leadPatNow = () => G && G.lead.pat < 6 ? G.lead.pat : G ? G.cur : 0;
+function leadAsk(m) { return new Promise((res) => { if (!node) return res({}); const id = "l" + (++sxId); pend.set(id, res); node.port.postMessage({ ...m, type: "lead", id }); }); }
+async function leadRead() {
+  const p = leadPatNow(), v = leadVer, r = await leadAsk({ op: "get", p });
+  if (v !== leadVer || !r.ev) return;
+  const notes = [], open = {};
+  for (let i = 0; i < r.n; i++) {
+    const t = r.ev[4 * i] | r.ev[4 * i + 1] << 8, note = r.ev[4 * i + 2], on = r.ev[4 * i + 3];
+    if (on) open[note] = t; else if (open[note] !== undefined) { notes.push({ t0: open[note], t1: Math.max(t, open[note] + 1), note }); delete open[note]; }
+  }
+  for (const n in open) notes.push({ t0: open[n], t1: r.loop, note: +n });
+  const sig = JSON.stringify(notes), was = leadLane && JSON.stringify(leadLane.notes);
+  leadLane = { p, loop: r.loop || 256, notes };
+  if (sig !== was || !was) drawAll();
+}
+async function leadWrite(notes, label) {
+  const L = leadLane; if (!L) return;
+  const ev = [];
+  for (const n of notes) { const t1 = Math.min(n.t1, L.loop - 1); if (t1 <= n.t0) continue; ev.push([n.t0, n.note, 1], [t1, n.note, 0]); }
+  ev.sort((a, b) => a[0] - b[0] || a[2] - b[2]);              // (time order; an end before a start at the same time)
+  if (ev.length > 150) { toast("75 LEAD NOTES A PATTERN AT MOST"); return; }
+  const u8 = new Uint8Array(ev.length * 4); ev.forEach(([t, n, o], i) => u8.set([t & 255, t >> 8, n, o], 4 * i));
+  leadVer++; L.notes = notes; drawAll();
+  const r = await leadAsk({ op: "set", p: L.p, ev: u8 });
+  if (r.ok) devUndo(label || "LEAD");
+  leadRead();
+}
+let leadNames = null;
+async function leadNamesGet() { if (!leadNames) { const r = await leadAsk({ op: "names" }); leadNames = (r.names || []).map((x) => x.split("|")); leadNames.at = r.at; } return leadNames; }
+async function leadSound(k) {
+  const r = await leadAsk({ op: "sound", k }); if (leadNames) leadNames.at = r.at;
+  toast("LEAD: " + ((leadNames && leadNames[k]) || ["", ""])[1]);
+  playNote(67, 100); setTimeout(() => playNote(67, 0), 350);
+  if (lay.view === "chan") chanShow(); browserMark();
 }
 
 // ------------------------------------------------------------------ PIANO ROLL
@@ -1263,6 +1359,7 @@ let cwRoll = 28;
 function drawRoll() {
   const k = sel, grid = $("rgrid"), inner = $("rinner"), keys = $("rkeys"), vel = $("rvel");
   if (!G || !trk.length) return;
+  if (leadOn) { drawLeadRoll(); return; }
   if (isKit(k)) {
     inner.innerHTML = ""; keys.innerHTML = ""; vel.innerHTML = "";
     inner.append(el("div", "rollmsg", `${TRK_NAME[k]} is a kit: its hits are in the CHANNEL RACK. Pick a synth channel (SYNTH 1, 2 or 3) for the piano roll.`));
@@ -1311,10 +1408,73 @@ function drawRoll() {
     vel.append(b);
   }
 }
+// LEAD's roll: its recorded notes (in 1/16 steps: a note can sit between steps), placed and drawn on the steps
+function drawLeadRoll() {
+  const grid = $("rgrid"), inner = $("rinner"), keys = $("rkeys"), vel = $("rvel");
+  const L = leadLane; vel.innerHTML = "";
+  if (!L || L.p !== leadPatNow()) { leadRead(); if (!L) return; }
+  const steps16 = Math.ceil(L.loop / 16), H = (HIGH - LOW + 1) * ROW_H;
+  cwRoll = Math.max(18, Math.floor((grid.clientWidth - 4) / Math.max(16, steps16)));
+  inner.style.width = Math.max(16, steps16) * cwRoll + "px"; inner.style.height = H + "px";
+  inner.innerHTML = ""; keys.innerHTML = "";
+  const mask = SCALE_MASK[G.key[1]] || 0xFFF, root = G.key[0], fr = document.createDocumentFragment(), kf = document.createDocumentFragment();
+  for (let m = HIGH; m >= LOW; m--) {
+    const y = (HIGH - m) * ROW_H, pc = m % 12, ink = (mask >> ((pc - root + 12) % 12)) & 1;
+    const r = el("div", "row" + (ink ? " inkey" : "") + (BLACK[pc] ? " bk" : "")); r.style.top = y + "px"; r.style.height = ROW_H + "px"; fr.append(r);
+    const kk = el("div", (BLACK[pc] ? "bk" : "") + (pc === 0 ? " c" : ""), pc === 0 || pc === root ? noteName(m) : ""); kk.style.top = y + "px"; kk.style.height = ROW_H + "px";
+    kk.onpointerdown = () => { playNote(m, 100); addEventListener("pointerup", () => playNote(m, 0), { once: true }); };
+    kf.append(kk);
+  }
+  for (let i = 0; i <= Math.max(16, steps16); i++) { const v = el("div", "vl" + (i === steps16 ? " end" : i % 16 === 0 ? " bar" : i % 4 === 0 ? " beat" : "")); v.style.left = i * cwRoll + "px"; fr.append(v); }
+  L.notes.forEach((n, j) => {
+    if (n.note < LOW || n.note > HIGH) return;
+    const d = el("div", "note lead" + (rollSel && rollSel.j === j ? " sel" : ""));
+    d.style.left = n.t0 / 16 * cwRoll + 1 + "px"; d.style.top = (HIGH - n.note) * ROW_H + "px";
+    d.style.width = Math.max(6, (n.t1 - n.t0) / 16 * cwRoll - 2) + "px"; d.style.height = ROW_H - 1 + "px";
+    d.textContent = noteName(n.note); d.title = `LEAD ${noteName(n.note)} · step ${Math.floor(n.t0 / 16) + 1}`;
+    d.append(el("span", "rs")); d.dataset.j = j; fr.append(d);
+  });
+  inner.append(fr); keys.append(kf);
+  keys.style.height = grid.clientHeight + "px";
+  vel.append(el("span", "pvnone", "LEAD plays its notes at full strength"));
+  syncKeys();
+}
+function leadRollDown(e) {
+  const L = leadLane; if (!L) return;
+  const nd = e.target.closest(".note"), at = rollAt(e), steps16 = Math.ceil(L.loop / 16);
+  const notes = L.notes.map((n) => ({ ...n }));
+  if (e.button === 2) { if (nd) { notes.splice(+nd.dataset.j, 1); leadWrite(notes, "LEAD NOTE"); } return; }
+  if (!nd) {
+    if (at.i < 0 || at.i >= steps16 || at.note < LOW || at.note > HIGH) return;
+    notes.push({ t0: at.i * 16, t1: Math.min(L.loop, (at.i + lastLen) * 16), note: at.note });
+    rollSel = { j: notes.length - 1 };
+    playNote(at.note, 100); setTimeout(() => playNote(at.note, 0), 180);
+    leadWrite(notes, "LEAD NOTE"); return;
+  }
+  const j = +nd.dataset.j, n0 = L.notes[j], resize = e.target.classList.contains("rs");
+  rollSel = { j }; nd.setPointerCapture(e.pointerId);
+  let di = 0, dn = 0, dl = 0;
+  const len0 = Math.max(1, Math.round((n0.t1 - n0.t0) / 16));
+  const mv = (f) => {
+    const a = rollAt(f);
+    if (resize) { dl = clamp(Math.round(a.fx - n0.t0 / 16) - len0, 1 - len0, steps16 - Math.ceil(n0.t0 / 16) - len0); nd.style.width = (len0 + dl) * cwRoll - 2 + "px"; }
+    else { di = a.i - at.i; dn = clamp(a.note - at.note, LOW - n0.note, HIGH - n0.note); nd.style.transform = `translate(${di * cwRoll}px, ${-dn * ROW_H}px)`; }
+  };
+  nd.addEventListener("pointermove", mv);
+  nd.addEventListener("pointerup", () => {
+    if (resize && dl) { notes[j].t1 = Math.min(L.loop, n0.t0 + (len0 + dl) * 16); lastLen = len0 + dl; leadWrite(notes, "LEAD LENGTH"); }
+    else if (!resize && (di || dn)) {
+      const t0 = clamp(n0.t0 + di * 16, 0, L.loop - 16), w = n0.t1 - n0.t0;
+      notes[j] = { t0, t1: Math.min(L.loop, t0 + w), note: n0.note + dn };
+      playNote(n0.note + dn, 100); setTimeout(() => playNote(n0.note + dn, 0), 180);
+      leadWrite(notes, "LEAD MOVE");
+    } else drawRoll();
+  }, { once: true });
+}
 function syncKeys() { $("rkeys").scrollTop = $("rgrid").scrollTop; [...$("rkeys").children].forEach((c) => c.style.transform = `translateY(${-$("rgrid").scrollTop}px)`); $("rkeys").scrollTop = 0; }
 $("rgrid").addEventListener("scroll", () => { syncKeys(); const v = $("rvel"); [...v.children].forEach((b) => {}); drawVelOnly(); });
 function drawVelOnly() {
-  const k = sel, vel = $("rvel"), grid = $("rgrid"); if (!G || isKit(k)) return;
+  const k = sel, vel = $("rvel"), grid = $("rgrid"); if (!G || isKit(k) || leadOn) return;
   vel.innerHTML = "";
   for (let i = 0; i < trkLen(k); i++) {
     const s = steps[k][i]; if (!s || s.time !== 0 || !s.n) continue;
@@ -1324,7 +1484,7 @@ function drawVelOnly() {
   }
 }
 function rollCenter() {
-  const k = sel, ns = rollNotes(k), g = $("rgrid");
+  const k = sel, ns = leadOn ? (leadLane ? leadLane.notes : []) : rollNotes(k), g = $("rgrid");
   const mid = ns.length ? ns.reduce((a, n) => a + n.note, 0) / ns.length : 60;
   g.scrollTop = clamp((HIGH - mid) * ROW_H - g.clientHeight / 2, 0, 1e6);
   syncKeys();
@@ -1372,6 +1532,7 @@ const lenOf = (k, i) => { let l = 1; while (i + l < trkLen(k) && steps[k][i + l]
 let lastLen = 1;
 $("rinner").addEventListener("contextmenu", (e) => e.preventDefault());
 $("rinner").addEventListener("pointerdown", (e) => {
+  if (leadOn) { leadRollDown(e); return; }
   const k = sel; if (isKit(k) || !G) return;
   const nd = e.target.closest(".note"), at = rollAt(e);
   if (e.button === 2) { if (nd) edit(() => noteRemove(k, +nd.dataset.i, +nd.dataset.note), "DELETE"); return; }
@@ -1422,7 +1583,7 @@ $("rinner").addEventListener("pointerdown", (e) => {
   }, { once: true });
 });
 $("rvel").addEventListener("pointerdown", (e) => {
-  const k = sel; if (isKit(k)) return;
+  const k = sel; if (isKit(k) || leadOn) return;
   $("rvel").setPointerCapture(e.pointerId);
   const before = steps[k].map((s) => s && copyStep(s)), touched = new Set();
   const at = (f) => {
@@ -1479,7 +1640,7 @@ function drawMix() {
     M.append(mr);
     for (const k of MIX_ORDER) {
       const lead = k === 5, row = el("div", "mrow"); row.dataset.k = k;
-      const nm = el("button", "mname"); nm.type = "button"; nm.append(lead ? "LEAD" : TRK_NAME[k], el("small", "snd")); nm.onclick = () => { if (!lead) pickChannel(k); };
+      const nm = el("button", "mname"); nm.type = "button"; nm.append(lead ? "LEAD" : TRK_NAME[k], el("small", "snd")); nm.onclick = () => pickChannel(k);
       const ms = el("div", "ms"), m = el("button", "btn m", "M"), s2 = el("button", "btn s", "S"); m.type = s2.type = "button";
       m.title = "Mute"; s2.title = "Solo"; m.onclick = () => send({ type: "mute", k }); s2.onclick = () => send({ type: "solo", k }); ms.append(m, s2);
       const ins = el("div", "ins"); ins.append(slotEl("comp", k), slotEl("duck", k));
@@ -1539,6 +1700,29 @@ const NICE = { ATK: "ATTACK", DEC: "DECAY", SUS: "SUSTAIN", REL: "RELEASE", FLT:
 let chanTok = 0;
 async function chanShow() {
   const C = $("chan"), k = sel, tok = ++chanTok;
+  if (leadOn) {                                          // LEAD: its sound (its knobs are on the main page's LEAD screen)
+    const names = await leadNamesGet(); if (tok !== chanTok) return;
+    const r = await leadAsk({ op: "names" }); leadNames.at = r.at;
+    C.innerHTML = "";
+    const m = el("div", "mod"), h = el("h3", "", "LEAD"); h.append(el("small", "", "the voice over it all")); m.append(h);
+    const sn = el("div", "snd"), prev = el("button", "btn", "◀"), next = el("button", "btn", "▶"); prev.type = next.type = "button";
+    const at = leadNames.at, n = names.length;
+    prev.onclick = () => leadSound((at - 1 + n) % n); next.onclick = () => leadSound((at + 1) % n);
+    const sl = el("select"); sl.setAttribute("aria-label", "LEAD's sound");
+    let og = null, last = "";
+    names.forEach(([eng, nm], kk) => { if (eng !== last) { og = document.createElement("optgroup"); og.label = eng; sl.append(og); last = eng; } og.append(new Option(nm, kk)); });
+    sl.value = at; sl.onchange = () => leadSound(+sl.value);
+    sn.append(prev, el("span", "big", (names[at] || ["", ""])[1]), next); m.append(sn, sl);
+    const ks = el("div", "chords"); ks.style.marginTop = "8px"; ks.append(el("span", "", "HEAR IT"));
+    [60, 64, 67, 72, 76, 79].forEach((nn) => { const b = el("button", "btn dim", noteName(nn)); b.type = "button"; b.onpointerdown = () => { playNote(nn, 100); addEventListener("pointerup", () => playNote(nn, 0), { once: true }); }; ks.append(b); });
+    m.append(ks);
+    const m2 = el("div", "mod"), h2 = el("h3", "", "ITS NOTES"); m2.append(h2);
+    m2.append(el("p", "fxnote", "Pick LEAD, turn REC on and play your keys while the music plays: each pattern keeps its own LEAD line. Or draw the notes in its PIANO ROLL. Its level, pan, mute and solo are in the MIXER."));
+    const b1 = el("button", "btn", "PIANO ROLL"), b2 = el("button", "btn dim", "CLEAR THIS PATTERN'S"); b1.type = b2.type = "button";
+    b1.onclick = () => setView("roll"); b2.onclick = () => { send({ type: "leadclear" }); devUndo("LEAD"); setTimeout(leadRead, 200); };
+    const c = el("div", "chips"); c.append(b1, b2); m2.append(c);
+    C.append(m, m2); $("what").textContent = ""; return;
+  }
   if (!trk[k]) return;
   const groups = [
     ["SOUND", null, [P.E0, P.E0 + 1, P.E0 + 2, P.E0 + 3, P.E0 + 4, P.E0 + 5, P.E0 + 6, P.E0 + 7]],
@@ -1639,6 +1823,9 @@ function showGuide(g) {
   const ck = order()[0], st = g.tracks[0].step;
   $("pos").textContent = g.song.running ? `${g.song.row + 1} · ${Math.floor(st / 16) + 1} · ${st % 16 + 1}` : g.play ? `${"ABCDEF"[g.cur]} · ${Math.floor(st / 16) + 1} · ${st % 16 + 1}` : "STOPPED";
   if (g.sel !== sel) { sel = g.sel; browserMark(); if (lay.view === "chan") chanShow(); }
+  if (!!g.lead.f !== leadOn) { leadOn = !!g.lead.f; browserBuild(); drawAll(); if (lay.view === "chan") chanShow(); }
+  if (leadOn && leadLane && leadLane.p !== leadPatNow()) leadRead();
+  if (prev && prev.lead.n.join() !== g.lead.n.join()) leadRead();
   const sig = JSON.stringify([g.song.rows, g.used, g.tracks.map((t) => [t.pats, t.sound, t.len, t.mute, t.solo, t.pos]), g.key]);
   const changed = sig !== lastSig; lastSig = sig;
   if (g.cur !== lastCur) { lastCur = g.cur; readSteps(); }
@@ -1658,7 +1845,7 @@ function drawRackLive() {                                 // (only the playhead 
 }
 let rollPlay = null;
 function rollLive() {
-  const k = sel; if (!G || isKit(k)) return;
+  const k = leadOn ? order()[0] : sel; if (!G || (!leadOn && isKit(k))) return;
   let pl = $("rinner").querySelector(".playline");
   if (!(G.play || G.song.running)) { if (pl) pl.remove(); return; }
   if (!pl) { pl = el("div", "playline"); $("rinner").append(pl); }
@@ -1675,6 +1862,11 @@ function plLive() {
 let whatSig = "";
 function whatShow() {
   if (!G || lay.view === "chan") { whatSig = ""; return; }
+  if (leadOn) {
+    const sig = ["lead", lay.view, G.lead.snd, leadPatNow(), G.lead.rec].join("|"); if (sig === whatSig) return; whatSig = sig;
+    $("what").textContent = (lay.view === "rack" || lay.view === "roll") ? `LEAD · ${G.lead.snd} · pattern ${"ABCDEF"[leadPatNow()]}${G.lead.rec ? " · RECORDING" : ""} · click to add a note, drag it, right-click to delete it` : "";
+    return;
+  }
   const k = sel, t = G.tracks[k];
   const sig = [lay.view, k, t.sound, G.cur, t.len, G.key, isKit(k)].join("|");
   if (sig === whatSig) return;
@@ -2195,21 +2387,21 @@ let fxLocked = false;
 function fxLock(on) { if (on === fxLocked || !node) return; fxLocked = on; if (!on && fxMask) { fxMask = 0; fxSend(); } send({ type: "fxkeys", on: on ? 1 : 0, open: on ? 1 : 0 }); }
 // the two-octave keyboard: the picked channel (a kit's drums from C2: KICK on C2, SNARE on D2 ..)
 let kbOct = 0, jamFor = "";
-const kbBase = () => (isKit(sel) ? 36 : 48) + kbOct * 12;
+const kbBase = () => (!leadOn && isKit(sel) ? 36 : 48) + kbOct * 12;
 $("kboct-").onclick = () => { kbOct = Math.max(-2, kbOct - 1); jamFor = ""; jamPads(); };
 $("kboct+").onclick = () => { kbOct = Math.min(2, kbOct + 1); jamFor = ""; jamPads(); };
 function jamPads() {
   const K = $("kb2"); if (!K || !trk[sel]) return;
-  const sig = sel + "|" + isKit(sel) + "|" + kbOct + "|" + (G && G.polk && G.polk.join());
+  const sig = sel + "|" + leadOn + "|" + isKit(sel) + "|" + kbOct + "|" + (G && G.polk && G.polk.join());
   if (sig === jamFor) return; jamFor = sig;
   K.innerHTML = "";
-  $("jhead").textContent = `${TRK_NAME[sel]} · ${G ? G.tracks[sel].sound : ""}: ${noteName(kbBase())} to ${noteName(kbBase() + 24)}`;
-  const lane = (n) => { const l = LANE_NOTE.indexOf(n); return l < 0 || !isKit(sel) ? "" : sel === 4 && l < 2 && G.polk && G.polk[1 + l] ? G.polk[1 + l] : LANES[l]; };
+  $("jhead").textContent = `${leadOn ? "LEAD" : TRK_NAME[sel]} · ${G ? (leadOn ? G.lead.snd : G.tracks[sel].sound) : ""}: ${noteName(kbBase())} to ${noteName(kbBase() + 24)}`;
+  const lane = (n) => { const l = LANE_NOTE.indexOf(n); return l < 0 || leadOn || !isKit(sel) ? "" : sel === 4 && l < 2 && G.polk && G.polk[1 + l] ? G.polk[1 + l] : LANES[l]; };
   const whites = []; for (let n = kbBase(); n <= kbBase() + 24; n++) if (!BLACK[n % 12]) whites.push(n);
   const W = 100 / whites.length;
   const hold = (d, n) => d.addEventListener("pointerdown", (e) => {
-    e.preventDefault(); d.setPointerCapture(e.pointerId); d.classList.add("down"); send({ type: "mnote", k: sel, note: n, vel: 110 });
-    const up = () => { d.classList.remove("down"); send({ type: "mnote", k: sel, note: n, vel: 0 }); };
+    e.preventDefault(); d.setPointerCapture(e.pointerId); d.classList.add("down"); playNote(n, 110);
+    const up = () => { d.classList.remove("down"); playNote(n, 0); };
     d.addEventListener("pointerup", up, { once: true }); d.addEventListener("pointercancel", up, { once: true });
   });
   whites.forEach((n) => { const d = el("div", "w"); const ln = lane(n); if (ln) d.append(el("small", "", ln)); d.append(n % 12 === 0 || ln ? noteName(n) : ""); hold(d, n); K.append(d); });
@@ -2340,11 +2532,11 @@ addEventListener("keydown", (e) => {
   if (c === "r" && !KEYS.includes(c)) { toggleRec(); return; }
   const at = KEYS.indexOf(c);
   if (at < 0 || held.has(c)) return;
-  const n = (isKit(sel) ? 36 : 48) + oct * 12 + (at < 17 ? at : at - 17 + 12);
-  held.set(c, n); send({ type: "mnote", k: sel, note: n, vel: 100 });
+  const n = (!leadOn && isKit(sel) ? 36 : 48) + oct * 12 + (at < 17 ? at : at - 17 + 12);
+  held.set(c, n); playNote(n, 100);
 });
-addEventListener("keyup", (e) => { if (e.key === " " && !e.target.closest("input, select, textarea, dialog")) e.preventDefault(); const c = e.key.toLowerCase(); if (held.has(c)) { send({ type: "mnote", k: sel, note: held.get(c), vel: 0 }); held.delete(c); } });
-addEventListener("blur", () => { for (const n of held.values()) send({ type: "mnote", k: sel, note: n, vel: 0 }); held.clear(); });
+addEventListener("keyup", (e) => { if (e.key === " " && !e.target.closest("input, select, textarea, dialog")) e.preventDefault(); const c = e.key.toLowerCase(); if (held.has(c)) { playNote(held.get(c), 0); held.delete(c); } });
+addEventListener("blur", () => { for (const n of held.values()) playNote(n, 0); held.clear(); });
 
 // ------------------------------------------------------------------ switching on
 const say = (t) => { $("status").textContent = t; };
@@ -2378,6 +2570,7 @@ async function switchOn() {
           if (m.guide) { try { showGuide(JSON.parse(dec.decode(m.guide))); } catch (err) { console.warn(err); } }
           if (m.sectors && !saveFlash(m.sectors)) toast("THIS BROWSER ISN'T KEEPING THE SAVES");
         } else if (m.type === "sx") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m.out); } }
+        else if (m.type === "lead") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
         else if (m.type === "gen") genReply(m);
         else if (m.type === "jamkept") toast(m.n ? `KEPT: ${m.n} moves` : "NOTHING TO KEEP");
         else if (m.type === "saved") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
@@ -2395,7 +2588,7 @@ async function switchOn() {
     await browserBuild();
     $("start").hidden = true;
     setView(lay.view || "rack");
-    setInterval(() => { if (!document.hidden && !dragging()) readSteps(); }, 1500);
+    setInterval(() => { if (!document.hidden && !dragging()) { readSteps(); leadRead(); } }, 1500);
     setInterval(() => { if (!document.hidden) readSends(); }, 4000);
   } catch (err) {
     node = null; go.disabled = false; go.textContent = "SWITCH ON";

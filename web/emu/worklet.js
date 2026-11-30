@@ -361,6 +361,22 @@ if (typeof registerProcessor === "function") {
         this.port.postMessage({ type: "sx", id: m.id, out });
       } else if (m.type === "noscreen") { this.noscreen = true; this.guideMs = m.guideMs || 120;   // (/studio: no screen; the guide more often)
       } else if (m.type === "mk") { if (ex.web_mk) ex.web_mk(m.i, m.v | 0);   // (/studio: STUTTER TUNNEL JUMP CRUSH)
+      } else if (m.type === "lead") {                   // /studio's LEAD: a lane read / written, its sound list
+        const out = { type: "lead", id: m.id };
+        if (ex.web_lead_get) {
+          if (m.op === "get") {
+            const r = ex.web_lead_get(m.p) >>> 0; out.n = r & 0xFFFF; out.loop = r >>> 16;
+            out.ev = new Uint8Array(ex.memory.buffer, ex.web_lead_buf(), out.n * 4).slice();
+          } else if (m.op === "set") {
+            new Uint8Array(ex.memory.buffer, ex.web_lead_buf(), m.ev.length).set(m.ev);
+            out.ok = ex.web_lead_set(m.p, m.ev.length >> 2);
+          } else if (m.op === "names") {
+            const at = ex.web_lead_at() >>> 0, n = at >>> 16; out.at = at & 0xFFFF; out.names = [];
+            for (let k = 0; k < n; k++) { const ptr = ex.web_lead_name(k), u = new Uint8Array(ex.memory.buffer, ptr, 40); let t = ""; for (let i = 0; i < 40 && u[i]; i++) t += String.fromCharCode(u[i]); out.names.push(t); }
+          } else if (m.op === "sound") { ex.web_lead_sound(m.k); out.at = ex.web_lead_at() & 0xFFFF; }
+        }
+        this.port.postMessage(out);
+      } else if (m.type === "leadnote") { if (ex.web_lead_note) ex.web_lead_note(m.note, m.vel);
       } else if (m.type === "mnote") { if (ex.web_m_note) ex.web_m_note(m.k, m.note, m.vel);
       } else if (m.type === "mtransport") { if (ex.web_m_transport) ex.web_m_transport(m.v);
       } else if (m.type === "xy") { ex.web_xy(m.j, m.x, m.y, m.on ? 1 : 0, m.k ?? 255);

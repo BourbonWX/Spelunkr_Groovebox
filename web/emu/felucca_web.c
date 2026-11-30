@@ -2967,3 +2967,69 @@ EXPORT void web_mk(uint32_t i, int32_t v)
     else if (i == 3u)
         perf_k[1] = x;
 }
+/* /studio's LEAD (Ed, Nov 30: "the Lead line isn't in the studio"): its lanes read and written whole (4 bytes an event:
+ * t lo, t hi, note, on; t in 1/16 steps of the clock track's loop), its notes from the page's keys, its sound list */
+static uint8_t web_lead_b[LEAD_PER * 4u];
+static char web_lead_nm[40];
+EXPORT uint8_t *web_lead_buf(void) { return web_lead_b; }
+/* lane p into web_lead_buf: its count | the loop's length in 1/16 steps << 16 */
+EXPORT uint32_t web_lead_get(uint32_t p)
+{
+    uint32_t i, n;
+    if (p >= LEAD_PATS)
+        return 0;
+    n = lead_n[p];
+    for (i = 0; i < n; i++) {
+        web_lead_b[4u * i] = (uint8_t)(lead_ev[p][i].t & 255u);
+        web_lead_b[4u * i + 1u] = (uint8_t)(lead_ev[p][i].t >> 8);
+        web_lead_b[4u * i + 2u] = lead_ev[p][i].note;
+        web_lead_b[4u * i + 3u] = lead_ev[p][i].on;
+    }
+    return n | lead_loop() << 16;
+}
+/* lane p from web_lead_buf's n events (in time order, every note closed): 1 written (UNDO: the lanes before), 0 refused */
+EXPORT uint32_t web_lead_set(uint32_t p, uint32_t n)
+{
+    uint32_t i, t = 0;
+    if (p >= LEAD_PATS || n > LEAD_PER)
+        return 0;
+    for (i = 0; i < n; i++) {
+        uint32_t ti = web_lead_b[4u * i] | (uint32_t)web_lead_b[4u * i + 1u] << 8;
+        if (ti < t || web_lead_b[4u * i + 2u] > 127u || web_lead_b[4u * i + 3u] > 1u)
+            return 0;
+        t = ti;
+    }
+    fm1_irq_off();
+    lead_snap();
+    for (i = 0; i < n; i++) {
+        lead_ev[p][i].t = (uint16_t)(web_lead_b[4u * i] | web_lead_b[4u * i + 1u] << 8);
+        lead_ev[p][i].note = web_lead_b[4u * i + 2u];
+        lead_ev[p][i].on = web_lead_b[4u * i + 3u];
+    }
+    lead_n[p] = (uint16_t)n;
+    lead_release();
+    fm1_irq_on();
+    lead_dirty = 1;
+    ui.force = 1;
+    return 1;
+}
+/* a key on LEAD (the page's keyboard, its computer keys): recorded when LEAD is focused with REC armed, else JAM's */
+EXPORT void web_lead_note(uint32_t note, uint32_t vel)
+{
+    uint32_t k = (note & 127u) % PH_LIVE;
+    if (vel)
+        ph_key_on(k, note & 127u);
+    else
+        ph_key_off(k);
+}
+EXPORT uint32_t web_lead_at(void) { return ph_voice_at() | ph_voice_n() << 16; }
+/* sound k of LEAD's list: "ENGINE|NAME" */
+EXPORT const char *web_lead_name(uint32_t k)
+{
+    uint32_t e, pi;
+    lead_of(k, &e, &pi);
+    snprintf(web_lead_nm, sizeof web_lead_nm, "%s|%s", plain_text(ENGINES[e]->name),
+             e == ENGI_MORPH ? SIG_NAME[pi % SIG_N] : ENGINES[e]->presets[pi].name);
+    return web_lead_nm;
+}
+EXPORT void web_lead_sound(uint32_t k) { ph_voice(k); ui.force = 1; }

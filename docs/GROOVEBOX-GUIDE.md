@@ -334,7 +334,7 @@ its controls on the right: ◀ ▶ cycle from the engine's own page to ENVELOPE,
 (JAM REC, KEEP THAT), four GLITCH pads (STUTTER, TUNNEL, JUMP, CRUSH: hold one, higher is more), twelve FX KEYS (rolls, freeze, echo, filters, verb, STOP, octaves: hold one, the song glitches) and a two-octave keyboard for the picked channel (a kit: its drums from C2).
 
 It's the same groovebox underneath: the song you make in one view is in the other (each saves before switching), and
-so are your samples and POLISH. Keep just one of them open at a time. Song codes, export and recording are on the main
+so are your samples and POLISH. **LEAD** is the channel rack's last row: pick it and your keys play it (REC records each pattern's LEAD line), double-click it for its own piano roll, and the browser lists its sounds. Keep just one of them open at a time. Song codes, export and recording are on the main
 page.
 
 ## POWER USER
