@@ -227,29 +227,38 @@ header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; backg
 .chords > span { font: 15px var(--head); color: var(--dim); }
 .chords .btn { min-height: 26px; font-size: 16px; padding: 2px 7px; }
 
-/* MIXER */
-.mix { display: flex; gap: 6px; padding: 8px; min-width: max-content; align-items: stretch; flex: 1; }
-.mstrip { width: 96px; background: var(--rest); border: 2px solid var(--rule); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 4px; }
-.mstrip.sel { border-color: var(--yellow); }
-.mstrip.master { background: var(--strip); width: 110px; }
-.mstrip .nm { font: 18px var(--head); color: var(--yellow); cursor: pointer; text-align: center; width: 100%; background: transparent; border: 0; padding: 2px; }
-.mstrip .snd { font: 14px var(--mono); color: var(--dim); text-align: center; height: 30px; overflow: hidden; line-height: 1; }
-.mstrip .sends { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 6px; justify-items: center; }
-.mstrip .sends label { font: 13px var(--head); color: var(--dim); display: grid; justify-items: center; }
-.mstrip .sends .knob { width: 28px; height: 28px; }
-.fader { writing-mode: vertical-lr; direction: rtl; width: 34px; flex: 1; min-height: 90px; accent-color: var(--yellow); cursor: ns-resize; }
-.mstrip .lv { font: 18px var(--mono); color: var(--yellow); }
-.mstrip .ms { display: flex; gap: 4px; }
-.mstrip .ms .btn { min-width: 32px; min-height: 26px; padding: 0; font-size: 16px; }
-.mstrip .ms .btn.on.m { background: var(--rec); }
-.mfx { width: 230px; display: flex; flex-direction: column; gap: 6px; background: var(--strip); border: 2px solid var(--rule); padding: 8px; }
-.mfx b { font: 19px var(--head); color: var(--yellow); }
-.mfx .row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.mfx .row span { font: 15px var(--head); color: var(--dim); width: 64px; }
-.mfx input[type=range] { flex: 1; accent-color: var(--yellow); }
-
+/* MIXER: a row a channel (Ed, Nov 30: name, M S, FX, pan on the left; the level left to right) */
+.mixrows { display: flex; flex-direction: column; gap: 4px; padding: 8px; }
+.mrow { display: grid; grid-template-columns: 150px 70px minmax(0, auto) 50px minmax(160px, 1fr) 56px; align-items: center; gap: 10px; background: var(--rest); border: 2px solid var(--rule); padding: 4px 10px; }
+.mrow.master { background: var(--strip); border-color: var(--rule2); }
+.mrow.sel { border-color: var(--yellow); }
+.mname { background: transparent; border: 0; cursor: pointer; text-align: left; font: 20px/1 var(--head); color: var(--yellow); display: grid; gap: 2px; padding: 0; }
+.mname small { font: 15px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+div.mname { cursor: default; }
+.mrow .ms { display: flex; gap: 4px; }
+.mrow .ms .btn { min-width: 30px; min-height: 28px; padding: 0; font-size: 16px; }
+.mrow .ms .btn.on.m { background: var(--rec); }
+.mrow .ins { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.mrow .slot { min-width: 66px; }
+.mrow .sends { display: flex; gap: 6px; margin-left: 6px; }
+.mrow .sends label { font: 12px var(--head); color: var(--dim); display: grid; justify-items: center; }
+.mrow .sends .knob { width: 26px; height: 26px; }
+.panbox { display: grid; justify-items: center; font: 12px var(--head); color: var(--dim); }
+.panbox .knob { width: 30px; height: 30px; }
+.hfader { width: 100%; accent-color: var(--yellow); cursor: ew-resize; height: 28px; }
+.mrow .lv { font: 20px var(--mono); color: var(--yellow); text-align: right; }
+@media (max-width: 900px) {
+  .mrow { grid-template-columns: 110px 66px minmax(0, 1fr) 40px; }
+  .mrow .ins { grid-column: 1 / -1; order: 9; } .mrow .hfader { grid-column: 1 / 4; } .mrow .lv { grid-column: 4; }
+}
 /* CHANNEL (the sound, FL's channel settings) */
-.chan { padding: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px; align-content: start; }
+.chan { padding: 8px; display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 8px; align-items: start; }
+.cychead { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.cychead .btn { min-width: 44px; min-height: 40px; font-size: 20px; }
+.cyct { flex: 1; text-align: center; font: 28px/1 var(--head); color: var(--yellow); letter-spacing: .03em; }
+.cyctabs { justify-content: center; }
+.cyc .knobs { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); max-width: 760px; }
+@media (max-width: 900px) { .chan { grid-template-columns: minmax(0, 1fr); } }
 .mod { background: var(--rest); border: 2px solid var(--rule); padding: 6px 8px 8px; }
 .mod h3 { margin: 0 0 6px; font: 20px var(--head); color: var(--yellow); display: flex; gap: 8px; align-items: center; letter-spacing: .03em; }
 .mod h3 small { font: 15px var(--mono); color: var(--dim); }
@@ -283,7 +292,10 @@ header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; backg
 .slot.open { border-color: var(--yellow); }
 .slot:hover { border-color: var(--rule2); }
 /* the effect window */
-.fxv { padding: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 8px; align-content: start; }
+.fxv { padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; }
+.fxv > .mod { flex: 1 1 300px; max-width: 420px; }
+.fxv > .mod.hl { border-color: var(--yellow); }
+.fxflow { align-self: center; color: var(--dim); font: 20px var(--head); }
 .chips { display: flex; gap: 3px; flex-wrap: wrap; align-items: center; margin: 4px 0; }
 .chips > span { font: 15px var(--head); color: var(--dim); min-width: 62px; }
 .chips .btn { min-height: 28px; font-size: 15px; padding: 2px 8px; }
@@ -378,7 +390,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
 :root[data-skin^="aero"] .tab, :root[data-skin^="aero"] .cname, :root[data-skin^="aero"] .btn { border-radius: 999px; background-image: var(--gloss); }
 :root[data-skin^="aero"] .steps .st { border-radius: 8px; background-image: var(--gloss); }
 :root[data-skin^="aero"] .note { border-radius: 8px; background-image: var(--gloss); }
-:root[data-skin^="aero"] .mod, :root[data-skin^="aero"] .mstrip, :root[data-skin^="aero"] .mfx, :root[data-skin^="aero"] .transport, :root[data-skin^="aero"] .ddm { border-radius: 16px; }
+:root[data-skin^="aero"] .mod, :root[data-skin^="aero"] .mrow, :root[data-skin^="aero"] .mfx, :root[data-skin^="aero"] .transport, :root[data-skin^="aero"] .ddm { border-radius: 16px; }
 :root[data-skin^="aero"] .panel { overflow: hidden; }
 :root[data-skin="mt"] .lcd, :root[data-skin="mt"] .val output { color: var(--vfd); text-shadow: var(--vfdglow); font-family: var(--mono); }
 :root[data-skin="mt"] .steps .st.on { background: var(--keyw); } :root[data-skin="mt"] .steps .st.acc { background: var(--vfd); }
@@ -389,7 +401,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
 :root[data-skin="qy"] .steps .st.on { background: var(--qpurp); } :root[data-skin="qy"] .steps .st.acc { background: var(--rec); }
 :root[data-skin="qy"] .rgrid .row.inkey { background: color-mix(in srgb, var(--lcd) 80%, var(--lcdink)); }
 :root[data-skin="qy"] .tab, :root[data-skin="qy"] .cname, :root[data-skin="qy"] .btn { border-radius: 8px; }
-:root[data-skin="qy"] .mod, :root[data-skin="qy"] .mstrip { border-radius: 10px; }
+:root[data-skin="qy"] .mod, :root[data-skin="qy"] .mrow { border-radius: 10px; }
 :root[data-skin="qy"] .cname, :root[data-skin="qy"] .tab { color: #f4f4f2; }
 :root[data-skin="qy"] .cname.lane { color: var(--ink); }
 </style>
@@ -479,7 +491,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
           <button class="tab" type="button" role="tab" data-v="chan" aria-selected="false">CHANNEL <kbd>F10</kbd></button>
           <button class="tab" type="button" role="tab" data-v="smp" aria-selected="false">SAMPLER</button>
           <button class="tab" type="button" role="tab" data-v="jam" aria-selected="false">JAM</button>
-          <button class="tab" type="button" role="tab" data-v="fx" aria-selected="false" id="fxtab">EFFECT</button>
+          <button class="tab" type="button" role="tab" data-v="fx" aria-selected="false" id="fxtab">EFFECTS</button>
         </div>
         <div class="what" id="what"></div>
       </div>
@@ -487,7 +499,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
       <div class="view" data-v="roll"><div class="roll" id="roll">
         <div class="rkeys" id="rkeys"></div><div class="rgrid" id="rgrid"><div class="inner" id="rinner"></div></div>
         <div class="rvl">HOW<br>HARD</div><div class="rvel" id="rvel"></div></div></div>
-      <div class="view" data-v="mix"><div class="scroll"><div class="mix" id="mix"></div></div></div>
+      <div class="view" data-v="mix"><div class="scroll"><div class="mixrows" id="mix"></div></div></div>
       <div class="view" data-v="chan"><div class="scroll"><div class="chan" id="chan"></div></div></div>
       <div class="view" data-v="smp"><div class="scroll"><div class="smpv" id="smpv">
         <div class="slots" id="slots" role="listbox" aria-label="Sample slots"></div>
@@ -1387,53 +1399,56 @@ async function readSends() {
   for (let k = 0; k < NTRK; k++) sends[k] = [0, 1, 2, 3].map((j) => { const a = r[k * 4 + j]; return a && a.length >= 4 ? rv14(a, 2) : 0; });
 }
 let mixBuilt = "";
+const MIX_ORDER = [0, 4, 1, 2, 3, 5];                      // (Ed, Nov 30: MASTER, DRUMS, PERC, SYNTH 1, 2, 3, LEAD)
+function hFader(get, set, max, label) {
+  const f = el("input", "hfader"); f.type = "range"; f.min = 0; f.max = max; f.setAttribute("aria-label", label);
+  f.oninput = () => set(+f.value); f.sync = () => { if (document.activeElement !== f) f.value = get(); };
+  f.addEventListener("wheel", (e) => { e.preventDefault(); f.value = clamp(+f.value + (e.deltaY < 0 ? 1 : -1) * Math.max(1, Math.round(max / 64)), 0, max); set(+f.value); }, { passive: false });
+  f.addEventListener("dblclick", () => { f.value = Math.round(max * 104 / 127); set(+f.value); });
+  return f;
+}
 function drawMix() {
   const M = $("mix"); if (!G) return;
-  const sig = order().join() + "|" + trk.map((t) => t && t.eng).join() + G.tracks.map((t) => t.sound).join();
+  const sig = trk.map((t) => t && t.eng).join() + G.tracks.map((t) => t.sound).join();
   if (sig !== mixBuilt) {
     mixBuilt = sig; M.innerHTML = "";
-    const strips = [...order().map((k) => ({ k })), { k: 5 }];
-    for (const { k } of strips) {
-      const lead = k === 5, st = el("div", "mstrip"); st.dataset.k = k;
-      const nm = el("button", "nm", lead ? "LEAD" : TRK_NAME[k]); nm.type = "button"; nm.onclick = () => { if (!lead) pickChannel(k); };
-      const snd = el("div", "snd");
-      const pan = knobEl(() => lead ? G.lead.pan : G.tracks[k].pan, (v) => { if (lead) G.lead.pan = v; else G.tracks[k].pan = v; send({ type: "pan", k, v }); },
-        { label: "Pan", min: -64, max: 63, center: 0 });
-      const f = el("input", "fader"); f.type = "range"; f.min = 0; f.max = 127; f.setAttribute("aria-label", (lead ? "LEAD" : TRK_NAME[k]) + " level");
-      f.oninput = () => { if (lead) G.lead.lv = +f.value; else G.tracks[k].lv = +f.value; send({ type: "level", k, v: +f.value }); st.querySelector(".lv").textContent = Math.round(f.value / 1.27); };
-      const lv = el("div", "lv");
-      const ms = el("div", "ms"), m = el("button", "btn m", "M"), s = el("button", "btn s", "S"); m.type = s.type = "button";
-      m.title = "Mute"; s.title = "Solo"; m.onclick = () => send({ type: "mute", k }); s.onclick = () => send({ type: "solo", k }); ms.append(m, s);
-      const ins = el("div", "ins");
-      ins.append(slotEl("comp", k), slotEl("duck", k));
-      st.append(nm, snd, ins, pan, f, lv, ms);
+    // MASTER
+    const mr = el("div", "mrow master");
+    mr.append(el("div", "mname", "MASTER"), el("div", "ms"));
+    const mi = el("div", "ins"); for (const kd of ["eq", "exc", "vapor", "tape"]) mi.append(slotEl(kd, 6));
+    const mf = hFader(() => masterV, (v) => { masterV = v; send({ type: "master", value: v }); try { localStorage.setItem("spelunkr-groovebox-studio-master", v); } catch {} mr.querySelector(".lv").textContent = Math.round(v / 10.23) + "%"; }, 1023, "Master volume");
+    mf.value = masterV;
+    mr.append(mi, el("div", "panbox"), mf, el("div", "lv", Math.round(masterV / 10.23) + "%"));
+    M.append(mr);
+    for (const k of MIX_ORDER) {
+      const lead = k === 5, row = el("div", "mrow"); row.dataset.k = k;
+      const nm = el("button", "mname"); nm.type = "button"; nm.append(lead ? "LEAD" : TRK_NAME[k], el("small", "snd")); nm.onclick = () => { if (!lead) pickChannel(k); };
+      const ms = el("div", "ms"), m = el("button", "btn m", "M"), s2 = el("button", "btn s", "S"); m.type = s2.type = "button";
+      m.title = "Mute"; s2.title = "Solo"; m.onclick = () => send({ type: "mute", k }); s2.onclick = () => send({ type: "solo", k }); ms.append(m, s2);
+      const ins = el("div", "ins"); ins.append(slotEl("comp", k), slotEl("duck", k));
       if (!lead) {
         const sd = el("div", "sends");
         ["DRIVE", "CHORUS", "ECHO", "VERB"].forEach((lab, j) => {
-          const l = el("label"); const kn = knobEl(() => (sends[k] || [0, 0, 0, 0])[j], (v) => { (sends[k] ||= [0, 0, 0, 0])[j] = v; sx([[ED.TRACK_PARAM, k, [P.DIST, P.CHOR, P.DLY, P.REV][j], ...v14(v)]]); },
-            { label: TRK_NAME[k] + " " + lab });
-          l.append(kn, lab); sd.append(l);
+          const l = el("label"); l.append(knobEl(() => (sends[k] || [0, 0, 0, 0])[j], (v) => { (sends[k] ||= [0, 0, 0, 0])[j] = v; sx([[ED.TRACK_PARAM, k, [P.DIST, P.CHOR, P.DLY, P.REV][j], ...v14(v)]]); }, { label: `${TRK_NAME[k]} ${lab} send` }), lab);
+          sd.append(l);
         });
-        st.append(sd);
+        ins.append(sd);
       }
-      M.append(st);
+      const pb = el("div", "panbox");
+      pb.append(knobEl(() => lead ? G.lead.pan : G.tracks[k].pan, (v) => { if (lead) G.lead.pan = v; else G.tracks[k].pan = v; send({ type: "pan", k, v }); }, { label: "Pan", min: -64, max: 63, center: 0 }), el("small", "", "PAN"));
+      const f = hFader(() => lead ? G.lead.lv : G.tracks[k].lv, (v) => { if (lead) G.lead.lv = v; else G.tracks[k].lv = v; send({ type: "level", k, v }); row.querySelector(".lv").textContent = Math.round(v / 1.27) + "%"; }, 127, (lead ? "LEAD" : TRK_NAME[k]) + " level");
+      row.append(nm, ms, ins, pb, f, el("div", "lv"));
+      M.append(row);
     }
-    const ms = el("div", "mstrip master");
-    ms.append(el("div", "nm", "MASTER"), el("div", "snd", "the whole mix"));
-    const mi = el("div", "ins"); for (const kd of ["eq", "exc", "vapor", "tape"]) mi.append(slotEl(kd, 6)); ms.append(mi);
-    const mf = el("input", "fader"); mf.type = "range"; mf.min = 0; mf.max = 1023; mf.value = masterV; mf.setAttribute("aria-label", "Master volume");
-    mf.oninput = () => { masterV = +mf.value; send({ type: "master", value: masterV }); try { localStorage.setItem("spelunkr-groovebox-studio-master", masterV); } catch {} ms.querySelector(".lv").textContent = Math.round(masterV / 10.23); };
-    ms.append(mf, el("div", "lv", Math.round(masterV / 10.23)));
-    M.append(ms);
   }
-  M.querySelectorAll(".mstrip[data-k]").forEach((st) => {
-    const k = +st.dataset.k, lead = k === 5, it = lead ? G.lead : G.tracks[k];
-    st.classList.toggle("sel", k === sel);
-    st.querySelector(".snd").textContent = lead ? G.lead.snd : it.sound;
-    const f = st.querySelector(".fader"); if (document.activeElement !== f) f.value = it.lv;
-    st.querySelector(".lv").textContent = Math.round(it.lv / 1.27);
-    st.querySelector(".m").classList.toggle("on", !!it.mute); st.querySelector(".s").classList.toggle("on", !!it.solo);
-    st.querySelectorAll(".knob").forEach((kn) => { if (!kn.dragging) kn.draw(); });
+  M.querySelectorAll(".mrow[data-k]").forEach((row) => {
+    const k = +row.dataset.k, lead = k === 5, it = lead ? G.lead : G.tracks[k];
+    row.classList.toggle("sel", k === sel);
+    row.querySelector(".snd").textContent = lead ? G.lead.snd : it.sound;
+    const f = row.querySelector(".hfader"); f.sync();
+    row.querySelector(".lv").textContent = Math.round(it.lv / 1.27) + "%";
+    row.querySelector(".m").classList.toggle("on", !!it.mute); row.querySelector(".s").classList.toggle("on", !!it.solo);
+    row.querySelectorAll(".knob").forEach((kn) => { if (!kn.dragging) kn.draw(); });
   });
   slotsLight();
 }
@@ -1480,7 +1495,7 @@ async function chanShow() {
   const all = await descs(k, groups.flatMap((g) => g[2]));
   if (tok !== chanTok) return;
   C.innerHTML = "";
-  const t = trk[k], nm = (names[t.eng] || await engNamesOf(t.eng))[t.preset] || "";
+  const t = trk[k], nm = (names[t.eng] || await engNamesOf(t.eng))[t.preset] || "", t2eng = t.eng;
   const head = el("div", "mod");
   const h = el("h3", "", TRK_NAME[k]); h.append(el("small", "", engName(t.eng) + " engine"));
   const sn = el("div", "snd");
@@ -1501,12 +1516,26 @@ async function chanShow() {
     head.append(ks);
   }
   C.append(head);
+  const ed = el("div", "mod cyc"), ch = el("div", "cychead");
+  const pages = groups.map(([t]) => t === "SOUND" ? "THE " + engName(t2eng) : t);
+  let pg = clamp(pages.indexOf(lay.chanPage) >= 0 ? pages.indexOf(lay.chanPage) : groups.findIndex(([t]) => t === lay.chanPage), 0, pages.length - 1);
+  const pb = el("button", "btn", "◀"), nb = el("button", "btn", "▶"), pt = el("b", "cyct"); pb.type = nb.type = "button";
+  pb.title = "The page before"; nb.title = "The next page"; pb.setAttribute("aria-label", "Previous page"); nb.setAttribute("aria-label", "Next page");
+  const tabs = el("div", "chips cyctabs");
+  ch.append(pb, pt, nb); ed.append(ch, tabs);
+  const bodies = [];
+  const show = (i) => {
+    pg = (i + pages.length) % pages.length; lay.chanPage = groups[pg][0] === "SOUND" ? "SOUND" : groups[pg][0]; laySave();
+    pt.textContent = pages[pg]; bodies.forEach((b, j) => b.hidden = j !== pg);
+    tabs.querySelectorAll(".btn").forEach((b, j) => { b.classList.toggle("on", j === pg); b.classList.toggle("dim", j !== pg); });
+  };
+  pages.forEach((nm, j) => { const b = el("button", "btn dim", nm.replace(/^THE /, "")); b.type = "button"; b.onclick = () => show(j); tabs.append(b); });
+  pb.onclick = () => show(pg - 1); nb.onclick = () => show(pg + 1);
+  C.append(ed);
   let at = 0;
   for (const [title, sub, ids] of groups) {
     const ds = all.slice(at, at + ids.length); at += ids.length;
-    const m = el("div", "mod"), hh = el("h3", "", title === "SOUND" ? (sub || engName(t.eng)) : title);
-    if (title === "SOUND") hh.textContent = "THE " + engName(t.eng);
-    if (sub) hh.append(el("small", "", sub));
+    const m = el("div", "cycbody"), hh = el("p", "fxnote", sub || `${engName(t.eng)}'s own controls`);
     m.append(hh);
     if (title === "ENVELOPE") { const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"); svg.setAttribute("class", "adsr"); svg.setAttribute("viewBox", "0 0 300 64"); svg.setAttribute("preserveAspectRatio", "none"); svg.append(document.createElementNS("http://www.w3.org/2000/svg", "path")); m.append(svg); m.adsr = svg; }
     const g = el("div", "knobs");
@@ -1528,8 +1557,9 @@ async function chanShow() {
     });
     m.append(g);
     if (m.adsr) adsrDraw(m.adsr, ds);
-    C.append(m);
+    ed.append(m); bodies.push(m);
   }
+  show(pg);
   $("what").textContent = "";
 }
 function adsrDraw(svg, ds) {
@@ -1614,7 +1644,7 @@ function whatShow() {
       });
       w.append(ch);
     }
-  } else if (lay.view === "mix") w.append("drag the faders · knobs: drag or the wheel · double-click a knob: back");
+  } else if (lay.view === "mix") w.append("levels: drag, the wheel, double-click for the usual · a slot: open it · Shift-click: on / off");
 }
 let rafPend = false;
 function drawAll() {
@@ -1679,11 +1709,16 @@ const SLOT = {
   vapor: { name: "VAPOR", on: () => vapOn(), tip: "VAPOR: slowed, wow, vinyl, crush on the whole song" },
   tape: { name: "TAPE", on: () => tapeOn(), tip: "ANALOG VAPOR: the song through a Fostex X-28 cassette deck" },
 };
-let fxOpen = { kind: "comp", k: 0 };
+let fxOpen = { kind: "comp", k: 0 }, fxJump = false;
 function slotEl(kind, k) {
   const b = el("button", "slot", SLOT[kind].name); b.type = "button"; b.dataset.kind = kind; b.dataset.k = k;
   b.title = SLOT[kind].tip + " · click: open it · Shift-click: on / off";
-  b.onclick = (e) => { if (e.shiftKey) slotToggle(kind, k); else { fxOpen = { kind, k }; setView("fx"); } };
+  b.onclick = (e) => {
+    if (e.shiftKey) { slotToggle(kind, k); return; }
+    fxOpen = { kind, k }; fxJump = true;
+    if (kind === "comp" && pol.c.k !== k && !pol.c.on) { polSet("c", "k", k); if (k !== 0 && k !== 4) polSet("c", "p", 0); }   // (an idle compressor follows the strip it was opened from)
+    setView("fx");
+  };
   return b;
 }
 function slotToggle(kind, k) {
@@ -1701,7 +1736,7 @@ function slotsLight() {
     b.classList.toggle("on", !!SLOT[kind].on(k));
     b.classList.toggle("open", lay.view === "fx" && fxOpen.kind === kind && (fxOpen.k === k || !["comp", "duck"].includes(kind)));
   });
-  const t = $("fxtab"); if (t) t.textContent = "EFFECT: " + SLOT[fxOpen.kind].name;
+
 }
 function chipsEl(label, items, cur, pick) {
   const c = el("div", "chips"); if (label) c.append(el("span", "", label));
@@ -1716,32 +1751,51 @@ function modEl(title, sub, on, toggle) {
 }
 function fxShow() {
   const V = $("fxv"); if (!V || lay.view !== "fx" || !G) { slotsLight(); return; }
+  const top = V.parentElement.scrollTop;
   V.innerHTML = "";
-  const { kind, k } = fxOpen;
-  if (kind === "comp") {
-    const on = SLOT.comp.on(k);
-    const m = modEl("COMPRESSOR", "on " + CH_NAME(k) + (pol.c.on && pol.c.k !== k ? " · now on " + CH_NAME(pol.c.k) : ""), on, () => slotToggle("comp", k));
+  const flow = (txt) => V.append(el("div", "fxflow", txt));
+  const pct = (v) => Math.round(v / 1.27) + "%";
+  // 1 COMPRESSOR (on one channel)
+  {
+    const m = modEl("COMPRESSOR", "1 · on one channel", pol.c.on, () => { polSet("c", "on", pol.c.on ? 0 : 1); fxShow(); }); m.dataset.kind = "comp";
+    m.append(chipsEl("CHANNEL", MIX_ORDER.map((k) => [CH_NAME(k)]), MIX_ORDER.indexOf(pol.c.k), (i) => { const k = MIX_ORDER[i]; polSet("c", "k", k); if (k !== 0 && k !== 4) polSet("c", "p", 0); fxShow(); }));
     m.append(chipsEl("STYLE", POL_STY, pol.c.s, (i) => { polSet("c", "s", i); fxShow(); }));
-    if (k === 0 || k === 4) {
-      const parts = k === 0 ? [["WHOLE KIT"], ["KICK"], ["SNARE"]] : [["BOTH"], [(G.polk && G.polk[1]) || "PERC 1"], [(G.polk && G.polk[2]) || "PERC 2"]];
+    if (pol.c.k === 0 || pol.c.k === 4) {
+      const parts = pol.c.k === 0 ? [["WHOLE KIT"], ["KICK"], ["SNARE"]] : [["BOTH"], [(G.polk && G.polk[1]) || "PERC 1"], [(G.polk && G.polk[2]) || "PERC 2"]];
       m.append(chipsEl("PART", parts, pol.c.p, (i) => { polSet("c", "p", i); fxShow(); }));
     }
     const g = el("div", "knobs");
-    g.append(knobBox("AMOUNT", () => pol.c.a, (v) => polSet("c", "a", v), { fmt: (v) => Math.round(v / 1.27) + "%" }),
-             knobBox("MIX", () => pol.c.m, (v) => polSet("c", "m", v), { fmt: (v) => Math.round(v / 1.27) + "%" }));
-    m.append(g, el("div", "meterh", ""), el("p", "fxnote", "SQUEEZE: how hard it's working. One channel at a time: turning it on here moves it from the last one."));
-    m.querySelector(".meterh").id = "squeeze"; m.querySelector(".meterh").append(el("b"));
+    g.append(knobBox("AMOUNT", () => pol.c.a, (v) => polSet("c", "a", v), { fmt: pct }), knobBox("MIX", () => pol.c.m, (v) => polSet("c", "m", v), { fmt: pct }));
+    const mh = el("div", "meterh"); mh.id = "squeeze"; mh.append(el("b"));
+    m.append(g, mh, el("p", "fxnote", "SQUEEZE: how hard it's working right now."));
     V.append(m);
-  } else if (kind === "duck") {
-    const m = modEl("SIDECHAIN", "the channels dip at every kick", pol.s.on, () => { polSet("s", "on", pol.s.on ? 0 : 1); fxShow(); });
+  }
+  flow("→");
+  // 2 SIDECHAIN
+  {
+    const m = modEl("SIDECHAIN", "2 · channels dip at every kick", pol.s.on, () => { polSet("s", "on", pol.s.on ? 0 : 1); fxShow(); }); m.dataset.kind = "duck";
     const c = el("div", "chips"); c.append(el("span", "", "DUCK"));
-    for (const kk of [...order(), 5]) { if (kk === 0) continue; const b = el("button", "btn" + (pol.s.m >> kk & 1 ? " on" : " dim"), CH_NAME(kk)); b.type = "button"; b.onclick = () => { polSet("s", "m", pol.s.m ^ (1 << kk)); fxShow(); }; c.append(b); }
+    for (const kk of MIX_ORDER) { if (kk === 0) continue; const b = el("button", "btn" + (pol.s.m >> kk & 1 ? " on" : " dim"), CH_NAME(kk)); b.type = "button"; b.onclick = () => { polSet("s", "m", pol.s.m ^ (1 << kk)); if (pol.s.m && !pol.s.on) polSet("s", "on", 1); fxShow(); }; c.append(b); }
     m.append(c, chipsEl("FEEL", SC_FEEL, pol.s.f, (i) => { polSet("s", "f", i); fxShow(); }));
-    const g = el("div", "knobs"); g.append(knobBox("AMOUNT", () => pol.s.a, (v) => polSet("s", "a", v), { fmt: (v) => "-" + Math.round(v * 20 / 127) + " dB" })); m.append(g);
-    const mh = el("div", "meterh"); mh.id = "pump"; mh.append(el("b")); m.append(mh, el("p", "fxnote", "PUMP: the dip right now. DRUMS' kick is the trigger, heard or not."));
+    const g = el("div", "knobs"); g.append(knobBox("AMOUNT", () => pol.s.a, (v) => polSet("s", "a", v), { fmt: (v) => "-" + Math.round(v * 20 / 127) + " dB" }));
+    const mh = el("div", "meterh"); mh.id = "pump"; mh.append(el("b"));
+    m.append(g, mh, el("p", "fxnote", "PUMP: the dip right now. DRUMS' kick triggers it, heard or not."));
     V.append(m);
-  } else if (kind === "eq") {
-    const m = modEl("EQ", "three bands on the whole mix", pol.e.on, () => { polSet("e", "on", pol.e.on ? 0 : 1); fxShow(); });
+  }
+  flow("→ the mix →");
+  // 3 VAPOR
+  {
+    const m = modEl("VAPOR", tapeOn() ? "3 · the TAPE is on: it plays instead" : "3 · time and wear on the whole song", vapOn(), () => slotToggle("vapor")); m.dataset.kind = "vapor";
+    const g = el("div", "knobs");
+    VAP.forEach(([lab, fmt], j) => g.append(knobBox(lab, () => G.vapor[j], (v) => { vapSet(j, v); if (tapeOn()) tapeKind(0); }, { fmt })));
+    const c = el("div", "chips"), r = el("button", "btn hot", "VAPORIZE"), cl = el("button", "btn", "CLEAN"); r.type = cl.type = "button";
+    r.title = "New amounts every tap"; r.onclick = vaporize; cl.onclick = () => { [0, 1, 2, 3].forEach((j) => vapSet(j, 0)); fxShow(); };
+    c.append(r, cl); m.append(g, c); V.append(m);
+  }
+  flow("→");
+  // 4 EQ
+  {
+    const m = modEl("EQ", "4 · three bands", pol.e.on, () => { polSet("e", "on", pol.e.on ? 0 : 1); fxShow(); }); m.dataset.kind = "eq";
     m.append(chipsEl("PRESET", POL_EQ.map(([n]) => [n]), -1, (i) => { const [lo, mid, hi, f] = POL_EQ[i][1]; polSet("e", "lo", lo); polSet("e", "mid", mid); polSet("e", "hi", hi); polSet("e", "f", f); if (!pol.e.on) polSet("e", "on", 1); fxShow(); }));
     const g = el("div", "knobs"), db = (v) => (v > 0 ? "+" : "") + v + " dB";
     g.append(knobBox("LOW", () => pol.e.lo, (v) => polSet("e", "lo", v), { min: -12, max: 12, center: 0, fmt: db }),
@@ -1749,20 +1803,19 @@ function fxShow() {
              knobBox("HIGH", () => pol.e.hi, (v) => polSet("e", "hi", v), { min: -12, max: 12, center: 0, fmt: db }));
     m.append(g, chipsEl("MID AT", POL_MIDF.map((x) => [x]), pol.e.f, (i) => { polSet("e", "f", i); fxShow(); }));
     V.append(m);
-  } else if (kind === "exc") {
-    const m = modEl("EXCITER", "adds harmonics on the whole mix", pol.x.on, () => { polSet("x", "on", pol.x.on ? 0 : 1); fxShow(); });
+  }
+  flow("→");
+  // 5 EXCITER
+  {
+    const m = modEl("EXCITER", "5 · harmonics on top", pol.x.on, () => { polSet("x", "on", pol.x.on ? 0 : 1); fxShow(); }); m.dataset.kind = "exc";
     m.append(chipsEl("MODE", POL_X, pol.x.m, (i) => { polSet("x", "m", i); fxShow(); }));
-    const g = el("div", "knobs"); g.append(knobBox("AMOUNT", () => pol.x.a, (v) => polSet("x", "a", v), { fmt: (v) => Math.round(v / 1.27) + "%" })); m.append(g);
+    const g = el("div", "knobs"); g.append(knobBox("AMOUNT", () => pol.x.a, (v) => polSet("x", "a", v), { fmt: pct })); m.append(g);
     V.append(m);
-  } else if (kind === "vapor") {
-    const m = modEl("VAPOR", tapeOn() ? "the TAPE is on: it plays instead of these" : "the whole song through time and wear", vapOn(), () => slotToggle("vapor"));
-    const g = el("div", "knobs");
-    VAP.forEach(([lab, fmt], j) => g.append(knobBox(lab, () => G.vapor[j], (v) => { vapSet(j, v); if (tapeOn()) tapeKind(0); }, { fmt })));
-    const c = el("div", "chips"), r = el("button", "btn hot", "VAPORIZE"), cl = el("button", "btn", "CLEAN"); r.type = cl.type = "button";
-    r.title = "New amounts every tap"; r.onclick = vaporize; cl.onclick = () => { [0, 1, 2, 3].forEach((j) => vapSet(j, 0)); fxShow(); };
-    c.append(r, cl); m.append(g, c); V.append(m);
-  } else if (kind === "tape") {
-    const m = modEl("TAPE", "ANALOG VAPOR: run the song through a Fostex X-28", tapeOn(), () => slotToggle("tape"));
+  }
+  flow("→");
+  // 6 TAPE
+  {
+    const m = modEl("TAPE", "6 · the finished mix onto a Fostex X-28", tapeOn(), () => slotToggle("tape")); m.dataset.kind = "tape";
     const sp = G.vkind === 2 ? 1 : G.vkind === 4 ? 2 : 0;
     m.append(chipsEl("SPEED", [["SLOW", "The deck a little slow: lower and lazier"], ["SLOWER", "Slower still"], ["REAL SPEED", "The tape's sound at the song's own tempo"]], tapeOn() ? sp : -1, (i) => tapeKind([1, 2, 4][i])));
     const g = el("div", "knobs");
@@ -1772,11 +1825,11 @@ function fxShow() {
     m.append(g, chipsEl("BOLBY NR", [["ON", "The deck's noise reduction: less hiss"], ["OFF", "All the hiss"]], G.vnr ? 0 : 1, (i) => { vapHold = performance.now(); G.vnr = i ? 0 : 1; send({ type: "vapornr", nr: !i }); fxShow(); }));
     V.append(m);
   }
-  const all = modEl("THE CHAIN", "click a slot in the MIXER to open it here", false);
-  const c = el("div", "chips");
-  for (const kk of ["eq", "exc", "vapor", "tape"]) { const b = slotEl(kk, 6); c.append(b); }
-  const off = el("button", "btn dim", "POLISH ALL OFF"); off.type = "button"; off.onclick = () => { polAllOff(); fxShow(); }; c.append(off);
-  all.append(c); V.append(all);
+  const off = el("div", "fxflow"), ob = el("button", "btn dim", "POLISH ALL OFF"); ob.type = "button"; ob.onclick = () => { polAllOff(); fxShow(); }; off.append(ob); V.append(off);
+  const mine = V.querySelector(`[data-kind="${fxOpen.kind}"]`);
+  if (mine) mine.classList.add("hl");
+  V.parentElement.scrollTop = top;
+  if (fxJump && mine) { mine.scrollIntoView({ block: "nearest" }); fxJump = false; }
   slotsLight();
 }
 function fxLive() {
