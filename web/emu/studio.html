@@ -264,6 +264,73 @@ header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; backg
 .adsr { width: 100%; height: 64px; background: var(--night); display: block; margin-bottom: 6px; }
 .adsr path { fill: color-mix(in srgb, var(--yellow) 18%, transparent); stroke: var(--yellow); stroke-width: 2; }
 
+/* the browser's sections */
+.bsec { display: flex; align-items: center; gap: 6px; padding: 8px 10px 4px; font: 16px var(--head); color: var(--dim); letter-spacing: .08em; border-top: 2px solid var(--rule); margin-top: 4px; }
+.bsec:first-child { border-top: 0; margin-top: 0; }
+.bact { display: flex; gap: 4px; padding: 2px 10px 6px; flex-wrap: wrap; }
+.bact .btn { min-height: 26px; font-size: 15px; padding: 2px 8px; }
+.bslot { width: 100%; display: flex; gap: 8px; align-items: center; background: transparent; border: 0; padding: 3px 10px; cursor: pointer; font: 18px var(--mono); color: var(--ink); text-align: left; }
+.bslot:hover, .bslot:focus-visible { background: var(--rowhot); outline: none; }
+.bslot i { font-style: normal; font: 15px var(--head); color: var(--night); background: var(--yellow); width: 20px; text-align: center; }
+.bslot.empty { color: var(--faint); } .bslot.empty i { background: var(--faint); }
+.bslot small { margin-left: auto; color: var(--dim); font-size: 15px; }
+.bslot.cur { background: var(--yellow); color: var(--night); } .bslot.cur small { color: var(--night); }
+/* mixer insert slots */
+.ins { display: grid; gap: 2px; width: 100%; }
+.slot { display: flex; align-items: center; gap: 4px; background: var(--night); border: 1px solid var(--rule); color: var(--faint); font: 14px var(--head); padding: 2px 4px; cursor: pointer; letter-spacing: .04em; min-height: 22px; }
+.slot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--faint); flex: none; }
+.slot.on { color: var(--yellow); } .slot.on::before { background: var(--play); box-shadow: 0 0 4px var(--play); }
+.slot.open { border-color: var(--yellow); }
+.slot:hover { border-color: var(--rule2); }
+/* the effect window */
+.fxv { padding: 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 8px; align-content: start; }
+.chips { display: flex; gap: 3px; flex-wrap: wrap; align-items: center; margin: 4px 0; }
+.chips > span { font: 15px var(--head); color: var(--dim); min-width: 62px; }
+.chips .btn { min-height: 28px; font-size: 15px; padding: 2px 8px; }
+.meterh { height: 10px; background: var(--night); border: 1px solid var(--rule); position: relative; margin: 6px 0 2px; }
+.meterh b { position: absolute; inset: 0 auto 0 0; background: var(--orange); }
+.fxnote { color: var(--dim); font-size: 16px; margin: 4px 0; }
+.power { margin-left: auto; }
+/* the sampler */
+.smpv { padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.slots { display: flex; gap: 4px; flex-wrap: wrap; }
+.slots .btn { min-width: 108px; text-align: left; display: flex; gap: 6px; align-items: center; }
+.slots .btn small { font: 14px var(--mono); opacity: .8; }
+.smpbar { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.smpsep { width: 2px; align-self: stretch; background: var(--rule); margin: 0 2px; }
+.smpl { font: 15px var(--head); color: var(--dim); }
+.smpf { font: 15px var(--head); color: var(--dim); display: flex; gap: 4px; align-items: center; }
+.smpf input { width: 110px; background: var(--night); border: 2px solid var(--rule); color: var(--ink); font: 18px var(--mono); padding: 2px 6px; text-transform: uppercase; }
+.wave { background: var(--night); border: 2px solid var(--rule); height: 200px; position: relative; }
+.wave canvas { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
+.smpinfo { color: var(--soft); font-size: 17px; }
+.tapesrc { margin: 0; color: var(--dim); font-size: 16px; }
+/* JAM */
+.jamv { padding: 8px; display: grid; grid-template-columns: 220px 220px minmax(280px, 1fr) 260px; gap: 10px; align-items: start; }
+.xyb { display: grid; gap: 4px; justify-items: center; }
+.xyb b { font: 17px var(--head); color: var(--yellow); }
+.xy { width: 210px; height: 210px; background: radial-gradient(circle at 50% 50%, var(--row), var(--night)); border: 3px solid var(--rule); position: relative; touch-action: none; cursor: crosshair; }
+.xy.on { border-color: var(--yellow); }
+.xy .dot { position: absolute; width: 22px; height: 22px; margin: -11px; border-radius: 50%; background: var(--yellow); border: 3px solid var(--night); left: 50%; top: 50%; pointer-events: none; }
+.xy .l { position: absolute; font: 13px var(--head); color: var(--dim); pointer-events: none; }
+.xy .t { top: 4px; left: 50%; transform: translateX(-50%); } .xy .b { bottom: 4px; left: 50%; transform: translateX(-50%); }
+.xy .lf { left: 4px; top: 50%; transform: translateY(-50%); } .xy .r { right: 4px; top: 50%; transform: translateY(-50%); }
+.jhead { font: 18px var(--head); color: var(--yellow); margin-bottom: 6px; }
+.jpads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.jpads .btn { min-height: 64px; font-size: 17px; white-space: normal; touch-action: none; }
+.jpads .btn.down { background: var(--orange); color: var(--night); }
+.jpads.keys { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.jpads.keys .btn { min-height: 90px; background: var(--keyw); color: var(--keyink); align-items: end; display: flex; justify-content: center; padding-bottom: 6px; }
+.jpads.keys .btn.down { background: var(--yellow); }
+.jlane { background: var(--rest); border: 2px solid var(--rule); padding: 8px; display: grid; gap: 6px; }
+.jlane b { font: 19px var(--head); color: var(--yellow); }
+.jlane p { margin: 0; color: var(--soft); font-size: 16px; }
+.jlane .jstat { color: var(--yellow); }
+.genrow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.genrow label { font: 16px var(--head); color: var(--dim); display: flex; gap: 6px; align-items: center; }
+#genparts .btn[aria-pressed="false"] { background: var(--btndim); color: var(--soft); }
+@media (max-width: 1300px) { .jamv { grid-template-columns: 220px minmax(260px, 1fr); } }
+@media (max-width: 900px) { .jamv { grid-template-columns: minmax(0, 1fr); justify-items: center; } .jplay, .jlane { width: 100%; } }
 /* switching on */
 .start { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: color-mix(in srgb, var(--night) 82%, transparent); }
 .start > div { background: var(--panel); border: 4px solid var(--rule); padding: 22px 26px; max-width: 560px; box-shadow: 10px 10px 0 rgba(0,0,0,.5); display: grid; gap: 12px; }
@@ -335,6 +402,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
       <div class="ddm" role="menu" hidden>
         <button type="button" role="menuitem" data-act="new">New song (empty)</button>
         <button type="button" role="menuitem" data-act="random">Random song</button>
+        <button type="button" role="menuitem" data-act="accomp">Accompaniment…</button>
         <hr>
         <button type="button" role="menuitem" data-act="classic">Open in the classic page</button>
       </div></div>
@@ -409,6 +477,9 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
           <button class="tab" type="button" role="tab" data-v="roll" aria-selected="false">PIANO ROLL <kbd>F7</kbd></button>
           <button class="tab" type="button" role="tab" data-v="mix" aria-selected="false">MIXER <kbd>F9</kbd></button>
           <button class="tab" type="button" role="tab" data-v="chan" aria-selected="false">CHANNEL <kbd>F10</kbd></button>
+          <button class="tab" type="button" role="tab" data-v="smp" aria-selected="false">SAMPLER</button>
+          <button class="tab" type="button" role="tab" data-v="jam" aria-selected="false">JAM</button>
+          <button class="tab" type="button" role="tab" data-v="fx" aria-selected="false" id="fxtab">EFFECT</button>
         </div>
         <div class="what" id="what"></div>
       </div>
@@ -418,6 +489,49 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
         <div class="rvl">HOW<br>HARD</div><div class="rvel" id="rvel"></div></div></div>
       <div class="view" data-v="mix"><div class="scroll"><div class="mix" id="mix"></div></div></div>
       <div class="view" data-v="chan"><div class="scroll"><div class="chan" id="chan"></div></div></div>
+      <div class="view" data-v="smp"><div class="scroll"><div class="smpv" id="smpv">
+        <div class="slots" id="slots" role="listbox" aria-label="Sample slots"></div>
+        <div class="smpbar">
+          <button class="btn" type="button" id="smpload" title="A sound file from your computer: WAV, MP3, OGG, FLAC (its first 30 seconds)">LOAD A FILE</button>
+          <button class="btn hot" type="button" id="smpdig" title="A random 30 seconds of Attention K-Mart Shoppers (the Internet Archive), chopped at the hits">📼 DIG A TAPE</button>
+          <button class="btn" type="button" id="smphear" title="Hear it (the trimmed part)">▶ HEAR</button>
+          <span class="smpsep"></span>
+          <label class="smpf">NAME <input id="smpname" maxlength="8" spellcheck="false"></label>
+          <label class="smpf">ROOT <select id="smproot"></select></label>
+          <span class="smpsep"></span>
+          <span class="smpl">CHOPS</span>
+          <button class="btn dim" type="button" data-auto="hits" title="A chop at each hit">AT THE HITS</button>
+          <button class="btn dim" type="button" data-auto="4">4</button><button class="btn dim" type="button" data-auto="8">8</button><button class="btn dim" type="button" data-auto="16">12</button>
+          <button class="btn dim" type="button" data-auto="0">NONE</button>
+          <span class="smpsep"></span>
+          <button class="btn dim" type="button" id="smpclear" title="Empty this slot">CLEAR</button>
+          <input type="file" id="smpfile" accept="audio/*,.wav,.mp3,.ogg,.flac,.aif,.aiff,.m4a" hidden>
+        </div>
+        <div class="wave"><canvas id="wave" aria-label="The sample: drag its orange ends to trim it; click to add a chop; right-click a chop to remove it; double-click a chop to hear it"></canvas></div>
+        <div class="smpbar">
+          <span class="smpl" id="smpuse">PUT IT ON</span>
+          <button class="btn" type="button" data-use="0" title="Play it on the keys, pitched: one note at a time">AS A SYNTH</button>
+          <button class="btn" type="button" data-use="1" title="Each chop on its own key, from C3 up">AS CHOPS</button>
+          <button class="btn" type="button" data-use="2" title="Chops 1-8 as the kit's eight drums">AS A DRUM KIT</button>
+          <span class="smpinfo" id="smpinfo"></span>
+        </div>
+        <p class="tapesrc" id="tapesrc" hidden></p>
+      </div></div></div>
+      <div class="view" data-v="jam"><div class="scroll"><div class="jamv" id="jamv">
+        <div class="xyb"><div class="xy" id="xy0" role="slider" tabindex="0" aria-label="FILTER and GATE"><span class="dot"></span><span class="l t">CHOP FAST</span><span class="l b">CHOP SLOW</span><span class="l lf">DARK</span><span class="l r">THIN</span></div><b>FILTER · GATE</b></div>
+        <div class="xyb"><div class="xy" id="xy1" role="slider" tabindex="0" aria-label="ECHO and FLANGE"><span class="dot"></span><span class="l t">JET</span><span class="l b">HOLLOW</span><span class="l lf">ECHO</span><span class="l r">PING</span></div><b>ECHO · FLANGE</b></div>
+        <div class="jplay"><div class="jhead" id="jhead"></div><div class="jpads" id="jpads"></div></div>
+        <div class="jlane">
+          <b>THE JAM LANE</b>
+          <p>What you play here, on your keys or a MIDI keyboard, and the pads' moves, kept with the song.</p>
+          <button class="btn" type="button" id="jamrec" aria-pressed="false" title="Every take is kept when you stop">JAM REC</button>
+          <button class="btn hot" type="button" id="jamkeep" title="Keep the take you just played">KEEP THAT</button>
+          <button class="btn" type="button" id="jammute" aria-pressed="false" title="Hear the song without the jam lane">MUTE IT</button>
+          <button class="btn dim" type="button" id="jamclear" title="Clear the jam lane (UNDO brings it back)">CLEAR</button>
+          <p class="jstat" id="jstat"></p>
+        </div>
+      </div></div></div>
+      <div class="view" data-v="fx"><div class="scroll"><div class="fxv" id="fxv"></div></div></div>
     </section>
   </div>
 </div>
@@ -448,6 +562,15 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
   <form method="dialog" style="text-align:right;margin-top:10px"><button class="btn">OK</button></form>
 </dialog>
 
+<dialog id="gendlg">
+  <h2>ACCOMPANIMENT</h2>
+  <p>Inspired by the Yamaha QY-70: a backing track to play over. Pick a genre and a key, then the parts you want; SYNTH 3 and LEAD stay empty for your own tune.</p>
+  <div class="genrow"><label>GENRE <select id="gengenre"></select></label><label>KEY <select id="genkey"></select></label></div>
+  <div class="genrow" id="genparts"><button class="btn" type="button" data-part="1">DRUMS</button><button class="btn" type="button" data-part="2">PERCUSSION</button><button class="btn" type="button" data-part="4">CHORDS</button><button class="btn" type="button" data-part="8">BASS</button></div>
+  <label class="genrow" id="genfreshrow"><input type="checkbox" id="genfresh"> start a new song instead</label>
+  <p id="genwhat"></p>
+  <form method="dialog" class="genrow" style="justify-content:flex-end"><button class="btn" value="">CANCEL</button><button class="btn hot" value="go" id="gengo">MAKE IT</button></form>
+</dialog>
 <script type="module">
 import * as SPK from "../spk_samples.js";
 const $ = (id) => document.getElementById(id);
@@ -585,6 +708,7 @@ const engName = (e) => ENG_PLAIN[e] || engNames[e] || "?";
 
 // ------------------------------------------------------------------ edits (with the page's own undo)
 const undo = [], redo = [];
+const devUndo = (label) => { undo.push({ dev: true, label }); redo.length = 0; };
 let edBatch = null;
 function stepPut(k, i, s) {
   const old = steps[k][i] ? copyStep(steps[k][i]) : emptyStep();
@@ -605,6 +729,11 @@ async function undoRedo(from, to, word) {
   const u = from.pop();
   if (!u) {                                               // (nothing of ours: the groovebox's own UNDO, e.g. a tool or a new song)
     if (from === undo) { send({ type: "undo" }); setTimeout(() => readSteps(), 300); toast("UNDO"); }
+    return;
+  }
+  if (u.dev) {                                            // (a tool, a jam clear, an accompaniment: the groovebox's own UNDO, again = redo)
+    to.push(u); send({ type: "undo" }); toast(word + ": " + u.label);
+    setTimeout(async () => { await readTracks(); await readSteps(); drawAll(); }, 350);
     return;
   }
   const fr = [];
@@ -688,12 +817,13 @@ dds.forEach((d) => {
 });
 addEventListener("pointerdown", (e) => { if (!e.target.closest(".dd")) ddClose(); if (!e.target.closest(".pick")) pickClose(); });
 function menuAct(a) {
-  if (a === "new") { if (confirm("Start a new, empty song? (UNDO in the main page's SONG menu brings this one back.)")) { send({ type: "newsong", random: 0 }); afterBig(); } }
-  else if (a === "random") { send({ type: "newsong", random: 1, genre: -1 }); afterBig(); }
+  if (a === "new") { if (confirm("Start a new, empty song? (UNDO brings this one back.)")) { send({ type: "newsong", random: 0 }); devUndo("NEW SONG"); [0, 1, 2, 3].forEach((j) => send({ type: "vapor", k: j, v: 0 })); send({ type: "vaporkind", m: 0 }); polAllOff(); afterBig(); } }
+  else if (a === "random") { send({ type: "newsong", random: 1, genre: -1 }); devUndo("RANDOM SONG"); polAllOff(); afterBig(); }
+  else if (a === "accomp") genOpen();
   else if (a === "classic") leave();
   else if (a === "undo") undoRedo(undo, redo, "UNDO");
   else if (a === "redo") undoRedo(redo, undo, "REDO");
-  else if (["beat", "rnd", "vary", "clear"].includes(a)) { send({ type: "tool", k: sel, which: ["beat", "rnd", "vary", "clear"].indexOf(a) }); setTimeout(() => readSteps([sel]), 250); }
+  else if (["beat", "rnd", "vary", "clear"].includes(a)) { devUndo(a.toUpperCase()); send({ type: "tool", k: sel, which: ["beat", "rnd", "vary", "clear"].indexOf(a) }); setTimeout(() => readSteps([sel]), 250); }
   else if (a.startsWith("v-")) setView(a.slice(2));
   else if (a === "browser") toggleBrowser();
   else if (a === "playlist") plSize();
@@ -709,7 +839,7 @@ async function leave() {                                  // (to the main page: 
   location.href = "../";
 }
 document.querySelector(".logo").addEventListener("click", (e) => { if (node) { e.preventDefault(); leave(); } });
-function afterBig() { undo.length = redo.length = 0; setTimeout(async () => { await readTracks(); await readSteps(); drawAll(); chanShow(); }, 400); }
+function afterBig() { const last = undo.length && undo[undo.length - 1].dev ? undo[undo.length - 1] : null; undo.length = redo.length = 0; if (last) undo.push(last); setTimeout(async () => { await readTracks(); await readSteps(); drawAll(); chanShow(); }, 400); }
 
 // ------------------------------------------------------------------ layout: the playlist's height, the browser, the views
 const LAYKEY = "spelunkr-groovebox-studio-layout";
@@ -739,6 +869,10 @@ function setView(v) {
   drawAll();
   if (v === "chan") chanShow();
   if (v === "roll") requestAnimationFrame(rollCenter);
+  if (v === "smp") requestAnimationFrame(smpShow);
+  if (v === "fx") fxShow();
+  if (v === "jam") { jamFor = ""; jamLive(); }
+  slotsShow(); slotsLight();
 }
 document.querySelectorAll(".tab").forEach((t) => t.onclick = () => setView(t.dataset.v));
 function pickChannel(k, view) {
@@ -789,6 +923,7 @@ function knobEl(get, set, o = {}) {
 // ------------------------------------------------------------------ BROWSER
 async function browserBuild() {
   const box = $("blist"); box.innerHTML = "";
+  box.append(el("div", "bsec", "SOUNDS"));
   for (const e of SHOWN_ENG) {
     const list = await engNamesOf(e);
     const d = el("div", "eng"); d.dataset.e = e;
@@ -802,12 +937,32 @@ async function browserBuild() {
     });
     d.append(h, ul); box.append(d);
   }
+  // MY SAMPLES: the eight slots (the main page's), a file, a tape
+  box.append(el("div", "bsec", "MY SAMPLES"));
+  const act = el("div", "bact");
+  const lf = el("button", "btn", "LOAD A FILE"), dg = el("button", "btn hot", "📼 DIG A TAPE"); lf.type = dg.type = "button";
+  lf.title = "A sound file into the next empty slot (WAV, MP3, OGG, FLAC: its first 30 seconds)";
+  dg.title = "A random 30 seconds of Attention K-Mart Shoppers (the Internet Archive), chopped at the hits, into the next empty slot";
+  lf.onclick = () => { smpPick(smpFree()); $("smpfile").click(); };
+  dg.onclick = () => { smpPick(smpFree()); setView("smp"); tapeDig(); };
+  act.append(lf, dg); box.append(act);
+  const sl = el("div"); sl.id = "bslots"; box.append(sl);
+  // ACCOMPANIMENT: a genre opens the dialog
+  box.append(el("div", "bsec", "ACCOMPANIMENT"));
+  for (const [grp, list] of GEN_GROUPS) {
+    const d = el("div", "eng gen");
+    const h = el("button"); h.type = "button"; h.append(grp, el("small", "", list.length)); h.onclick = () => d.classList.toggle("open");
+    const ul = el("ul");
+    for (const [g, nm] of list) { const li = el("li"), b = el("button", "", nm); b.type = "button"; b.title = `A ${nm} backing track to play over`; b.onclick = () => genOpen(g); li.append(b); ul.append(li); }
+    d.append(h, ul); box.append(d);
+  }
+  slotsShow();
   browserMark();
 }
 function browserMark() {
   const t = trk[sel]; if (!t) return;
   $("brfor").textContent = "for " + TRK_NAME[sel];
-  document.querySelectorAll("#blist .eng").forEach((d) => {
+  document.querySelectorAll("#blist .eng:not(.gen)").forEach((d) => {
     const mine = +d.dataset.e === t.eng;
     if (mine && !d.dataset.seen) { d.classList.add("open"); }
     d.dataset.seen = 1;
@@ -853,7 +1008,7 @@ function drawPlaylist() {
   const rows = G.song.rows, ord = order();
   const UNIT = 46;
   pl.innerHTML = "";
-  pl.style.gridTemplateColumns = `150px ${rows.map((r) => Math.max(196, r[0] * UNIT) + "px").join(" ")} 120px`;
+  pl.style.gridTemplateColumns = rows.length ? `150px ${rows.map((r) => Math.max(196, r[0] * UNIT) + "px").join(" ")} 120px` : "150px minmax(320px, 640px)";
   pl.append(el("div", "sh", rows.length ? "SECTION ·  repeats" : ""));
   rows.forEach((r, i) => {
     const h = el("div", "sec" + (G.song.running && G.song.row === i ? " now" : "")); h.dataset.i = i;
@@ -1249,7 +1404,9 @@ function drawMix() {
       const lv = el("div", "lv");
       const ms = el("div", "ms"), m = el("button", "btn m", "M"), s = el("button", "btn s", "S"); m.type = s.type = "button";
       m.title = "Mute"; s.title = "Solo"; m.onclick = () => send({ type: "mute", k }); s.onclick = () => send({ type: "solo", k }); ms.append(m, s);
-      st.append(nm, snd, pan, f, lv, ms);
+      const ins = el("div", "ins");
+      ins.append(slotEl("comp", k), slotEl("duck", k));
+      st.append(nm, snd, ins, pan, f, lv, ms);
       if (!lead) {
         const sd = el("div", "sends");
         ["DRIVE", "CHORUS", "ECHO", "VERB"].forEach((lab, j) => {
@@ -1263,21 +1420,11 @@ function drawMix() {
     }
     const ms = el("div", "mstrip master");
     ms.append(el("div", "nm", "MASTER"), el("div", "snd", "the whole mix"));
+    const mi = el("div", "ins"); for (const kd of ["eq", "exc", "vapor", "tape"]) mi.append(slotEl(kd, 6)); ms.append(mi);
     const mf = el("input", "fader"); mf.type = "range"; mf.min = 0; mf.max = 1023; mf.value = masterV; mf.setAttribute("aria-label", "Master volume");
     mf.oninput = () => { masterV = +mf.value; send({ type: "master", value: masterV }); try { localStorage.setItem("spelunkr-groovebox-studio-master", masterV); } catch {} ms.querySelector(".lv").textContent = Math.round(masterV / 10.23); };
     ms.append(mf, el("div", "lv", Math.round(masterV / 10.23)));
     M.append(ms);
-    const fx = el("div", "mfx");
-    fx.append(el("b", "", "VAPOR"), el("span", "", "the whole song through tape and time"));
-    ["SLOWED", "WOW", "VINYL", "CRUSH"].forEach((lab, j) => {
-      const r = el("div", "row"), rg = el("input"); rg.type = "range"; rg.min = 0; rg.max = 127; rg.dataset.vap = j; rg.setAttribute("aria-label", lab);
-      rg.oninput = () => send({ type: "vapor", k: j, v: +rg.value });
-      r.append(el("span", "", lab), rg); fx.append(r);
-    });
-    const r2 = el("div", "row"), cl = el("button", "btn", "CLEAN"); cl.type = "button"; cl.onclick = () => [0, 1, 2, 3].forEach((j) => send({ type: "vapor", k: j, v: 0 }));
-    const cl2 = el("a", "", "POLISH, ANALOG VAPOR: on the main page"); cl2.href = "../";
-    r2.append(cl, cl2); fx.append(r2);
-    M.append(fx);
   }
   M.querySelectorAll(".mstrip[data-k]").forEach((st) => {
     const k = +st.dataset.k, lead = k === 5, it = lead ? G.lead : G.tracks[k];
@@ -1288,7 +1435,7 @@ function drawMix() {
     st.querySelector(".m").classList.toggle("on", !!it.mute); st.querySelector(".s").classList.toggle("on", !!it.solo);
     st.querySelectorAll(".knob").forEach((kn) => { if (!kn.dragging) kn.draw(); });
   });
-  M.querySelectorAll("[data-vap]").forEach((r) => { if (document.activeElement !== r) r.value = G.vapor[+r.dataset.vap]; });
+  slotsLight();
 }
 
 // ------------------------------------------------------------------ CHANNEL: the picked channel's sound
@@ -1411,6 +1558,9 @@ function showGuide(g) {
   if (changed) { readTracks().then(() => { drawRack(); browserMark(); }); drawPlaylist(); }
   else document.querySelectorAll("#pl .sec[data-i]").forEach((h) => h.classList.toggle("now", !!(g.song.running && g.song.row === +h.dataset.i)));
   if (lay.view === "rack") drawRackLive(); else if (lay.view === "roll") rollLive(); else if (lay.view === "mix") drawMix();
+  else if (lay.view === "fx") { fxLive(); if (prev && (prev.vkind !== g.vkind || prev.vnr !== g.vnr) && performance.now() - vapHold > 800) fxShow(); }
+  else if (lay.view === "jam") jamLive();
+  else if (lay.view === "smp" && prev && prev.sel !== g.sel) smpShow();
   plLive();
   whatShow();
 }
@@ -1479,6 +1629,490 @@ function drawAll() {
   });
 }
 
+// ------------------------------------------------------------------ POLISH (the main page's, the same state: this browser's POLKEY)
+const POL_DEF = { s: { on: 0, m: 14, f: 1, a: 80 }, c: { on: 0, k: 0, s: 1, a: 64, m: 127, p: 1 }, e: { on: 0, lo: 0, mid: 0, hi: 0, f: 1 }, x: { on: 0, m: 0, a: 64 } };
+const POL_RANGE = { son: [0, 1], sm: [0, 62], sf: [0, 3], sa: [0, 127], cp: [0, 2], con: [0, 1], ck: [0, 5], cs: [0, 3], ca: [0, 127], cm: [0, 127], eon: [0, 1], elo: [-12, 12], emid: [-12, 12], ehi: [-12, 12], ef: [0, 3], xon: [0, 1], xm: [0, 3], xa: [0, 127] };
+let pol = structuredClone(POL_DEF);
+function polLoad() {
+  let st = null; try { st = JSON.parse(localStorage.getItem(POLKEY) || "null"); } catch {}
+  pol = structuredClone(POL_DEF);
+  if (st) for (const [m, f] of POL_IDS) if (st[m] && Number.isFinite(st[m][f])) pol[m][f] = clamp(Math.round(st[m][f]), ...POL_RANGE[m + f]);
+}
+polLoad();
+const polSave = () => { try { localStorage.setItem(POLKEY, JSON.stringify(pol)); } catch {} };
+function polSet(m, f, v) {
+  v = clamp(Math.round(v), ...POL_RANGE[m + f]);
+  pol[m][f] = v;
+  send({ type: "polish", id: POL_IDS.findIndex(([a, b]) => a === m && b === f), v });
+  polSave(); slotsLight();
+}
+function polAllOff() { pol = structuredClone(POL_DEF); polSave(); POL_IDS.forEach(([m, f], id) => send({ type: "polish", id, v: pol[m][f] | 0 })); slotsLight(); }
+const POL_STY = [["GENTLE", "Glues the channel together, barely there"], ["PUNCH", "Lets each hit through, holds the rest: drums snap"], ["SQUASH", "Flat and loud: every hit as strong as the next"], ["PUMP", "A long let-go that breathes with the beat"]];
+const POL_EQ = [["FLAT", [0, 0, 0, 1]], ["WARM", [4, 2, -3, 0]], ["BRIGHT", [-1, 2, 5, 3]], ["SMILE", [5, -3, 4, 1]], ["LO-FI", [-10, 6, -10, 2]]];
+const POL_MIDF = ["250 Hz", "700 Hz", "1.5 kHz", "3.5 kHz"];
+const POL_X = [["AIR", "Sparkle on top: cymbals, breath and shine"], ["SHINE", "Brighter presence for leads, keys and voices"], ["WARM", "Tube-like body in the middle"], ["BASS", "Bass you can hear on small speakers"]];
+const SC_FEEL = [["TIGHT", "A quick dip, back in a 16th"], ["CLASSIC", "Back over an 8th"], ["PUMP", "The house pump: back over a beat"], ["SWELL", "Held down, then a slow swell"]];
+const CH_NAME = (k) => k === 5 ? "LEAD" : TRK_NAME[k];
+
+// ------------------------------------------------------------------ VAPOR and the TAPE (ANALOG VAPOR): the song's, the device keeps them
+const VAP = [["SLOWED", (v) => v ? Math.round(100 - v * 50 / 127) + "%" : "OFF"], ["WOW", (v) => v ? Math.round(v / 1.27) + "%" : "OFF"], ["VINYL", (v) => v ? Math.round(v / 1.27) + "%" : "OFF"], ["CRUSH", (v) => v ? Math.round(v / 1.27) + "%" : "OFF"]];
+const tapeOn = () => !!G && [1, 2, 4].includes(G.vkind);
+const vapOn = () => !!G && !tapeOn() && G.vapor.some((v) => v);
+let vapHold = 0;
+const vapSet = (j, v) => { vapHold = performance.now(); G.vapor[j] = v; send({ type: "vapor", k: j, v }); slotsLight(); };
+function vaporize() {
+  const r = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+  [r(25, 100), r(20, 80), Math.random() < 0.7 ? r(20, 90) : 0, Math.random() < 0.25 ? r(10, 50) : 0].forEach((v, j) => vapSet(j, v));
+  if (tapeOn()) tapeKind(0);
+  fxShow();
+}
+function tapeKind(m) { vapHold = performance.now(); G.vkind = m; send({ type: "vaporkind", m }); slotsLight(); fxShow(); }
+const EQ_PX = [0, 0.2, 0.5, 0.7, 0.8, 1], EQ_G = [[-11.8, -9.9, 0, 5.9, 9.9, 12.0], [-12.0, -6.3, 0, 5.0, 7.0, 12.1]];
+const eqGain = (b, st) => { const x = st / 20; let i = 0; while (i < 4 && x > EQ_PX[i + 1]) i++; const g = EQ_G[b]; return g[i] + (g[i + 1] - g[i]) * (x - EQ_PX[i]) / (EQ_PX[i + 1] - EQ_PX[i]); };
+
+// ------------------------------------------------------------------ the mixer's insert slots and the EFFECT window
+const SLOT = {
+  comp: { name: "COMP", on: (k) => pol.c.on && pol.c.k === k, tip: "POLISH's compressor on this channel (one channel at a time)" },
+  duck: { name: "DUCK", on: (k) => pol.s.on && (pol.s.m >> k & 1), tip: "SIDECHAIN: this channel dips at every kick" },
+  eq: { name: "EQ", on: () => pol.e.on, tip: "POLISH's three-band EQ on the whole mix" },
+  exc: { name: "EXCITE", on: () => pol.x.on, tip: "POLISH's exciter on the whole mix" },
+  vapor: { name: "VAPOR", on: () => vapOn(), tip: "VAPOR: slowed, wow, vinyl, crush on the whole song" },
+  tape: { name: "TAPE", on: () => tapeOn(), tip: "ANALOG VAPOR: the song through a Fostex X-28 cassette deck" },
+};
+let fxOpen = { kind: "comp", k: 0 };
+function slotEl(kind, k) {
+  const b = el("button", "slot", SLOT[kind].name); b.type = "button"; b.dataset.kind = kind; b.dataset.k = k;
+  b.title = SLOT[kind].tip + " · click: open it · Shift-click: on / off";
+  b.onclick = (e) => { if (e.shiftKey) slotToggle(kind, k); else { fxOpen = { kind, k }; setView("fx"); } };
+  return b;
+}
+function slotToggle(kind, k) {
+  if (kind === "comp") { if (SLOT.comp.on(k)) polSet("c", "on", 0); else { polSet("c", "k", k); if (k !== 0 && k !== 4) polSet("c", "p", 0); polSet("c", "on", 1); } }
+  else if (kind === "duck") { polSet("s", "m", pol.s.m ^ (1 << k)); if (pol.s.m) polSet("s", "on", 1); }
+  else if (kind === "eq") polSet("e", "on", pol.e.on ? 0 : 1);
+  else if (kind === "exc") polSet("x", "on", pol.x.on ? 0 : 1);
+  else if (kind === "vapor") { if (vapOn()) [0, 1, 2, 3].forEach((j) => vapSet(j, 0)); else vaporize(); }
+  else if (kind === "tape") tapeKind(tapeOn() ? 0 : 1);
+  fxShow();
+}
+function slotsLight() {
+  document.querySelectorAll(".slot").forEach((b) => {
+    const kind = b.dataset.kind, k = +b.dataset.k;
+    b.classList.toggle("on", !!SLOT[kind].on(k));
+    b.classList.toggle("open", lay.view === "fx" && fxOpen.kind === kind && (fxOpen.k === k || !["comp", "duck"].includes(kind)));
+  });
+  const t = $("fxtab"); if (t) t.textContent = "EFFECT: " + SLOT[fxOpen.kind].name;
+}
+function chipsEl(label, items, cur, pick) {
+  const c = el("div", "chips"); if (label) c.append(el("span", "", label));
+  items.forEach(([nm, tip], i) => { const b = el("button", "btn" + (i === cur ? " on" : " dim"), nm); b.type = "button"; if (tip) b.title = tip; b.onclick = () => pick(i); c.append(b); });
+  return c;
+}
+const knobBox = (lab, get, set, o = {}) => { const kb = el("div", "kb"), out = el("output"); kb.append(knobEl(get, (v) => { set(v); }, { ...o, label: lab, show: (v) => out.textContent = o.fmt ? o.fmt(v) : v }), el("b", "", lab), out); return kb; };
+function modEl(title, sub, on, toggle) {
+  const m = el("div", "mod"), h = el("h3", "", title); if (sub) h.append(el("small", "", sub));
+  if (toggle) { const p = el("button", "btn power" + (on ? " on" : ""), on ? "ON" : "OFF"); p.type = "button"; p.setAttribute("aria-pressed", !!on); p.onclick = toggle; h.append(p); }
+  m.append(h); return m;
+}
+function fxShow() {
+  const V = $("fxv"); if (!V || lay.view !== "fx" || !G) { slotsLight(); return; }
+  V.innerHTML = "";
+  const { kind, k } = fxOpen;
+  if (kind === "comp") {
+    const on = SLOT.comp.on(k);
+    const m = modEl("COMPRESSOR", "on " + CH_NAME(k) + (pol.c.on && pol.c.k !== k ? " · now on " + CH_NAME(pol.c.k) : ""), on, () => slotToggle("comp", k));
+    m.append(chipsEl("STYLE", POL_STY, pol.c.s, (i) => { polSet("c", "s", i); fxShow(); }));
+    if (k === 0 || k === 4) {
+      const parts = k === 0 ? [["WHOLE KIT"], ["KICK"], ["SNARE"]] : [["BOTH"], [(G.polk && G.polk[1]) || "PERC 1"], [(G.polk && G.polk[2]) || "PERC 2"]];
+      m.append(chipsEl("PART", parts, pol.c.p, (i) => { polSet("c", "p", i); fxShow(); }));
+    }
+    const g = el("div", "knobs");
+    g.append(knobBox("AMOUNT", () => pol.c.a, (v) => polSet("c", "a", v), { fmt: (v) => Math.round(v / 1.27) + "%" }),
+             knobBox("MIX", () => pol.c.m, (v) => polSet("c", "m", v), { fmt: (v) => Math.round(v / 1.27) + "%" }));
+    m.append(g, el("div", "meterh", ""), el("p", "fxnote", "SQUEEZE: how hard it's working. One channel at a time: turning it on here moves it from the last one."));
+    m.querySelector(".meterh").id = "squeeze"; m.querySelector(".meterh").append(el("b"));
+    V.append(m);
+  } else if (kind === "duck") {
+    const m = modEl("SIDECHAIN", "the channels dip at every kick", pol.s.on, () => { polSet("s", "on", pol.s.on ? 0 : 1); fxShow(); });
+    const c = el("div", "chips"); c.append(el("span", "", "DUCK"));
+    for (const kk of [...order(), 5]) { if (kk === 0) continue; const b = el("button", "btn" + (pol.s.m >> kk & 1 ? " on" : " dim"), CH_NAME(kk)); b.type = "button"; b.onclick = () => { polSet("s", "m", pol.s.m ^ (1 << kk)); fxShow(); }; c.append(b); }
+    m.append(c, chipsEl("FEEL", SC_FEEL, pol.s.f, (i) => { polSet("s", "f", i); fxShow(); }));
+    const g = el("div", "knobs"); g.append(knobBox("AMOUNT", () => pol.s.a, (v) => polSet("s", "a", v), { fmt: (v) => "-" + Math.round(v * 20 / 127) + " dB" })); m.append(g);
+    const mh = el("div", "meterh"); mh.id = "pump"; mh.append(el("b")); m.append(mh, el("p", "fxnote", "PUMP: the dip right now. DRUMS' kick is the trigger, heard or not."));
+    V.append(m);
+  } else if (kind === "eq") {
+    const m = modEl("EQ", "three bands on the whole mix", pol.e.on, () => { polSet("e", "on", pol.e.on ? 0 : 1); fxShow(); });
+    m.append(chipsEl("PRESET", POL_EQ.map(([n]) => [n]), -1, (i) => { const [lo, mid, hi, f] = POL_EQ[i][1]; polSet("e", "lo", lo); polSet("e", "mid", mid); polSet("e", "hi", hi); polSet("e", "f", f); if (!pol.e.on) polSet("e", "on", 1); fxShow(); }));
+    const g = el("div", "knobs"), db = (v) => (v > 0 ? "+" : "") + v + " dB";
+    g.append(knobBox("LOW", () => pol.e.lo, (v) => polSet("e", "lo", v), { min: -12, max: 12, center: 0, fmt: db }),
+             knobBox("MID", () => pol.e.mid, (v) => polSet("e", "mid", v), { min: -12, max: 12, center: 0, fmt: db }),
+             knobBox("HIGH", () => pol.e.hi, (v) => polSet("e", "hi", v), { min: -12, max: 12, center: 0, fmt: db }));
+    m.append(g, chipsEl("MID AT", POL_MIDF.map((x) => [x]), pol.e.f, (i) => { polSet("e", "f", i); fxShow(); }));
+    V.append(m);
+  } else if (kind === "exc") {
+    const m = modEl("EXCITER", "adds harmonics on the whole mix", pol.x.on, () => { polSet("x", "on", pol.x.on ? 0 : 1); fxShow(); });
+    m.append(chipsEl("MODE", POL_X, pol.x.m, (i) => { polSet("x", "m", i); fxShow(); }));
+    const g = el("div", "knobs"); g.append(knobBox("AMOUNT", () => pol.x.a, (v) => polSet("x", "a", v), { fmt: (v) => Math.round(v / 1.27) + "%" })); m.append(g);
+    V.append(m);
+  } else if (kind === "vapor") {
+    const m = modEl("VAPOR", tapeOn() ? "the TAPE is on: it plays instead of these" : "the whole song through time and wear", vapOn(), () => slotToggle("vapor"));
+    const g = el("div", "knobs");
+    VAP.forEach(([lab, fmt], j) => g.append(knobBox(lab, () => G.vapor[j], (v) => { vapSet(j, v); if (tapeOn()) tapeKind(0); }, { fmt })));
+    const c = el("div", "chips"), r = el("button", "btn hot", "VAPORIZE"), cl = el("button", "btn", "CLEAN"); r.type = cl.type = "button";
+    r.title = "New amounts every tap"; r.onclick = vaporize; cl.onclick = () => { [0, 1, 2, 3].forEach((j) => vapSet(j, 0)); fxShow(); };
+    c.append(r, cl); m.append(g, c); V.append(m);
+  } else if (kind === "tape") {
+    const m = modEl("TAPE", "ANALOG VAPOR: run the song through a Fostex X-28", tapeOn(), () => slotToggle("tape"));
+    const sp = G.vkind === 2 ? 1 : G.vkind === 4 ? 2 : 0;
+    m.append(chipsEl("SPEED", [["SLOW", "The deck a little slow: lower and lazier"], ["SLOWER", "Slower still"], ["REAL SPEED", "The tape's sound at the song's own tempo"]], tapeOn() ? sp : -1, (i) => tapeKind([1, 2, 4][i])));
+    const g = el("div", "knobs");
+    g.append(knobBox("TRIM", () => G.vtrim, (v) => { vapHold = performance.now(); G.vtrim = v; send({ type: "vaportrim", db: v }); }, { max: 18, fmt: (v) => "+" + v + " dB" }),
+             knobBox("EQ LO", () => G.veq[0], (v) => { vapHold = performance.now(); G.veq[0] = v; send({ type: "vaporeq", lo: G.veq[0], hi: G.veq[1] }); }, { max: 20, center: 10, def: 10, fmt: (v) => eqGain(0, v).toFixed(1) + " dB" }),
+             knobBox("EQ HI", () => G.veq[1], (v) => { vapHold = performance.now(); G.veq[1] = v; send({ type: "vaporeq", lo: G.veq[0], hi: G.veq[1] }); }, { max: 20, center: 10, def: 10, fmt: (v) => eqGain(1, v).toFixed(1) + " dB" }));
+    m.append(g, chipsEl("BOLBY NR", [["ON", "The deck's noise reduction: less hiss"], ["OFF", "All the hiss"]], G.vnr ? 0 : 1, (i) => { vapHold = performance.now(); G.vnr = i ? 0 : 1; send({ type: "vapornr", nr: !i }); fxShow(); }));
+    V.append(m);
+  }
+  const all = modEl("THE CHAIN", "click a slot in the MIXER to open it here", false);
+  const c = el("div", "chips");
+  for (const kk of ["eq", "exc", "vapor", "tape"]) { const b = slotEl(kk, 6); c.append(b); }
+  const off = el("button", "btn dim", "POLISH ALL OFF"); off.type = "button"; off.onclick = () => { polAllOff(); fxShow(); }; c.append(off);
+  all.append(c); V.append(all);
+  slotsLight();
+}
+function fxLive() {
+  const q = $("squeeze"), p = $("pump");
+  if (q) q.firstChild.style.width = clamp(G.polgr / 2.4, 0, 100) + "%";
+  if (p) p.firstChild.style.width = clamp(G.polsc / 2, 0, 100) + "%";
+}
+
+// ------------------------------------------------------------------ MY SAMPLES and the SAMPLER (the main page's slots, IndexedDB)
+const SHARE_API = "@SHARE_API@".startsWith("@") ? "" : "@SHARE_API@";
+const smp = Array(SPK.NSLOT).fill(null);
+let smpSel = 0;
+function idb() { return new Promise((res, rej) => { const r = indexedDB.open("spelunkr-groovebox", 1); r.onupgradeneeded = () => r.result.createObjectStore("samples"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function idbPut(k, v) { try { const db = await idb(); await new Promise((res) => { const tx = db.transaction("samples", "readwrite"); if (v) tx.objectStore("samples").put(v, k); else tx.objectStore("samples").delete(k); tx.oncomplete = tx.onerror = tx.onabort = () => res(); }); } catch {} }
+const smpChops = (s) => { const [t0, t1] = s.trim; const c = s.chops.map(([a, b]) => [Math.max(a, t0), Math.min(b, t1)]).filter(([a, b]) => b - a >= 64).sort((x, y) => x[0] - y[0]).slice(0, SPK.NSLICE); return c.length ? c : [[t0, t1]]; };
+const stored = (s) => s && { ...SPK.toStored(s), trim: s.trim.slice(), ...(s.src ? { src: { ...s.src } } : {}) };
+function unstored(o) {
+  const s = SPK.fromStored(o); s.trim = Array.isArray(o.trim) ? o.trim.slice() : [0, s.pcm.length];
+  if (!s.chops) { const st = [s.trim[0], ...(s.starts || []).filter((x) => x > s.trim[0] + 64 && x < s.trim[1] - 64)]; s.chops = st.map((a, i) => [a, i + 1 < st.length ? st[i + 1] : s.trim[1]]).slice(0, SPK.NSLICE); }
+  delete s.starts; if (o.src && typeof o.src === "object") s.src = o.src;
+  return s;
+}
+function smpSend(k) {
+  const s = smp[k];
+  if (!s) { send({ type: "spk", k, data: null }); return; }
+  const [a, b] = s.trim, bu = SPK.buildSlot(s.pcm.subarray(a, b), smpChops(s).map(([x, y]) => [x - a, y - a]), s.root);
+  send({ type: "spk", k, data: bu.data, meta: bu.meta, name: s.name });
+}
+let smpT = 0, smpS = 0;
+function smpChanged(k, now) {
+  smpShow();
+  clearTimeout(smpT); clearTimeout(smpS);
+  if (now) smpSend(k); else smpT = setTimeout(() => smpSend(k), 150);
+  smpS = setTimeout(() => idbPut(k, stored(smp[k])), 500);
+}
+async function samplesLoad() {
+  try {
+    const db = await idb();
+    const all = await new Promise((res) => { const out = {}, c = db.transaction("samples").objectStore("samples").openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } else res(out); }; c.onerror = () => res(out); });
+    for (const [k, o] of Object.entries(all)) { try { smp[+k] = unstored(o); smpSend(+k); } catch {} }
+  } catch (err) { console.warn("samples", err); }
+  smpShow();
+}
+const smpFree = () => { const i = smp.findIndex((s) => !s); return i < 0 ? smpSel : i; };
+function smpPick(k) { smpSel = k; smpView = null; smpShow(); }
+const secs = (n) => (n / SPK.RATE).toFixed(1) + " s";
+function slotsShow() {
+  const b = $("bslots"); if (b) {
+    b.innerHTML = "";
+    smp.forEach((s, k) => {
+      const x = el("button", "bslot" + (s ? "" : " empty") + (k === smpSel && lay.view === "smp" ? " cur" : "")); x.type = "button";
+      x.append(el("i", "", k + 1), s ? s.name : "empty", el("small", "", s ? `${smpChops(s).length} chops` : ""));
+      x.title = s ? `${s.name}: open it in the SAMPLER` : "An empty slot: open the SAMPLER to load one";
+      x.onclick = () => { smpPick(k); setView("smp"); };
+      b.append(x);
+    });
+  }
+  const sl = $("slots"); if (sl) {
+    sl.innerHTML = "";
+    smp.forEach((s, k) => { const x = el("button", "btn" + (k === smpSel ? " on" : s ? "" : " dim")); x.type = "button"; x.append(String(k + 1), el("small", "", s ? s.name : "empty")); x.onclick = () => smpPick(k); sl.append(x); });
+  }
+}
+function smpShow() {
+  slotsShow();
+  if (lay.view !== "smp") return;
+  const s = smp[smpSel];
+  $("smpname").value = s ? s.name : ""; $("smpname").disabled = !s;
+  $("smproot").value = s ? s.root : 60; $("smproot").disabled = !s;
+  document.querySelectorAll("#smpv [data-auto], #smpv [data-use], #smphear, #smpclear").forEach((b) => b.disabled = !s);
+  $("smpuse").textContent = "PUT IT ON " + TRK_NAME[sel];
+  if (!s && !$("smpinfo").dataset.busy) $("smpinfo").textContent = "An empty slot: LOAD A FILE or DIG A TAPE.";
+  else if (s && !$("smpinfo").dataset.keep) $("smpinfo").textContent = `${s.name}: ${secs(s.trim[1] - s.trim[0])}, ${smpChops(s).length} chops.`;
+  const p = $("tapesrc"); p.hidden = !(s && s.src);
+  if (s && s.src) { p.textContent = "From "; const a = el("a", "", s.src.t); a.href = `https://archive.org/details/${encodeURIComponent(s.src.id)}`; a.target = "_blank"; a.rel = "noopener"; p.append(a, ": Attention K-Mart Shoppers, collected by Mark Davis, at the Internet Archive. When shared through a code, the listener's browser fetches the same clip from the Internet Archive; the tapes are never stored on our servers."); }
+  waveDraw();
+}
+for (let m = 24; m <= 96; m++) $("smproot").add(new Option(noteName(m), m));
+const say2 = (t, keep) => { const e = $("smpinfo"); e.textContent = t; if (keep) { e.dataset.keep = 1; clearTimeout(say2.t); say2.t = setTimeout(() => delete e.dataset.keep, 6000); } };
+// the wave: trim ends (drag), chops (click to add, right-click to remove, double-click to hear)
+let smpView = null;
+function waveDraw() {
+  const c = $("wave"), s = smp[smpSel]; if (!c || lay.view !== "smp") return;
+  const w = c.clientWidth, h = c.clientHeight, dpr = devicePixelRatio || 1;
+  c.width = w * dpr; c.height = h * dpr;
+  const x = c.getContext("2d"); x.scale(dpr, dpr); x.clearRect(0, 0, w, h);
+  const css = getComputedStyle(document.documentElement), col = (v) => css.getPropertyValue(v).trim();
+  if (!s) { x.fillStyle = col("--faint"); x.font = "18px VT323, monospace"; x.fillText("empty", 10, 24); return; }
+  const n = s.pcm.length, px = (i) => i / n * w;
+  smpChops(s).forEach(([a, b], i) => { x.fillStyle = i % 2 ? col("--row") : col("--rowhot"); x.fillRect(px(a), 0, px(b) - px(a), h); x.fillStyle = col("--yellow"); x.font = "15px VT323, monospace"; x.fillText(String(i + 1), px(a) + 3, 14); });
+  x.fillStyle = col("--soft");
+  for (let i = 0; i < w; i++) { const a = Math.floor(i / w * n), b = Math.floor((i + 1) / w * n); let lo = 0, hi = 0; for (let j = a; j < b; j += Math.max(1, (b - a) >> 6)) { const v = s.pcm[j]; if (v < lo) lo = v; if (v > hi) hi = v; } x.fillRect(i, h / 2 - hi * h / 2, 1, Math.max(1, (hi - lo) * h / 2)); }
+  x.fillStyle = "rgba(0,0,0,.55)"; x.fillRect(0, 0, px(s.trim[0]), h); x.fillRect(px(s.trim[1]), 0, w - px(s.trim[1]), h);
+  x.fillStyle = col("--orange"); x.fillRect(px(s.trim[0]) - 2, 0, 4, h); x.fillRect(px(s.trim[1]) - 2, 0, 4, h);
+  if (smpPlay) { x.fillStyle = col("--yellow"); x.fillRect(px(smpPlay.at()), 0, 2, h); }
+}
+function waveAt(e) { const r = $("wave").getBoundingClientRect(), s = smp[smpSel]; return { i: Math.round(clamp((e.clientX - r.left) / r.width, 0, 1) * s.pcm.length), px: e.clientX - r.left, w: r.width }; }
+$("wave").addEventListener("contextmenu", (e) => {
+  e.preventDefault(); const s = smp[smpSel]; if (!s) return;
+  const { i } = waveAt(e), c = s.chops.findIndex(([a, b]) => i >= a && i < b);
+  if (c >= 0) { s.chops.splice(c, 1); smpChanged(smpSel); }
+});
+$("wave").addEventListener("dblclick", (e) => { const s = smp[smpSel]; if (!s) return; const { i } = waveAt(e); const c = smpChops(s).find(([a, b]) => i >= a && i < b); if (c) smpHear(c[0], c[1]); });
+$("wave").addEventListener("pointerdown", (e) => {
+  const s = smp[smpSel]; if (!s || e.button) return;
+  const at = waveAt(e), n = s.pcm.length, near = (i) => Math.abs(i / n * at.w - at.px) < 8;
+  const end = near(s.trim[0]) ? 0 : near(s.trim[1]) ? 1 : -1;
+  if (end < 0) {                                          // a click: a chop there (inside one: it splits it)
+    if (at.i <= s.trim[0] + 64 || at.i >= s.trim[1] - 64) return;
+    if (s.chops.length >= SPK.NSLICE) { say2(`${SPK.NSLICE} chops at most`, true); return; }
+    s.chops.sort((x, y) => x[0] - y[0]);
+    const inside = s.chops.find(([a, b]) => at.i > a + 64 && at.i < b - 64), next = s.chops.find(([a]) => a > at.i);
+    if (inside) { s.chops.push([at.i, inside[1]]); inside[1] = at.i; } else s.chops.push([at.i, next ? next[0] : s.trim[1]]);
+    smpChanged(smpSel); return;
+  }
+  const c = $("wave"); c.setPointerCapture(e.pointerId);
+  const mv = (f) => { const i = waveAt(f).i; if (end === 0) s.trim[0] = clamp(i, 0, s.trim[1] - 512); else s.trim[1] = clamp(i, s.trim[0] + 512, n); waveDraw(); };
+  c.addEventListener("pointermove", mv);
+  c.addEventListener("pointerup", () => { c.removeEventListener("pointermove", mv); smpChanged(smpSel); }, { once: true });
+});
+let smpPlay = null;
+function smpHear(a, b) {
+  const s = smp[smpSel]; if (!s || !ac) return;
+  if (smpPlay) { try { smpPlay.src.stop(); } catch {} smpPlay = null; }
+  const buf = ac.createBuffer(1, b - a, SPK.RATE); buf.copyToChannel(s.pcm.slice(a, b), 0);
+  const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination); src.start();
+  const t0 = ac.currentTime; smpPlay = { src, at: () => a + (ac.currentTime - t0) * SPK.RATE };
+  src.onended = () => { smpPlay = null; waveDraw(); $("smphear").textContent = "▶ HEAR"; };
+  $("smphear").textContent = "■ STOP";
+  const tick = () => { if (smpPlay) { waveDraw(); requestAnimationFrame(tick); } }; tick();
+}
+$("smphear").onclick = () => { const s = smp[smpSel]; if (smpPlay) { try { smpPlay.src.stop(); } catch {} return; } if (s) smpHear(s.trim[0], s.trim[1]); };
+$("smpname").addEventListener("input", () => { const s = smp[smpSel]; if (!s) return; s.name = $("smpname").value.toUpperCase().replace(/[^A-Z0-9 _-]/g, "").slice(0, 8); smpChanged(smpSel); });
+$("smproot").addEventListener("change", () => { const s = smp[smpSel]; if (s) { s.root = +$("smproot").value; smpChanged(smpSel); } });
+$("smpclear").onclick = () => { if (!smp[smpSel] || !confirm(`Empty slot ${smpSel + 1}? A channel that plays it goes silent.`)) return; smp[smpSel] = null; idbPut(smpSel, null); smpSend(smpSel); smpShow(); };
+document.querySelectorAll("#smpv [data-auto]").forEach((b) => b.onclick = () => {
+  const s = smp[smpSel]; if (!s) return; const [a, e] = s.trim, v = b.dataset.auto;
+  s.chops = v === "hits" ? SPK.chopHits(s.pcm.subarray(a, e)).map(([x, y]) => [x + a, y + a]) : +v ? SPK.chopEqual(e - a, Math.min(+v, SPK.NSLICE)).map(([x, y]) => [x + a, y + a]) : [];
+  smpChanged(smpSel);
+});
+document.querySelectorAll("#smpv [data-use]").forEach((b) => b.onclick = async () => {
+  if (!smp[smpSel]) return;
+  const mode = +b.dataset.use;
+  if (sel === 4 && mode !== 2) { toast("PERC plays kits only: AS A DRUM KIT"); return; }
+  send({ type: "track", k: sel }); smpSend(smpSel);
+  send({ type: "spkuse", k: smpSel, mode });
+  await new Promise((r) => setTimeout(r, 300)); await readTracks(); drawAll();
+  toast(`${smp[smpSel].name} on ${TRK_NAME[sel]}`);
+});
+$("smpload").onclick = () => $("smpfile").click();
+$("smpfile").addEventListener("change", () => { const f = $("smpfile").files[0]; $("smpfile").value = ""; if (f) { setView("smp"); smpLoadFile(f); } });
+$("smpdig").onclick = () => tapeDig();
+async function smpDecode(blob) {
+  const off = new OfflineAudioContext(1, 1, SPK.RATE), ab = await off.decodeAudioData(await blob.arrayBuffer());
+  const n = Math.min(ab.length, SPK.RATE * SPK.MAX_SECONDS), pcm = new Float32Array(n);
+  for (let c = 0; c < ab.numberOfChannels; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) pcm[i] += d[i] / ab.numberOfChannels; }
+  return { pcm, seconds: ab.length / SPK.RATE };
+}
+async function smpLoadFile(f) {
+  say2(`Loading ${f.name}…`);
+  let pcm, seconds;
+  try {
+    const head = new Uint8Array(await f.slice(0, 12).arrayBuffer()), tag = String.fromCharCode(...head.subarray(0, 4));
+    if ((tag === "RIFF" || tag === "RF64") && String.fromCharCode(...head.subarray(8, 12)) === "WAVE") {
+      const w = await SPK.readWav(f); pcm = (await SPK.resample(w.frames, w.rate)).subarray(0, SPK.RATE * SPK.MAX_SECONDS); seconds = w.seconds;
+    } else {
+      let r = null;
+      for (const size of [4 << 20, 32 << 20]) { if (f.size <= size) break; try { r = await smpDecode(f.slice(0, size)); } catch { r = null; } if (r && r.seconds >= SPK.MAX_SECONDS) break; r = null; }
+      if (!r) r = await smpDecode(f);
+      ({ pcm, seconds } = r);
+    }
+  } catch (err) { say2(`Couldn't read ${f.name}: try a WAV, MP3, OGG or FLAC.`, true); return; }
+  if (SPK.cleanPcm(pcm) > 0.01 || !pcm.length) { say2(`${f.name} didn't come out as sound: save it as a 16 or 24-bit WAV and try again.`, true); return; }
+  smpTake(pcm, f.name.replace(/\.[^.]*$/, ""));
+  say2((seconds > SPK.MAX_SECONDS + 0.05 ? `Kept the first ${SPK.MAX_SECONDS} seconds. ` : "") + `${smp[smpSel].name}: ${smpChops(smp[smpSel]).length} chops at the hits. Now PUT IT ON a channel.`, true);
+}
+function smpTake(pcm, base) {
+  let pk = 0; for (const v of pcm) pk = Math.max(pk, Math.abs(v));
+  if (pk > 0) for (let i = 0; i < pcm.length; i++) pcm[i] *= 0.9 / pk;
+  const trim = SPK.autoTrim(pcm);
+  const s = { name: base.toUpperCase().replace(/[^A-Z0-9 _-]/g, "").trim().slice(0, 8) || `USER ${smpSel + 1}`, root: SPK.rootFromName(base), pcm, trim, chops: [] };
+  s.chops = SPK.chopHits(pcm.subarray(trim[0], trim[1])).map(([x, y]) => [x + trim[0], y + trim[0]]);
+  smp[smpSel] = s; smpChanged(smpSel, true);
+}
+// DIG A TAPE (the main page's, the same index and the same bytes: a code's listener digs the same clip)
+const TAPE_KEY = "spelunkr-groovebox-tapes";
+let tapeIx = null, tapeBusy = false;
+async function tapeIndex() {
+  if (tapeIx) return tapeIx;
+  try { const c = JSON.parse(localStorage.getItem(TAPE_KEY) || "null"); if (c && c.at > Date.now() - 7 * 864e5 && c.ix && c.ix.tapes && c.ix.tapes.length) return (tapeIx = c.ix); } catch {}
+  if (!SHARE_API) throw new Error("the tapes aren't set up on this copy of the groovebox");
+  const r = await fetch(`${SHARE_API}/tapes`); if (!r.ok) throw new Error(`the tape list said ${r.status}`);
+  const ix = await r.json(); if (!ix || !Array.isArray(ix.tapes) || !ix.tapes.length) throw new Error("the tape list is empty");
+  try { localStorage.setItem(TAPE_KEY, JSON.stringify({ at: Date.now(), ix })); } catch {}
+  return (tapeIx = ix);
+}
+const MP3_BR = [[0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]];
+function mp3Frame(u8, i) {
+  if (i + 4 > u8.length || u8[i] !== 0xff || (u8[i + 1] & 0xe0) !== 0xe0) return null;
+  const ver = (u8[i + 1] >> 3) & 3, lay2 = (u8[i + 1] >> 1) & 3, bi = u8[i + 2] >> 4, si = (u8[i + 2] >> 2) & 3, pad = (u8[i + 2] >> 1) & 1;
+  if (ver === 1 || lay2 !== 1 || bi === 0 || bi === 15 || si === 3) return null;
+  const sr = [44100, 48000, 32000][si] / (ver === 3 ? 1 : ver === 2 ? 2 : 4), br = MP3_BR[ver === 3 ? 0 : 1][bi] * 1000;
+  return { len: Math.floor((ver === 3 ? 144 : 72) * br / sr) + pad, sr, spf: ver === 3 ? 1152 : 576 };
+}
+function mp3Sync(u8) { for (let i = 0; i + 4 < u8.length; i++) { const a = mp3Frame(u8, i); if (!a) continue; const b = mp3Frame(u8, i + a.len); if (!b) continue; if (mp3Frame(u8, i + a.len + b.len)) return { at: i, ...a }; } return null; }
+const tapeUrl = (id, f) => `https://archive.org/download/${encodeURIComponent(id)}/${String(f).split("/").map(encodeURIComponent).join("/")}`;
+const tapeName = (t) => { const m = /(\d{4})-(\d{2})/.exec(t.d || ""); if (m) return `KM ${m[1].slice(2)}-${m[2]}`; const w = String(t.t || "TAPE").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").split(/\s+/).filter(Boolean); const d = w.filter((x) => /\d/.test(x)).pop(); return (d ? `TAPE ${d}` : w.join(" ")).slice(0, 8); };
+async function tapeDig() {
+  if (tapeBusy) return; tapeBusy = true; $("smpdig").disabled = true;
+  setView("smp"); $("smpinfo").dataset.busy = 1; say2("Digging through the tapes…");
+  try {
+    const ix = await tapeIndex(), files = [];
+    for (const t of ix.tapes) for (const f of t.files || []) if (f.s >= 60 && f.b > 0) files.push({ t, f });
+    let pick = Math.random() * files.reduce((a, x) => a + x.f.s, 0), x = files[0];
+    for (const y of files) { x = y; if ((pick -= y.f.s) <= 0) break; }
+    const bps = x.f.b / x.f.s, sec = 10 + Math.random() * Math.max(1, x.f.s - 50);
+    const src = { id: x.t.id, f: x.f.f, at: Math.floor(bps * sec), n: Math.min(4 << 20, Math.ceil(bps * (SPK.MAX_SECONDS + 3) * 1.4)), t: String(x.t.t || x.t.id).slice(0, 120), d: String(x.t.d || "").slice(0, 10), s: +x.f.s || 0, sec: Math.round(sec) };
+    const r = await fetch(tapeUrl(src.id, src.f), { headers: { Range: `bytes=${src.at}-${src.at + src.n - 1}` } });
+    if (r.status !== 206 && r.status !== 200) throw new Error(`archive.org said ${r.status}`);
+    let u8 = new Uint8Array(await r.arrayBuffer()); if (r.status === 200) u8 = u8.subarray(src.at, src.at + src.n);
+    const sy = mp3Sync(u8); if (!sy) throw new Error("that part of the tape isn't MP3 audio");
+    const { pcm } = await smpDecode(new Blob([u8.subarray(sy.at)]));
+    const lead = Math.round(2 * sy.spf * SPK.RATE / sy.sr);
+    if (pcm.length < lead + SPK.RATE * 5) throw new Error("that part of the tape came out too short");
+    smpTake(pcm.slice(lead, lead + SPK.RATE * SPK.MAX_SECONDS), tapeName(x.t));
+    smp[smpSel].src = src; smpChanged(smpSel, true);
+    delete $("smpinfo").dataset.busy;
+    say2(`${smp[smpSel].name}: ${src.t}. ${smpChops(smp[smpSel]).length} chops at the hits. Dig again for another, or PUT IT ON a channel.`, true);
+  } catch (err) { delete $("smpinfo").dataset.busy; say2(`Couldn't dig a tape up: ${err && err.message || err}. Try again in a moment.`, true); }
+  finally { tapeBusy = false; $("smpdig").disabled = false; }
+}
+
+// ------------------------------------------------------------------ JAM: the FX pads, pads / keys, the jam lane
+const xyAt = [null, null];
+document.querySelectorAll(".xy").forEach((pad, j) => {
+  const dot = pad.querySelector(".dot");
+  const put = (e) => { const r = pad.getBoundingClientRect(), x = clamp((e.clientX - r.left) / r.width, 0, 1), y = clamp(1 - (e.clientY - r.top) / r.height, 0, 1);
+    dot.style.left = x * 100 + "%"; dot.style.top = (1 - y) * 100 + "%"; xyAt[j] = [Math.round(x * 127), Math.round(y * 127)];
+    send({ type: "xy", j, x: xyAt[j][0], y: xyAt[j][1], on: 1, k: sel }); };
+  pad.addEventListener("pointerdown", (e) => { pad.setPointerCapture(e.pointerId); pad.classList.add("on"); put(e);
+    const mv = (f) => put(f); pad.addEventListener("pointermove", mv);
+    pad.addEventListener("pointerup", () => { pad.removeEventListener("pointermove", mv); pad.classList.remove("on"); xyAt[j] = null; dot.style.left = dot.style.top = "50%"; send({ type: "xy", j, x: 64, y: 64, on: 0, k: sel }); }, { once: true }); });
+});
+let jamFor = "";
+function jamPads() {
+  const P = $("jpads"); if (!P || !trk[sel]) return;
+  const sig = sel + "|" + isKit(sel) + "|" + (G && G.key.join());
+  if (sig === jamFor) return; jamFor = sig;
+  P.innerHTML = ""; P.className = "jpads" + (isKit(sel) ? "" : " keys");
+  $("jhead").textContent = `${TRK_NAME[sel]} · ${G ? G.tracks[sel].sound : ""}: ${isKit(sel) ? "hit the pads" : "play the keys (in key)"}`;
+  const notes = [];
+  if (isKit(sel)) LANES.forEach((ln, l) => notes.push([sel === 4 && l < 2 && G.polk && G.polk[1 + l] || ln, LANE_NOTE[l]]));
+  else { const root = G ? G.key[0] : 0, m0 = SCALE_MASK[G ? G.key[1] : 2] || 0x5AD; for (let n = 48 + root; notes.length < 16; n++) if (m0 >> ((n - root) % 12) & 1) notes.push([noteName(n), n]); }
+  for (const [nm, n] of notes) {
+    const b = el("button", "btn", nm); b.type = "button";
+    b.onpointerdown = (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add("down"); send({ type: "mnote", k: sel, note: n, vel: 110 });
+      const up = () => { b.classList.remove("down"); send({ type: "mnote", k: sel, note: n, vel: 0 }); }; b.addEventListener("pointerup", up, { once: true }); b.addEventListener("pointercancel", up, { once: true }); };
+    P.append(b);
+  }
+}
+let jamRec = false; try { jamRec = localStorage.getItem("spelunkr-groovebox-jamrec") === "on"; } catch {}
+$("jamrec").onclick = () => { jamRec = !jamRec; try { localStorage.setItem("spelunkr-groovebox-jamrec", jamRec ? "on" : "off"); } catch {} send({ type: "jamrec", on: jamRec }); jamLive(); };
+$("jamkeep").onclick = () => send({ type: "jamkeep" });
+$("jamclear").onclick = () => { send({ type: "jamclear" }); devUndo("JAM"); toast("JAM CLEARED: Ctrl Z brings it back"); };
+$("jammute").onclick = () => send({ type: "jammute", on: !(G && G.jam.m) });
+function jamLive() {
+  if (!G || !G.jam) return;
+  const j = G.jam;
+  $("jamrec").setAttribute("aria-pressed", jamRec); $("jamrec").classList.toggle("on", jamRec);
+  $("jammute").setAttribute("aria-pressed", !!j.m); $("jammute").classList.toggle("on", !!j.m);
+  $("jamkeep").disabled = !j.tk; $("jamkeep").textContent = j.tk ? `KEEP THAT · ${j.tk}` : "KEEP THAT";
+  $("jstat").textContent = (j.n ? `${j.n} moves kept${j.loops ? ` over ${j.loops} loop${j.loops === 1 ? "" : "s"}` : ""}.` : "Nothing kept yet.") + (j.full ? " The lane is full." : "") + (j.rec ? " Recording every take." : "");
+  jamPads();
+}
+
+// ------------------------------------------------------------------ ACCOMPANIMENT (the main page's GENERATE, the same dice and memory)
+const GEN_GROUPS = [
+  ["LO-FI AND CHILL", [[4, "VAPORWAVE"], [1, "CHILLWAVE"], [3, "LO-FI"], [15, "TRIP-HOP"], [16, "BOOM BAP"]]],
+  ["RETRO", [[5, "CITY POP"], [6, "FUTURE FUNK"], [13, "SYNTHWAVE"], [14, "EUROBEAT"], [0, "CHIPTUNE"]]],
+  ["CLUB", [[9, "HOUSE"], [17, "TECHNO"], [10, "TRANCE"], [11, "UK GARAGE"], [2, "ELECTRO"]]],
+  ["BREAKS", [[12, "BREAKBEAT"], [7, "JUNGLE"], [8, "DRUM & BASS"], [18, "FOOTWORK"]]],
+  ["CLASSICS", [[19, "MARCH"], [20, "POLKA"], [21, "WALTZ"], [22, "SWING"], [23, "SLOW ROCK"], [24, "ROCK & ROLL"], [25, "COUNTRY"], [26, "SAMBA"], [27, "BOSSA NOVA"], [28, "TANGO"], [29, "CHA-CHA"], [30, "RUMBA"]]],
+];
+const GEN_NAME = Object.fromEntries(GEN_GROUPS.flatMap(([, gs]) => gs)), GEN_ANY = 255, KEY_ANY = 63;
+const GENKEY = "spelunkr-groovebox-gen", GENPICK = "spelunkr-groovebox-genpick";
+const keyName = (key) => key === KEY_ANY ? "any key" : `${NOTE[key & 15]} ${(key >> 4) & 1 ? "minor" : "major"}`;
+let genPending = null;
+const genGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || "null") || d; } catch { return d; } };
+function genFill() {
+  const gs = $("gengenre"), ks = $("genkey"); if (gs.childElementCount) return;
+  gs.append(new Option("ANY (the dice pick)", GEN_ANY));
+  for (const [grp, list] of GEN_GROUPS) { const og = document.createElement("optgroup"); og.label = grp; for (const [g, n] of list) og.append(new Option(n, g)); gs.append(og); }
+  ks.append(new Option("ANY (the dice pick)", KEY_ANY));
+  for (let r = 0; r < 12; r++) for (const m of [0, 1]) ks.append(new Option(keyName(r | m << 4), r | m << 4));
+  [gs, ks, $("genfresh")].forEach((x) => x.addEventListener("change", genWhat));
+  $("genparts").querySelectorAll(".btn").forEach((b) => b.onclick = () => { b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); genWhat(); });
+}
+function genRead() { let parts = 0; $("genparts").querySelectorAll(".btn").forEach((b) => { if (b.getAttribute("aria-pressed") === "true") parts |= +b.dataset.part; }); return { g: +$("gengenre").value, key: +$("genkey").value, parts }; }
+const genCanKeep = (p) => { const s = genGet(GENKEY, null); return !!(s && s.g === p.g && s.key === p.key); };
+function genWhat() {
+  const p = genRead(), keep = genCanKeep(p) && !$("genfresh").checked;
+  $("genfreshrow").hidden = !genCanKeep(p); $("gengo").disabled = !p.parts;
+  $("genwhat").textContent = !p.parts ? "Pick at least one part." : keep ? "New parts for the song you have, in the same groove and key; the parts you didn't pick stay as they are."
+    : `${p.g === GEN_ANY ? "A new song in a genre the dice pick" : "A new " + GEN_NAME[p.g] + " song"}, ${p.key === KEY_ANY ? "in a key the dice pick" : "in " + keyName(p.key)}. It replaces the song you have now (UNDO brings it back).`;
+}
+function genOpen(g) {
+  if (!node) return;
+  genFill();
+  const pick = genGet(GENPICK, { g: 9, key: KEY_ANY, parts: 15 });
+  $("gengenre").value = g ?? pick.g; $("genkey").value = pick.key;
+  if ($("gengenre").value === "") $("gengenre").value = GEN_ANY; if ($("genkey").value === "") $("genkey").value = KEY_ANY;
+  $("genparts").querySelectorAll(".btn").forEach((b) => b.setAttribute("aria-pressed", String(!!(pick.parts & +b.dataset.part))));
+  $("genfresh").checked = false; genWhat();
+  const d = $("gendlg"); d.returnValue = "";
+  d.onclose = () => {
+    if (d.returnValue !== "go") return;
+    const p = genRead(); if (!p.parts) return;
+    try { localStorage.setItem(GENPICK, JSON.stringify(p)); } catch {}
+    const prev = genGet(GENKEY, null), keep = genCanKeep(p) && !$("genfresh").checked;
+    const fresh = Array.from(crypto.getRandomValues(new Uint32Array(6)), (x) => x | 1), seeds = keep ? prev.seeds.slice() : fresh;
+    if (keep) [1, 2, 4, 8].forEach((b, i) => { if (p.parts & b) seeds[1 + i] = fresh[1 + i]; });
+    genPending = { g: p.g, key: p.key, seeds, keep, before: prev };
+    send({ type: "gen", g: p.g, key: p.key, parts: p.parts, fresh: !keep, seeds });
+    devUndo("ACCOMPANIMENT");
+    if (!keep) { polAllOff(); setTimeout(() => send({ type: "track", k: 3 }), 150); }
+    afterBig();
+  };
+  d.showModal();
+}
+function genReply(m) {
+  const q = genPending; genPending = null; if (!q) return;
+  const st = { g: q.g, key: q.key, seeds: q.seeds, prev: q.keep ? q.before && q.before.seeds : null, before: q.keep ? null : q.before || null };
+  try { localStorage.setItem(GENKEY, JSON.stringify(st)); } catch {}
+  const gi = m.info & 255, root = (m.info >> 16) & 255, mode = (m.info >>> 24) & 255;
+  toast(`${GEN_NAME[gi] || "A song"} in ${NOTE[root % 12]} ${mode <= 1 ? "minor" : "major"}, ${m.bpm} BPM`);
+}
+
 // ------------------------------------------------------------------ the computer's keys
 const KEYS = "zsxdcvgbhnjm,l.;/q2w3er5t6y7ui9o0p";
 let oct = 0; const held = new Map();
@@ -1516,22 +2150,6 @@ const b64 = (u8) => { let s = ""; for (let i = 0; i < u8.length; i += 4096) s +=
 function saveFlash(sectors) {
   try { const raw = {}; for (const [off, u8] of Object.entries(sectors)) raw[off] = b64(u8); localStorage.setItem(STORE, JSON.stringify(raw)); return true; } catch { return false; }
 }
-async function samplesSend() {                            // (the main page's own samples, kept in this browser: songs that play them)
-  try {
-    const db = await new Promise((res, rej) => { const r = indexedDB.open("spelunkr-groovebox", 1); r.onupgradeneeded = () => r.result.createObjectStore("samples"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-    const all = await new Promise((res) => { const out = {}, c = db.transaction("samples").objectStore("samples").openCursor(); c.onsuccess = () => { const cur = c.result; if (cur) { out[cur.key] = cur.value; cur.continue(); } else res(out); }; c.onerror = () => res(out); });
-    for (const [k, o] of Object.entries(all)) {
-      const s = SPK.fromStored(o); s.trim = Array.isArray(o.trim) ? o.trim : [0, s.pcm.length];
-      let ch = Array.isArray(s.chops) ? s.chops : null;
-      if (!ch) { const st = [s.trim[0], ...(s.starts || []).filter((x) => x > s.trim[0] + 64 && x < s.trim[1] - 64)]; ch = st.map((a, i) => [a, i + 1 < st.length ? st[i + 1] : s.trim[1]]); }
-      const [t0, t1] = s.trim;
-      let c = ch.map(([a, b]) => [Math.max(a, t0), Math.min(b, t1)]).filter(([a, b]) => b - a >= 64).sort((x, y) => x[0] - y[0]).slice(0, SPK.NSLICE);
-      if (!c.length) c = [[t0, t1]];
-      const b = SPK.buildSlot(s.pcm.subarray(t0, t1), c.map(([x, y]) => [x - t0, y - t0]), s.root);
-      send({ type: "spk", k: +k, data: b.data, meta: b.meta, name: s.name });
-    }
-  } catch (err) { console.warn("samples", err); }
-}
 const WASM_SIMD = (() => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch { return false; } })();
 const fetchWasm = (f) => fetch(f).then((r) => { if (!r.ok) throw new Error(`${f}: ${r.status}`); return r.arrayBuffer(); });
 let wasmEarly = (WASM_SIMD ? fetchWasm("../felucca-simd.wasm").catch(() => fetchWasm("../felucca.wasm")) : fetchWasm("../felucca.wasm"));
@@ -1553,6 +2171,8 @@ async function switchOn() {
           if (m.guide) { try { showGuide(JSON.parse(dec.decode(m.guide))); } catch (err) { console.warn(err); } }
           if (m.sectors && !saveFlash(m.sectors)) toast("THIS BROWSER ISN'T KEEPING THE SAVES");
         } else if (m.type === "sx") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m.out); } }
+        else if (m.type === "gen") genReply(m);
+        else if (m.type === "jamkept") toast(m.n ? `KEPT: ${m.n} moves` : "NOTHING TO KEEP");
         else if (m.type === "saved") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
       };
       n.port.postMessage({ type: "load", wasm, sectors: loadFlash(), master: masterV, plain: 1, chime: true });
@@ -1561,7 +2181,8 @@ async function switchOn() {
     n.connect(ac.destination);
     send({ type: "noscreen", guideMs: 45 });
     send({ type: "visible", on: true });
-    polSend(); samplesSend();
+    polSend(); samplesLoad();
+    send({ type: "jamrec", on: jamRec });
     await ac.resume();
     await info(); await readTracks(); await readSteps(); await readSends();
     await browserBuild();

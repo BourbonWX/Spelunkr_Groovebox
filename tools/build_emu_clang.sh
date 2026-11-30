@@ -47,6 +47,6 @@ cp web/emu/worklet.js web/emu/bounce.js web/emu/spk_samples.js "$OUT/"
 # /studio: the STUDIO page (web/emu/studio.html), wearing index.html's themes and skins (tools/studio_css.py)
 mkdir -p "$OUT/studio"
 python3 tools/studio_css.py web/emu/index.html web/emu/studio.html "$OUT/studio/index.html"
-sed -i -e "s/@VERSION@/$VERSION/g" "$OUT/studio/index.html"
+sed -i -e "s/@VERSION@/$VERSION/g" -e "s|@SHARE_API@|${SHARE_API:-@SHARE_API@}|g" "$OUT/studio/index.html"
 cp web/emu/fonts/DotGothic16-subset.woff web/emu/fonts/OFL.txt "$OUT/fonts/"
 echo "emu: $OUT ($(wc -c < "$OUT/felucca.wasm" | tr -d ' ') B wasm, $(wc -c < "$OUT/felucca-simd.wasm" | tr -d ' ') B simd, $VERSION)"

@@ -324,9 +324,16 @@ chord in the song's key), a **mixer**, the **channel** settings (every knob of t
 every sound. PAT / SONG next to PLAY says whether PLAY loops the pattern or plays the playlist; Space plays and stops,
 F6 F7 F9 F10 open the windows, Ctrl Z undoes your edits there. Your THEME and SKIN come with you (VIEW menu).
 
-It's the same groovebox underneath: the song you make in one view is in the other (each saves before switching).
-Keep just one of them open at a time. VAPOR's amounts are in its mixer; POLISH, ANALOG VAPOR, samples, JAM and song
-codes are on the main page.
+The browser also holds **MY SAMPLES** (your eight slots: LOAD A FILE, 📼 DIG A TAPE; click one to open the
+**SAMPLER**: trim, chops, then PUT IT ON a channel as a synth, as chops or as a drum kit) and **ACCOMPANIMENT** (pick a
+genre for a backing track). The effects sit in the **mixer** like a studio's insert slots: COMP (POLISH's compressor) and
+DUCK (the sidechain) on each channel, EQ, EXCITE, VAPOR and TAPE (ANALOG VAPOR) on the master; click a slot to open it,
+Shift-click to switch it on or off. **JAM** has the two FX pads, pads or keys for the picked channel and the jam lane
+(JAM REC, KEEP THAT).
+
+It's the same groovebox underneath: the song you make in one view is in the other (each saves before switching), and
+so are your samples and POLISH. Keep just one of them open at a time. Song codes, export and recording are on the main
+page.
 
 ## POWER USER
 
