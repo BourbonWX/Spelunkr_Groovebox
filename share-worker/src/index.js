@@ -6,6 +6,9 @@
 //   POST   /s               body: the package (gzip, made by the page), up to MAX_BYTES  ->  {"code": "SPGB_..."}
 //   GET    /s/SPGB_XXXXXXX  the package as uploaded
 //   DELETE /s/SPGB_XXXXXXX  removes it (moderation): Authorization: Bearer ADMIN_TOKEN
+//   GET    /tapes           the tape index for DIG A TAPE (R2 tapes/index.json: tools/tape_index.py's output), so the
+//                           page asks archive.org only for the bytes it plays (Ed, Nov 29 2026)
+//   PUT    /tapes           a new index (ADMIN_TOKEN), or: npx wrangler r2 object put spgb-songs/tapes/index.json --file tapes.json --remote
 // A code lasts CODE_DAYS (var, 30 days from when that code was made, each its own; Ed, Nov 23 2026): after that GET says it's gone (and deletes it), and the bucket's
 // lifecycle rule (songs-expire: SPGB_, 30 days after each object was written) clears what nobody opened. 0 = codes last until deleted.
 // Bindings (wrangler.toml): SONGS (R2) and / or SONGS_KV (KV), UPLOADS (rate limit, optional), ALLOWED_ORIGINS (var),
@@ -29,7 +32,7 @@ function cors(req, env) {
   const ok = req.method === "GET" || allowed.includes(origin) || allowed.includes("*");
   return {
     "Access-Control-Allow-Origin": ok ? (req.method === "GET" ? "*" : origin) : "null",
-    "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
@@ -100,6 +103,25 @@ export default {
         return json(h, 201, { code, days: Number(env.CODE_DAYS || 0) });
       }
       return json(h, 503, { error: "no free code: try again" });
+    }
+
+    if (url.pathname === "/tapes") {
+      if (!env.SONGS) return json(h, 404, { error: "no tape list here" });
+      if (req.method === "GET") {
+        const o = await env.SONGS.get("tapes/index.json");
+        if (!o) return json(h, 404, { error: "no tape list yet" });
+        return new Response(o.body, { headers: { ...h, "Content-Type": "application/json", "Cache-Control": "public, max-age=86400" } });
+      }
+      if (req.method === "PUT") {
+        const auth = req.headers.get("Authorization") || "";
+        if (!env.ADMIN_TOKEN || auth !== `Bearer ${env.ADMIN_TOKEN}`) return json(h, 401, { error: "not allowed" });
+        const text = await req.text();
+        let ix;
+        try { ix = JSON.parse(text); } catch { return json(h, 400, { error: "not JSON" }); }
+        if (!ix || !Array.isArray(ix.tapes) || !ix.tapes.length || text.length > 2 << 20) return json(h, 400, { error: "not a tape list" });
+        await env.SONGS.put("tapes/index.json", text, { httpMetadata: { contentType: "application/json" } });
+        return json(h, 200, { tapes: ix.tapes.length });
+      }
     }
 
     const m = /^\/s\/([^/]+)$/.exec(url.pathname);

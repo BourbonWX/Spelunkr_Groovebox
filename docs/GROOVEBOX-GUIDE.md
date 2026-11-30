@@ -184,6 +184,10 @@ Press **SAMPLES** in the side menu. There are 8 slots.
 1. Pick a slot, then **LOAD A FILE** (or drop one on the panel): WAV, MP3, OGG or FLAC. A longer file keeps its
    first 30 seconds, however big it is. **▶ ALL** and the numbered buttons let you hear it; **■ STOP** (or Esc, or the
    same button again) stops it.
+   Or tap **📼 DIG A TAPE**: 30 random seconds of a random in-store tape from the 70s to the 90s (the Kmart and Kresge
+   tapes of *Attention K-Mart Shoppers*, collected by Mark Davis, at the Internet Archive), chopped at the hits and ready
+   to play. Dig again for another. A song code carries where the clip came from, not the sound: the listener's browser
+   fetches the same seconds from the Internet Archive.
 2. **Trim**: drag the orange edges. **Chop**: it chops at the hits by itself, each chop ending where its sound dies
    away; **AUTO**, **4**, **6**, **8**, **12** or **NONE** chop it again. Each chop has its own **start** (the yellow
    line and its number) and **end** (the pink line and its **]** tag), with gaps between them if you like: click the
@@ -296,6 +300,10 @@ browser, in a SAVE file and in a song code, and heard in exports and stems. **NE
 - **AUDIO ▸ RECORD LIVE** records what you hear, live, to a WAV (the AUDIO button turns red and counts; STOP
   RECORDING in the same menu saves it).
 - **FILE ▸ SAVE PROJECT** downloads everything as a project file, your samples too; **FILE ▸ OPEN PROJECT** loads one.
+  Project files are signed by the browser that saved them. OPEN won't take one that was changed after it was saved, says
+  whose it is ("signed by you", or the other browser's key, like 2A4F-91C0), and asks first about an unsigned one (saved
+  before Nov 29 2026, or made elsewhere). A signature tells you the file is as its maker saved it, not that its maker
+  is someone you know.
 
 **SHARE ▸ PLAYLIST** plays up to 10 song codes back to back, like an album: paste the codes, put them in order with
 ▲ ▼, and press **PLAY ALL**. Each song plays its song through once (one without a song plays its pattern 4 times).

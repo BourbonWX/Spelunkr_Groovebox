@@ -561,6 +561,8 @@ dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top
 .sbar label.btn { display: inline-flex; align-items: center; }
 .sbar .lab { font: 22px var(--head); color: var(--yellow); }
 .sbar .hint, .sbar .drop { color: var(--soft); font-size: 19px; }
+.tapesrc { margin: 4px 0 0; color: var(--soft); font-size: 17px; }
+.tapesrc a { color: var(--yellow); }
 .smplimits { margin: 6px 0 0; color: var(--soft); font-size: 17px; line-height: 1.35; border-top: 2px solid var(--rule); padding-top: 8px; }
 .smplimits b { font: 18px var(--head); font-weight: normal; color: var(--yellow); margin-right: 6px; }
 .sbar .fld { display: inline-flex; align-items: center; gap: 6px; font: 21px var(--head); color: var(--yellow); }
@@ -1623,7 +1625,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
       <button class="btn ddbtn" id="ddfile" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="ddfilem">FILE <i aria-hidden="true">&#9662;</i></button>
       <div class="ddm" id="ddfilem" role="menu" aria-label="File" hidden>
         <button class="btn ddi" id="saveproj" type="button" role="menuitem" title="Download everything saved here as a .spgb file">SAVE PROJECT<small>download a .spgb file</small></button>
-        <label class="btn ddi" role="menuitem" tabindex="0" title="Open a .spgb project file"><input type="file" id="openproj" accept=".spgb,.phantom,.json,application/json" hidden>OPEN PROJECT<small>a .spgb file you saved</small></label>
+        <label class="btn ddi" role="menuitem" tabindex="0" title="Open a .spgb project file"><input type="file" id="openproj" accept=".spgb,.phantom,.json,application/json,application/octet-stream" hidden>OPEN PROJECT<small>a .spgb file you saved</small></label>
       </div>
     </div>
     <div class="dd">
@@ -1801,6 +1803,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
       <div class="sed" id="smped">
         <div class="sbar">
           <label class="btn orange"><input type="file" id="smpfile" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a,.aif,.aiff" hidden>LOAD A FILE</label>
+          <button class="btn" type="button" id="tapedig">📼 DIG A TAPE</button>
           <span class="drop">or drop an audio file here</span>
           <label class="fld">NAME <input id="smpname" maxlength="8" spellcheck="false" autocomplete="off"></label>
           <label class="fld">ROOT <select id="smproot" title="The note the sample plays at its own pitch (as a synth)"></select></label>
@@ -1816,6 +1819,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
           <button class="btn quiet" type="button" id="smpnone">NONE</button>
           <span class="hint">Click the wave to add a chop. Drag its start (yellow, the number) or its end (pink, the ] tag): grab anywhere in the band beside the line. Double-click to remove. Drag the orange edges to trim.</span>
         </div>
+        <p class="tapesrc" id="tapesrc" hidden></p>
         <div class="chips" id="smpchips" aria-label="Hear a chop"></div>
         <div class="sbar use">
           <span class="lab" id="smpfor">PUT IT ON TRACK --</span>
@@ -1966,7 +1970,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
 </dialog>
 
 <script type="module">
-import { midiKnob, packSong, unpackSong } from "./worklet.js";
+import { midiKnob, packSong, unpackSong, STORE_AREAS } from "./worklet.js";
 import { wav24, zip } from "./bounce.js";
 import * as SPK from "./spk_samples.js";
 const $ = (id) => document.getElementById(id);
@@ -3731,7 +3735,7 @@ async function idbPut(k, v) {
     });
   } catch {}
 }
-const stored = (s) => s && { ...SPK.toStored(s), trim: s.trim.slice() };
+const stored = (s) => s && { ...SPK.toStored(s), trim: s.trim.slice(), ...(s.src ? { src: { ...s.src } } : {}) };
 const unstored = (o) => {
   const s = SPK.fromStored(o);
   s.trim = Array.isArray(o.trim) ? o.trim.slice() : [0, s.pcm.length];
@@ -3740,6 +3744,7 @@ const unstored = (o) => {
     s.chops = st.map((a, i) => [a, i + 1 < st.length ? st[i + 1] : s.trim[1]]).slice(0, SPK.NSLICE);
   }
   delete s.starts;
+  if (o.src && typeof o.src === "object") s.src = tapeSrcOk(o.src);
   return s;
 };
 // CHOPS (Nov 27 2026, Ed: end marks, 12 a sample): each its own start and end, gaps between them allowed, in order of
@@ -3784,6 +3789,7 @@ const noteName = (m) => NOTE[m % 12] + (Math.floor(m / 12) - 1);
 for (let m = 24; m <= 96; m++) $("smproot").add(new Option(noteName(m), m));
 
 function smpShow() {
+  tapeShow();
   const list = $("smpslots");
   list.innerHTML = "";
   smp.forEach((s, k) => {
@@ -3801,7 +3807,8 @@ function smpShow() {
     list.append(b);
   });
   const s = smp[smpSel];
-  $("smped").setAttribute("aria-disabled", s ? "false" : "true");
+  for (const el of document.querySelectorAll("#smped .wavewrap, #smped .sbar:not(:first-child), #smpchips"))   // (not the first bar: LOAD, DIG work on an empty slot)
+    el.setAttribute("aria-disabled", s ? "false" : "true");
   $("smpempty").hidden = !!s;
   $("smpname").value = s ? s.name : "";
   $("smpname").disabled = $("smproot").disabled = $("smpclear").disabled = !s;
@@ -4074,6 +4081,131 @@ function smpTake(pcm, base, cut) {
   smpChanged(smpSel, true);
   $("smpinfo").textContent = (cut ? `Kept the first ${SPK.MAX_SECONDS} seconds. ` : "") +
     `${s.name}: ${smpChops(s).length} chops found at the hits. Now put it on a track.`;
+}
+// DIG A TAPE (Ed, Nov 29 2026: "a button down in the sample bank to fetch a random tape and select a random 30 second
+// clip that's then chopped and ready to be resampled"; "index the tapes with their URLs on our servers so that we're not
+// pinging archive.org every time"): the index of the tapes (tools/tape_index.py: the collection's items, their MP3s,
+// sizes and lengths) lives with the share service (GET /tapes), fetched once a week here (localStorage); a dig picks a
+// tape (by its length: every minute as likely), a moment in it, and asks archive.org for those bytes only (a Range of
+// ~1.5 MB; its download servers allow it from any page), from the first whole MP3 frame (`mp3Sync`), decodes them and
+// takes 30 s, chopped at the hits like a file. The slot keeps where it came from (s.src: the tape, the file, the bytes):
+// a SHARE code carries that, not the sound, and the listener's browser digs the same bytes up again (we never host
+// the tapes); SAVE's file keeps the sound itself.
+const TAPE_KEY = "spelunkr-groovebox-tapes", TAPE_DAYS = 7, TAPE_LEAD = 2;   // (TAPE_LEAD: frames left out at the start: the bit reservoir's)
+let tapeIx = null;
+async function tapeIndex() {
+  if (tapeIx) return tapeIx;
+  try {
+    const c = JSON.parse(localStorage.getItem(TAPE_KEY) || "null");
+    if (c && c.at > Date.now() - TAPE_DAYS * 864e5 && c.ix && Array.isArray(c.ix.tapes) && c.ix.tapes.length) return (tapeIx = c.ix);
+  } catch {}
+  if (!SHARE_API) throw new Error("the tapes aren't set up on this copy of the groovebox");
+  const r = await fetch(`${SHARE_API}/tapes`);
+  if (!r.ok) throw new Error(`the tape list said ${r.status}`);
+  const ix = await r.json();
+  if (!ix || !Array.isArray(ix.tapes) || !ix.tapes.length) throw new Error("the tape list is empty");
+  try { localStorage.setItem(TAPE_KEY, JSON.stringify({ at: Date.now(), ix })); } catch {}
+  return (tapeIx = ix);
+}
+const tapeUrl = (id, f) => `https://archive.org/download/${encodeURIComponent(id)}/${String(f).split("/").map(encodeURIComponent).join("/")}`;
+const tapePage = (id) => `https://archive.org/details/${encodeURIComponent(id)}`;
+function tapeSrcOk(o) {                                   // (a code's or a file's src, checked: ids and names as archive.org has them)
+  const id = String(o.id || ""), f = String(o.f || ""), at = Math.floor(+o.at), n = Math.floor(+o.n);
+  if (!/^[A-Za-z0-9._-]{1,100}$/.test(id) || !f || f.length > 300 || /(^|\/)\.\.(\/|$)/.test(f) || !/\.mp3$/i.test(f)) return null;
+  if (!(at >= 0 && n > 0 && n <= 4 << 20)) return null;
+  return { id, f, at, n, t: String(o.t || id).slice(0, 120), d: String(o.d || "").slice(0, 10), s: +o.s || 0, sec: +o.sec || 0 };
+}
+// the first MP3 frame in u8 from i whose next two follow where its header says (MPEG 1 / 2 / 2.5, layer III); -1: none
+const MP3_BR = [[0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160]];
+function mp3Frame(u8, i) {
+  if (i + 4 > u8.length || u8[i] !== 0xff || (u8[i + 1] & 0xe0) !== 0xe0) return null;
+  const ver = (u8[i + 1] >> 3) & 3, lay = (u8[i + 1] >> 1) & 3, bi = u8[i + 2] >> 4, si = (u8[i + 2] >> 2) & 3, pad = (u8[i + 2] >> 1) & 1;
+  if (ver === 1 || lay !== 1 || bi === 0 || bi === 15 || si === 3) return null;
+  const sr = [44100, 48000, 32000][si] / (ver === 3 ? 1 : ver === 2 ? 2 : 4), br = MP3_BR[ver === 3 ? 0 : 1][bi] * 1000;
+  return { len: Math.floor((ver === 3 ? 144 : 72) * br / sr) + pad, sr, spf: ver === 3 ? 1152 : 576 };
+}
+function mp3Sync(u8) {
+  for (let i = 0; i + 4 < u8.length; i++) {
+    const a = mp3Frame(u8, i); if (!a) continue;
+    const b = mp3Frame(u8, i + a.len); if (!b) continue;
+    if (mp3Frame(u8, i + a.len + b.len)) return { at: i, ...a };
+  }
+  return null;
+}
+// a tape's bytes as 30 s at RATE (null: couldn't): the same bytes give the same sound, here and in a code's listener
+async function tapeSound(src) {
+  const r = await fetch(tapeUrl(src.id, src.f), { headers: { Range: `bytes=${src.at}-${src.at + src.n - 1}` } });
+  if (r.status !== 206 && r.status !== 200) throw new Error(`archive.org said ${r.status}`);
+  let u8 = new Uint8Array(await r.arrayBuffer());
+  if (r.status === 200) u8 = u8.subarray(src.at, src.at + src.n);      // (a server that ignored the Range: rare)
+  const sy = mp3Sync(u8);
+  if (!sy) throw new Error("that part of the tape isn't MP3 audio");
+  const { pcm } = await smpDecode(new Blob([u8.subarray(sy.at)]));
+  const lead = Math.round(TAPE_LEAD * sy.spf * SPK.RATE / sy.sr);
+  if (pcm.length < lead + SPK.RATE * 5) throw new Error("that part of the tape came out too short");
+  return pcm.slice(lead, lead + SPK.RATE * SPK.MAX_SECONDS);
+}
+const tapeName = (t) => {
+  const m = /(\d{4})-(\d{2})/.exec(t.d || "");
+  if (m) return `KM ${m[1].slice(2)}-${m[2]}`;
+  const w = String(t.t || "TAPE").toUpperCase().replace(/[^A-Z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
+  return (w.filter((x) => /\d/.test(x)).pop() ? `TAPE ${w.filter((x) => /\d/.test(x)).pop()}` : w.join(" ")).slice(0, 8);
+};
+const tapeAt = (t) => t >= 3600 ? `${Math.floor(t / 3600)}:${mmss(t % 3600).padStart(5, "0")}` : mmss(t);
+let tapeBusy = false;
+async function tapeDig() {
+  if (tapeBusy) return;
+  tapeBusy = true;
+  smpStop();
+  const btn = $("tapedig");
+  btn.disabled = true;
+  $("smpinfo").textContent = "Digging through the tapes…";
+  try {
+    const ix = await tapeIndex(), files = [];
+    for (const t of ix.tapes) for (const f of t.files || []) if (f.s >= 60 && f.b > 0) files.push({ t, f });
+    if (!files.length) throw new Error("no tapes in the list");
+    let pick = Math.random() * files.reduce((a, x) => a + x.f.s, 0), x = files[0];
+    for (const y of files) { x = y; if ((pick -= y.f.s) <= 0) break; }
+    const bps = x.f.b / x.f.s, sec = 10 + Math.random() * Math.max(1, x.f.s - 50);
+    const src = tapeSrcOk({ id: x.t.id, f: x.f.f, at: Math.floor(bps * sec), n: Math.min(4 << 20, Math.ceil(bps * (SPK.MAX_SECONDS + 3) * 1.4)),
+                            t: x.t.t, d: x.t.d, s: x.f.s, sec: Math.round(sec) });
+    const pcm = await tapeSound(src);
+    smpTake(pcm, tapeName(x.t), false);
+    smp[smpSel].src = src;
+    smpChanged(smpSel, true);
+    $("smpinfo").textContent = `${smp[smpSel].name}: ${src.t}, ${tapeAt(src.sec)} in. ${smpChops(smp[smpSel]).length} chops found at the hits. Dig again for another, or put it on a track.`;
+  } catch (err) {
+    $("smpinfo").textContent = `Couldn't dig a tape up: ${err && err.message || err}. Try again in a moment.`;
+  } finally { tapeBusy = false; btn.disabled = false; }
+}
+$("tapedig").addEventListener("click", tapeDig);
+function tapeShow() {                                     // (the selected slot's tape, credited and linked)
+  const s = smp[smpSel], p = $("tapesrc");
+  p.hidden = !(s && s.src);
+  if (p.hidden) return;
+  p.textContent = "";
+  p.append("From ");
+  const a = document.createElement("a");
+  a.href = tapePage(s.src.id); a.target = "_blank"; a.rel = "noopener"; a.textContent = s.src.t;
+  p.append(a, `, ${tapeAt(s.src.sec)} in: Attention K-Mart Shoppers, collected by Mark Davis, at the Internet Archive. A song code carries where this came from, not the sound.`);
+}
+// a stored sample (a code's, the playlist's): its sound from pcm16, or dug up again from its tape
+async function sampleOf(o) {
+  if (typeof o.pcm16 === "string") {
+    const u8 = SPK.u8of(o.pcm16);
+    return unstored({ ...o, pcm16: new Int16Array(u8.buffer, 0, u8.length >> 1) });
+  }
+  const src = o.src && tapeSrcOk(o.src);
+  if (!src) return null;
+  const pcm = await tapeSound(src);
+  let pk = 0;
+  for (const v of pcm) pk = Math.max(pk, Math.abs(v));
+  if (pk > 0) for (let i = 0; i < pcm.length; i++) pcm[i] *= 0.9 / pk;   // (as smpTake did)
+  const sm = unstored({ ...o, pcm16: new Int16Array(0) });
+  sm.pcm = pcm;                                           // (the float itself, as the digger's slot had it: the same bits stored)
+  sm.src = src;
+  sm.trim = [Math.min(sm.trim[0], pcm.length), Math.min(sm.trim[1], pcm.length)];
+  return sm;
 }
 $("smpfile").addEventListener("change", async (e) => {
   const f = e.target.files[0]; e.target.value = "";
@@ -5167,6 +5299,92 @@ smpShow();
 
 // SAVE / OPEN: the saves as a .spgb file (older saves were .phantom: OPEN still takes them)
 const PROJ_FORMAT = "phantom-tracker-flash";
+// SIGNED FILES (Ed, Nov 29 2026: "sign the file on creation and then verify a signed file on upload"): this browser
+// has its own key (ECDSA P-256, made on its first SAVE; the private half can't be read out of the browser, kept in
+// IndexedDB "spelunkr-groovebox-keys"); SAVE signs the file's contents (JSON.stringify of everything but "sig", as
+// UTF-8) and puts the signature and the public key in it ("sig": {alg, key, sig}). OPEN checks it: intact and signed
+// here ("signed by you"), intact and signed elsewhere (its key's short fingerprint, so you can tell whose it is), or
+// changed after it was signed (refused); an unsigned file (older saves, .phantom) asks first. What it proves: the
+// file is exactly as its signer's browser saved it. What it doesn't: that the signer is someone you can trust (anyone
+// can make a key), so OPEN still checks everything a file holds, signed or not (projChecked)
+const KEYDB = "spelunkr-groovebox-keys", SIG_ALG = { name: "ECDSA", namedCurve: "P-256" }, SIG_HASH = { name: "ECDSA", hash: "SHA-256" };
+const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = (t) => Uint8Array.from(atob(String(t).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+function keyDb(fn) {
+  return new Promise((res, rej) => {
+    const rq = indexedDB.open(KEYDB, 1);
+    rq.onupgradeneeded = () => rq.result.createObjectStore("keys");
+    rq.onerror = () => rej(rq.error);
+    rq.onsuccess = () => {
+      const tx = rq.result.transaction("keys", "readwrite"), st = tx.objectStore("keys");
+      fn(st, res, rej);
+      tx.onerror = () => rej(tx.error);
+    };
+  });
+}
+let myKey = null;
+async function signKey() {                                // {priv, jwk, fp}: this browser's, made once
+  if (myKey) return myKey;
+  let k = await keyDb((st, res) => { const g = st.get("sign"); g.onsuccess = () => res(g.result || null); g.onerror = () => res(null); }).catch(() => null);
+  if (!k) {
+    const pair = await crypto.subtle.generateKey(SIG_ALG, false, ["sign", "verify"]);
+    const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+    k = { priv: pair.privateKey, jwk: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y } };
+    await keyDb((st, res) => { const p = st.put(k, "sign"); p.onsuccess = () => res(); p.onerror = () => res(); }).catch(() => {});
+  }
+  k.fp = await keyFp(k.jwk);
+  return (myKey = k);
+}
+async function keyFp(jwk) {                               // a key's short name: ABCD-1234 (the first 4 bytes of SHA-256 of x and y)
+  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${jwk.x}.${jwk.y}`)));
+  const x = [...h.subarray(0, 4)].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+  return `${x.slice(0, 4)}-${x.slice(4)}`;
+}
+async function projSign(body) {                           // the file's text: body + its signature
+  const text = JSON.stringify(body);
+  try {
+    const k = await signKey();
+    const sig = new Uint8Array(await crypto.subtle.sign(SIG_HASH, k.priv, new TextEncoder().encode(text)));
+    return { text: JSON.stringify({ ...body, sig: { alg: "ES256", key: k.jwk, sig: b64u(sig) } }), fp: k.fp };
+  } catch { return { text, fp: "" }; }                     // (no WebCrypto / IndexedDB here: saved unsigned)
+}
+// a file's signature: {state: "mine" | "theirs" | "none" | "bad", fp}
+async function projVerify(j) {
+  if (!j.sig) return { state: "none" };
+  const g = j.sig, body = { ...j };
+  delete body.sig;
+  try {
+    if (g.alg !== "ES256" || !g.key || g.key.kty !== "EC" || g.key.crv !== "P-256" || typeof g.sig !== "string") return { state: "bad" };
+    const pub = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: g.key.x, y: g.key.y, ext: true }, SIG_ALG, false, ["verify"]);
+    const ok = await crypto.subtle.verify(SIG_HASH, pub, unb64u(g.sig), new TextEncoder().encode(JSON.stringify(body)));
+    if (!ok) return { state: "bad" };
+    const fp = await keyFp(g.key), mine = await signKey().catch(() => null);
+    return { state: mine && mine.fp === fp && mine.jwk.x === g.key.x && mine.jwk.y === g.key.y ? "mine" : "theirs", fp };
+  } catch { return { state: "bad" }; }
+}
+// everything a project file holds, checked before any of it goes in (signed or not): sectors only where the device
+// keeps them, 4 KB each; samples in the slots, at most 30 s, names and chops in range; the rest by their own readers
+const PROJ_MAX = 96 << 20;
+function projChecked(j) {
+  if (!j || typeof j !== "object" || j.format !== PROJ_FORMAT || !j.sectors || typeof j.sectors !== "object") throw new Error("not a groovebox project file");
+  const sectors = {};
+  for (const [off, t] of Object.entries(j.sectors)) {
+    const o = Number(off);
+    if (!/^\d+$/.test(off) || !STORE_AREAS.some(([a, e]) => o >= a && o + 4096 <= e && o % 4096 === 0) || typeof t !== "string" || t.length > 5464)
+      throw new Error("its memory isn't laid out like a groovebox's");
+    const u8 = Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+    if (u8.length !== 4096) throw new Error("its memory isn't laid out like a groovebox's");
+    sectors[off] = u8;
+  }
+  const samples = [];
+  if (Array.isArray(j.samples)) for (const o of j.samples) {
+    if (!o || !(Number.isInteger(o.k) && o.k >= 0 && o.k < SPK.NSLOT) || typeof o.pcm16 !== "string") continue;
+    if (o.pcm16.length > Math.ceil(SPK.RATE * SPK.MAX_SECONDS * 2 / 3) * 4 + 8) throw new Error(`its sample ${o.k + 1} is longer than ${SPK.MAX_SECONDS} seconds`);
+    samples.push({ ...o, name: String(o.name || "").slice(0, 8),
+                   chops: Array.isArray(o.chops) ? o.chops.slice(0, 64) : o.chops, starts: Array.isArray(o.starts) ? o.starts.slice(0, 64) : o.starts });
+  }
+  return { sectors, samples: Array.isArray(j.samples) ? samples : null };
+}
 $("saveproj").addEventListener("click", async () => {
   if (!node) return;
   const m = await ask("save");
@@ -5175,21 +5393,26 @@ $("saveproj").addEventListener("click", async () => {
   for (const [off, u8] of Object.entries(m.sectors)) sectors[off] = b64(u8);
   saveFlash(m.sectors);
   const samples = smp.map((s, k) => s && { k, ...stored(s), pcm16: SPK.b64of(new Uint8Array(SPK.toInt16(s.pcm, 0).buffer)) }).filter(Boolean);
-  download(new Blob([JSON.stringify({ format: PROJ_FORMAT, version: 1, app: "spelunkr-groovebox", firmware: "@VERSION@", saved: new Date().toISOString(), sectors, samples, pads: padsState(), polish: polState() })],
-                    { type: "application/json" }), `spelunkr-${stamp()}.spgb`);
-  studioSay("Saved: OPEN that file here later to carry on.");
+  const { text, fp } = await projSign({ format: PROJ_FORMAT, version: 2, app: "spelunkr-groovebox", firmware: "@VERSION@", saved: new Date().toISOString(),
+                                        sectors, samples, pads: padsState(), polish: polState() });
+  download(new Blob([text], { type: "application/octet-stream" }), `spelunkr-${stamp()}.spgb`);   // (octet-stream: no browser adds .json)
+  studioSay(fp ? `Saved and signed by this browser (key ${fp}): OPEN that file here later to carry on.` : "Saved: OPEN that file here later to carry on.");
 });
 $("openproj").addEventListener("change", async (e) => {
   const f = e.target.files[0];
   e.target.value = "";
   if (!f || !node) return;
   try {
-    const j = JSON.parse(await f.text());
-    if (j.format !== PROJ_FORMAT || !j.sectors) throw new Error("not a groovebox project file");
-    const sectors = {};
-    for (const [off, s] of Object.entries(j.sectors)) sectors[off] = Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+    if (f.size > PROJ_MAX) throw new Error("it's far bigger than a groovebox project file");
+    let j;
+    try { j = JSON.parse(await f.text()); } catch { throw new Error("not a groovebox project file"); }
+    const v = await projVerify(j);
+    if (v.state === "bad") throw new Error("it was changed after it was saved (its signature doesn't match), so it may not be what its maker saved");
+    const { sectors, samples } = projChecked(j);
+    if (v.state === "none" && !confirm(`${f.name} isn't signed: it was saved before files were signed, or made somewhere else. Open it anyway? It replaces what's here.`)) return;
     if (rec) recDone();
     saveFlash(sectors);
+    j.samples = samples;
     if (Array.isArray(j.samples)) {                        // its samples take the slots (a slot it has none for: empty)
       for (let k = 0; k < SPK.NSLOT; k++) smp[k] = null;
       for (const o of j.samples) {
@@ -5205,7 +5428,8 @@ $("openproj").addEventListener("change", async (e) => {
     genForget();
     setTimeout(() => padsApply(j.pads || null), 300);
     polApply(j.polish || null);
-    studioSay(`Opened ${f.name}${Array.isArray(j.samples) && j.samples.length ? ` with ${j.samples.length} sample${j.samples.length > 1 ? "s" : ""}` : ""}. Press Space to play.`);
+    const who = v.state === "mine" ? " Signed by you (this browser)." : v.state === "theirs" ? ` Signed by another groovebox (key ${v.fp}): unchanged since it was saved there.` : "";
+    studioSay(`Opened ${f.name}${Array.isArray(j.samples) && j.samples.length ? ` with ${j.samples.length} sample${j.samples.length > 1 ? "s" : ""}` : ""}.${who} Press Space to play.`);
   } catch (err) { studioSay("Couldn't open it: " + (err && err.message || err) + "."); }
 });
 
@@ -5263,7 +5487,17 @@ function sharedSamplesIn() {
   const list = sharedSamples || [];
   sharedSamples = null;
   for (const o of list) {
-    if (!(o.k >= 0 && o.k < SPK.NSLOT) || typeof o.pcm16 !== "string") continue;
+    if (!(o.k >= 0 && o.k < SPK.NSLOT)) continue;
+    if (typeof o.pcm16 !== "string") {                   // a tape's: dug up again (the device gets it when it comes)
+      if (!o.src) continue;
+      smp[o.k] = null;
+      sampleOf(o).then((sm) => {
+        if (!sm) return;
+        smp[o.k] = sm; idbPut(o.k, stored(sm)); smpPeaks = null; smpShow();
+        if (node) smpSend(o.k);
+      }).catch((err) => studioSay(`Couldn't dig up the tape for slot ${o.k + 1}: ${err && err.message || err}. That sample stays silent.`, true));
+      continue;
+    }
     try {
       const u8 = SPK.u8of(o.pcm16);
       smp[o.k] = unstored({ ...o, pcm16: new Int16Array(u8.buffer, 0, u8.length >> 1) });
@@ -5284,6 +5518,10 @@ function sharePackageSamples(mask) {
   const out = [];
   smp.forEach((s, k) => {
     if (!s || !((mask >>> k) & 1)) return;
+    if (s.src) {                                          // (a tape's: where it came from, not the sound)
+      out.push({ k, name: s.name, root: s.root, chops: smpChops(s).map((c) => c.slice()), trim: s.trim.slice(), src: { ...s.src } });
+      return;
+    }
     const [a, b] = s.trim, cut = { name: s.name, root: s.root, chops: smpChops(s).map(([x, y]) => [x - a, y - a]), pcm: s.pcm.subarray(a, b) };
     const st = SPK.toStored(cut);
     out.push({ k, name: st.name, root: st.root, chops: st.chops, starts: st.starts, trim: [0, b - a], pcm16: SPK.b64of(new Uint8Array(st.pcm16.buffer)) });
@@ -5336,8 +5574,8 @@ const TIPS = {
   "#recwithout": "Record without clicks: the music starts and records right away.",
   "#recdlg button[value='cancel']": "Don't record (RECORD off again).",
   "#sharecopycode": "Copy the code, to paste in chat or say on stream.",
-  "#saveproj": "SAVE: download everything as a project file (.spgb), your samples too. OPEN brings it back.",
-  "label:has(#openproj)": "OPEN: load a project file (.spgb, or an older .phantom) you saved before. It replaces what's here.",
+  "#saveproj": "SAVE: download everything as a project file (.spgb), your samples too, signed by this browser. OPEN brings it back.",
+  "label:has(#openproj)": "OPEN: load a project file (.spgb, or an older .phantom). It checks the file's signature: a file changed after it was saved won't open, an unsigned one asks first. It replaces what's here.",
   "#smpgo": "SAMPLES: your own sounds. Load a file, trim it, slice it, put it on a track.",
   ".tab[data-pane=tracks]": "TRACKS: the song under the device: each track's patterns, mute, solo, the row tools.",
   ".tab[data-pane=vapor]": "VAPOR: slowed, warbly, dusty, crunchy, on the whole song.",
@@ -5374,6 +5612,7 @@ const TIPS = {
   "#vapclean": "OFF: takes all of VAPOR off (DIGITAL VAPOR's knobs to zero, ANALOG VAPOR out).",
   "#smpfile": "",
   "#smplimits": "What samples can and can't do here.",
+  "#tapedig": "DIG A TAPE: 30 random seconds of a random 1970s-90s Kmart / Kresge in-store tape (Attention K-Mart Shoppers, at the Internet Archive), chopped at the hits. Dig again for another.",
   "label:has(#smpfile)": "LOAD A FILE: a WAV, MP3, OGG or FLAC into this slot. A longer one keeps its first 30 seconds, however big the file. You can also drop a file on the panel.",
   "#smpstop": "STOP: stop hearing it (Esc too, or the same button again).",
   "#smpname": "The sample's name (8 letters): the tracks show it.",
@@ -5760,7 +5999,7 @@ const TOUR = [                                           // (Ed: "cover every pa
       + "or just the kick or snare (it starts on PUNCH on the kick, a classic); the <b>SIDECHAIN</b> makes the tracks you pick dip at each kick "
       + "(the classic pump); the <b>EQ</b> shapes the whole song's tone (try the presets); the <b>EXCITER</b> adds "
       + "sparkle or bass you can hear on small speakers. Picking a preset turns it on; it's saved with the song." },
-  { t: "20 · YOUR OWN SAMPLES", el: () => (phOn ? document.querySelector('.phdot[data-c="samples"]') : $("smpgo")), x: () => "<kbd>SAMPLES</kbd> takes you to your own sounds: load a file (a long one keeps its first 30 seconds), "
+  { t: "20 · YOUR OWN SAMPLES", el: () => (phOn ? document.querySelector('.phdot[data-c="samples"]') : $("smpgo")), x: () => "<kbd>SAMPLES</kbd> takes you to your own sounds: load a file (a long one keeps its first 30 seconds) or tap <kbd>📼 DIG A TAPE</kbd> for 30 random seconds of an old Kmart in-store tape, "
       + "trim it (the orange edges), hear it (<kbd>■ STOP</kbd> stops it), and put it on a track as a synth, as chops, or as a drum kit." },
   { t: "21 · CHOP IT", el: "#smpwave", x: () => "A sample comes in chopped at its hits, up to 12 chops. Each has a <b>start</b> (the yellow line and its number) "
       + "and an <b>end</b> (the pink line and its <b>]</b>): grab one anywhere in the band beside its line and drag it; click the wave to add a chop, "
@@ -5772,7 +6011,7 @@ const TOUR = [                                           // (Ed: "cover every pa
       + "<kbd>RECORD</kbd> on, your taps go into the pattern (without it, <kbd>KEEP THAT</kbd> can keep them as part of your jam), and the pads light whenever their chop plays. Under the pads, the bank's effects, on "
       + "all its chops at once: <kbd>PITCH</kbd> (the speed goes with it, like an old SP sampler: lower is slower), <kbd>REV</kbd>, <kbd>CRUSH</kbd> "
       + "and <kbd>SAT</kbd>; each bank keeps its own. <kbd>✕</kbd> brings the screen back." },
-  { t: "23 · SAVE AND SHARE", el: "#share", x: () => "Your song saves in this browser by itself. <kbd>FILE</kbd> ▸ SAVE PROJECT downloads a project file (your samples too) "
+  { t: "23 · SAVE AND SHARE", el: "#share", x: () => "Your song saves in this browser by itself. <kbd>FILE</kbd> ▸ SAVE PROJECT downloads a project file (your samples too, signed by this browser so OPEN can tell if it was changed) "
       + "and OPEN PROJECT brings it back. <kbd>SHARE</kbd> ▸ SHARE THIS SONG gives a short code (SPGB_…) and a link, carrying the samples, VAPOR, "
       + "POLISH, locked FX pads and the jam you kept: whoever opens the link, or types the code into SHARE ▸ OPEN A CODE, hears your song and can "
       + "carry on from it. A code lasts a month from when it was made; each SHARE makes a new one. <kbd>PLAYLIST</kbd> plays up to 10 codes back to "
@@ -6067,10 +6306,12 @@ async function plPlay(i) {
       n.port.postMessage({ type: "load", wasm: wasmBytes.slice(0), sectors: {}, song: o.song, master: masterValue, plain: !power, nowarm: true });
     });
     if (run !== pl.run) { n.port.postMessage({ type: "off" }); return; }
-    for (const s of o.samples || []) {                            // the code's samples, into the player only
-      if (!(s.k >= 0 && s.k < SPK.NSLOT) || typeof s.pcm16 !== "string") continue;
+    for (const s of o.samples || []) {                            // the code's samples, into the player only (a tape's dug up)
+      if (!(s.k >= 0 && s.k < SPK.NSLOT)) continue;
       try {
-        const u8 = SPK.u8of(s.pcm16), sm = unstored({ ...s, pcm16: new Int16Array(u8.buffer, 0, u8.length >> 1) }), b = smpBuilt(sm);
+        const sm = await sampleOf(s);
+        if (!sm || run !== pl.run) continue;
+        const b = smpBuilt(sm);
         n.port.postMessage({ type: "spk", k: s.k, data: b.data, meta: b.meta, name: sm.name });
       } catch {}
     }
