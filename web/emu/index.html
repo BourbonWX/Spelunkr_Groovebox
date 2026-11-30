@@ -1727,7 +1727,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
     <section class="panel vappanel lowp" aria-label="VAPOR">
       <div class="vapor">
         <div class="title strip"><b>VAPOR</b><span>on the song</span>
-          <select id="vapkind" aria-label="The kind of VAPOR"><option value="0">DIGITAL VAPOR</option><option value="1">ANALOG VAPOR</option><option value="2">MINIDISC VAPOR</option></select>
+          <select id="vapkind" aria-label="The kind of VAPOR"><option value="0">DIGITAL VAPOR</option><option value="1">ANALOG VAPOR</option></select>
           <button class="btn" type="button" id="vapgo" title="One tap: slowed, warbly, dusty, different every tap">VAPORIZE</button><button class="btn" type="button" id="vapclean" title="Takes all of VAPOR off" disabled>OFF</button></div>
         <p class="vdesc" id="vaphint">Focuses on emulating analog audio equipment: a slowed record, warped tape, dust and crunch. Saved with the song, heard in exports and shared links.</p>
         <div class="vknobs" id="vknobs"></div>
@@ -1748,6 +1748,8 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
             <div class="vtrim" id="vfeqhi"></div>
           </div>
         </div>
+        <!-- MINIDISC VAPOR: shelved again (Ed, Nov 30 2026: "not quite there yet ... when I'm able to provide actual samples of
+             the equipment"); the option out of #vapkind, the panel kept for then (MD_ON in vapKindShow) -->
         <div class="vmd" id="vmd" hidden>
           <p class="vdesc">Record your song onto a <a href="https://minidisc.wiki/equipment/sony/portable/mz-b100" target="_blank" rel="noopener">Sony MZ-B100</a> MiniDisc and play it back: the codec's shimmer, the jog dial's speed, MEGA BASS, its tiny speaker.</p>
           <div class="vmdrow" role="group" aria-label="REC MODE"><span>REC MODE</span>
@@ -2245,6 +2247,7 @@ let vapKind = 0, vapFosSlower = false, vapFosReal = false, vapNr = true, vapTrim
 // 1 LP2, 2 SP, 3 MONO), SPEED (0..6: 80..110 %, the pitch kept), SOUND (0 OFF, 1 / 2 MEGA BASS, 3 V-UP: not in MONO),
 // OUTPUT (0 PHONES, 1 the 28 mm SPEAKER). First pick: LP4, 100 %, OFF, PHONES
 let vapMd = [0, 4, 0, 0];
+const MD_ON = false;                                      // (shelved Nov 30: a song that has MD-VE still plays it; the page shows it as off)
 function mdShow() {
   for (const b of document.querySelectorAll("#vmd [data-md]")) {
     const i = +b.dataset.md, v = +b.dataset.v;
@@ -2260,7 +2263,8 @@ for (const b of document.querySelectorAll("#vmd [data-md]")) b.addEventListener(
 });
 // ANALOG VAPOR's TRIM (Ed, Nov 28 2026: "a trim pot that feeds from all the sounds in the front of the signal chain (up to
 // and including the Exciter) then the output of that trim pot feeds into the slowed effect"): 0..+18 dB into the tape,
-// the loudness kept. (MD-VE, the Sony MZ-B100: MINIDISC VAPOR since Nov 29, from Ed's notes; felucca_web.c md_*)
+// the loudness kept. (MD-VE, the Sony MZ-B100: on the page Nov 29 from Ed's notes, shelved again Nov 30 till he can
+// sample the real one; felucca_web.c md_*)
 const trimEl = Object.assign(makeKnob($("vftrim"), "trim", false), { onTurn: (n) => { vapTrim = Math.max(0, Math.min(18, vapTrim + n)); vapTouched = performance.now(); trimShow(); send({ type: "vaportrim", db: vapTrim }); } });
 // EQ LO / EQ HI (Ed, Nov 28 2026: the X-28's stereo-mix EQ, measured knob by knob on his deck): 20 half-hour steps,
 // 10 at 12 o'clock; after the tape, its hiss EQ'd too (felucca_web.c vap_eq_gain: the measured gains)
@@ -2292,7 +2296,7 @@ function vapOptShow() { $("vfnr").setAttribute("aria-pressed", String(vapNr)); }
 $("vfnr").addEventListener("click", () => { vapNr = !vapNr; vapTouched = performance.now(); vapOptShow(); send({ type: "vapornr", nr: vapNr }); });
 const fosKind = (k) => k === 1 || k === 2 || k === 4;
 function vapKindShow(k) {                                // (the engine's: 0 CLEAN, 1 / 2 FOSTEX SLOW / SLOWER, 3 MD-VE, 4 FOSTEX REAL SPEED)
-  vapKind = fosKind(k) ? 1 : k === 3 ? 2 : 0;
+  vapKind = fosKind(k) ? 1 : k === 3 && MD_ON ? 2 : 0;
   if (fosKind(k)) { vapFosSlower = k === 2; vapFosReal = k === 4; }
   $("vapkind").value = String(vapKind);
   $("vknobs").style.display = vapKind ? "none" : "";     // (style, not [hidden]: .btn and the knobs' grid set display)
@@ -2913,7 +2917,7 @@ function showGuide(g) {
   if (g.vapor && performance.now() - vapTouched > 600) {   // VAPOR as the song has it (a load, a shared link)
     g.vapor.forEach((v, k) => { if (vapEls[k].v !== v) vapShow(vapEls[k], v); });
     const vk = g.vkind || 0;
-    if ((fosKind(vk) ? 1 : vk === 3 ? 2 : 0) !== vapKind || (fosKind(vk) && ((vk === 2) !== vapFosSlower || (vk === 4) !== vapFosReal))) vapKindShow(vk);
+    if ((fosKind(vk) ? 1 : vk === 3 && MD_ON ? 2 : 0) !== vapKind || (fosKind(vk) && ((vk === 2) !== vapFosSlower || (vk === 4) !== vapFosReal))) vapKindShow(vk);
     if (g.vnr !== undefined && !!g.vnr !== vapNr) { vapNr = !!g.vnr; vapOptShow(); }
     if (g.vtrim !== undefined && g.vtrim !== vapTrim) { vapTrim = g.vtrim; trimShow(); }
     if (Array.isArray(g.vmd) && g.vmd.length === 4 && g.vkind === 3 && g.vmd.some((x, i) => x !== vapMd[i]) && performance.now() - vapTouched > 1500) { vapMd = g.vmd.slice(); mdShow(); }
