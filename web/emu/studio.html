@@ -293,7 +293,10 @@ div.mname { cursor: default; }
 .slot:hover { border-color: var(--rule2); }
 /* the effect window */
 .fxv { padding: 8px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; align-items: stretch; }
-.fxv.vapv { grid-template-columns: minmax(0, 640px); }
+.fxv.vapv { grid-template-columns: minmax(0, 1000px); }
+.vrow { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.vrow .chips > span { min-width: 0; margin-right: 4px; }
+.vrow .vknobs { display: flex; gap: 14px; }
 .vapv h3 select { font: 18px var(--head); }
 .fxv > .mod.hl { border-color: var(--yellow); }
 .fxv .knobs { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
@@ -1778,13 +1781,14 @@ function vapShow() {                                     // the VAPOR window (Ed
   } else {
     const p = el("p", "fxnote", "Run your song through a "), a = el("a", "", "Fostex X-28"); a.href = "https://www.muzines.co.uk/articles/fostex-x28/7544"; a.target = "_blank"; a.rel = "noopener";
     p.append(a, " for authentic tape saturation: the finished mix, POLISH and all, onto the tape."); m.append(p);
-    const sp = G.vkind === 2 ? 1 : G.vkind === 4 ? 2 : 0;
-    m.append(chipsEl("SPEED", [["SLOW", "The deck a little slow: lower and lazier"], ["SLOWER", "Slower still"], ["REAL SPEED", "The tape's sound at the song's own tempo"]], tapeOn() ? sp : -1, (i) => { fosLast = [1, 2, 4][i]; tapeKind(fosLast); }));
-    const g = el("div", "knobs");
+    const sp = G.vkind === 2 ? 1 : G.vkind === 4 ? 2 : 0, row = el("div", "vrow");
+    row.append(chipsEl("SPEED", [["SLOW", "The deck a little slow: lower and lazier"], ["SLOWER", "Slower still"], ["REAL SPEED", "The tape's sound at the song's own tempo"]], tapeOn() ? sp : -1, (i) => { fosLast = [1, 2, 4][i]; tapeKind(fosLast); }));
+    const g = el("div", "knobs vknobs");
     g.append(knobBox("TRIM", () => G.vtrim, (v) => { vapHold = performance.now(); G.vtrim = v; send({ type: "vaportrim", db: v }); }, { max: 18, fmt: (v) => "+" + v + " dB" }),
              knobBox("EQ LO", () => G.veq[0], (v) => { vapHold = performance.now(); G.veq[0] = v; send({ type: "vaporeq", lo: G.veq[0], hi: G.veq[1] }); }, { max: 20, center: 10, def: 10, fmt: (v) => eqGain(0, v).toFixed(1) + " dB" }),
              knobBox("EQ HI", () => G.veq[1], (v) => { vapHold = performance.now(); G.veq[1] = v; send({ type: "vaporeq", lo: G.veq[0], hi: G.veq[1] }); }, { max: 20, center: 10, def: 10, fmt: (v) => eqGain(1, v).toFixed(1) + " dB" }));
-    m.append(g, chipsEl("BOLBY NR", [["ON", "The deck's noise reduction: less hiss"], ["OFF", "All the hiss"]], G.vnr ? 0 : 1, (i) => { vapHold = performance.now(); G.vnr = i ? 0 : 1; send({ type: "vapornr", nr: !i }); fxShow(); }));
+    row.append(g, chipsEl("BOLBY NR", [["ON", "The deck's noise reduction: less hiss"], ["OFF", "All the hiss"]], G.vnr ? 0 : 1, (i) => { vapHold = performance.now(); G.vnr = i ? 0 : 1; send({ type: "vapornr", nr: !i }); fxShow(); }));
+    m.append(row);
   }
   V.append(m);
   slotsLight();
