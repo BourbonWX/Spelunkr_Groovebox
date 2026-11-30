@@ -360,6 +360,7 @@ if (typeof registerProcessor === "function") {
         }
         this.port.postMessage({ type: "sx", id: m.id, out });
       } else if (m.type === "noscreen") { this.noscreen = true; this.guideMs = m.guideMs || 120;   // (/studio: no screen; the guide more often)
+      } else if (m.type === "mk") { if (ex.web_mk) ex.web_mk(m.i, m.v | 0);   // (/studio: STUTTER TUNNEL JUMP CRUSH)
       } else if (m.type === "mnote") { if (ex.web_m_note) ex.web_m_note(m.k, m.note, m.vel);
       } else if (m.type === "mtransport") { if (ex.web_m_transport) ex.web_m_transport(m.v);
       } else if (m.type === "xy") { ex.web_xy(m.j, m.x, m.y, m.on ? 1 : 0, m.k ?? 255);

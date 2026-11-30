@@ -327,18 +327,34 @@ div.mname { cursor: default; }
 .smpl { font: 15px var(--head); color: var(--dim); }
 .smpf { font: 15px var(--head); color: var(--dim); display: flex; gap: 4px; align-items: center; }
 .smpf input { width: 110px; background: var(--night); border: 2px solid var(--rule); color: var(--ink); font: 18px var(--mono); padding: 2px 6px; text-transform: uppercase; }
-.wave { background: var(--night); border: 2px solid var(--rule); height: 200px; position: relative; }
+.wave { background: var(--night); border: 2px solid var(--rule); height: 200px; position: relative; margin-top: 29px; }
 .wave canvas { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
 .smpinfo { color: var(--soft); font-size: 17px; }
+.cphead { display: flex; gap: 10px; align-items: baseline; margin-bottom: 6px; }
+.cphead b { font: 19px var(--head); color: var(--yellow); }
+.cphead span { color: var(--soft); font-size: 16px; }
+.smpmid { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 10px; align-items: start; }
+.cpgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+@media (max-width: 1100px) { .smpmid { grid-template-columns: minmax(0, 1fr); } }
+.cpad { height: 52px; background: var(--btn); border: 2px solid var(--rule2); color: var(--ink); font: 18px var(--head); cursor: pointer; display: grid; place-items: center; position: relative; touch-action: none; user-select: none; }
+.cpad small { position: absolute; left: 6px; top: 4px; font: 14px var(--mono); color: var(--soft); }
+.cpad.down { background: var(--orange); color: var(--night); }
+.cpad.empty { background: var(--night); color: var(--faint); cursor: default; border-style: dashed; }
+.cpad.pre { background: var(--btndim); }
 .tapesrc { margin: 0; color: var(--dim); font-size: 16px; }
 /* JAM */
 .jamv { padding: 8px; display: flex; flex-direction: column; gap: 10px; }
-.jtop { display: grid; grid-template-columns: 220px 220px minmax(260px, 1fr) 260px; gap: 10px; align-items: start; }
+.jtop { display: grid; grid-template-columns: 220px 220px minmax(320px, 1fr) 240px; gap: 10px; align-items: start; }
 .fxk { display: grid; gap: 6px; align-content: start; }
 .fxk b { font: 18px var(--head); color: var(--yellow); }
 .fxk p { margin: 0; color: var(--dim); font-size: 16px; }
-.fxkeys { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.fxkeys .btn { min-height: 58px; display: grid; place-items: center; gap: 2px; white-space: normal; touch-action: none; line-height: 1; }
+.fxkeys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.glitch { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.gpad { height: 72px; background: var(--night); border: 2px solid var(--rule); position: relative; cursor: ns-resize; touch-action: none; display: grid; place-items: end center; padding-bottom: 6px; overflow: hidden; user-select: none; }
+.gpad i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(180deg, var(--orange), var(--rust)); }
+.gpad b { position: relative; font: 16px var(--head); color: var(--yellow); }
+.gpad.down { border-color: var(--yellow); }
+.fxkeys .btn { min-height: 44px; display: grid; place-items: center; gap: 2px; white-space: normal; touch-action: none; line-height: 1; }
 .fxkeys .btn i { font-style: normal; font-size: 22px; }
 .fxkeys .btn.down { background: var(--orange); color: var(--night); }
 .jkbh { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
@@ -553,12 +569,19 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
           <button class="btn dim" type="button" id="smpclear" title="Empty this slot">CLEAR</button>
           <input type="file" id="smpfile" accept="audio/*,.wav,.mp3,.ogg,.flac,.aif,.aiff,.m4a" hidden>
         </div>
+        <div class="smpmid">
         <div class="wave"><canvas id="wave" aria-label="The sample: drag its orange ends to trim it; click to add a chop; right-click a chop to remove it; double-click a chop to hear it"></canvas></div>
+        <div class="cpads">
+          <div class="cphead"><b>PLAY THE CHOPS</b><span id="cpwhat"></span></div>
+          <div class="cpgrid" id="cpgrid"></div>
+        </div>
+        </div>
         <div class="smpbar">
           <span class="smpl" id="smpuse">PUT IT ON</span>
           <button class="btn" type="button" data-use="0" title="Play it on the keys, pitched: one note at a time">AS A SYNTH</button>
           <button class="btn" type="button" data-use="1" title="Each chop on its own key, from C3 up">AS CHOPS</button>
           <button class="btn" type="button" data-use="2" title="Chops 1-8 as the kit's eight drums">AS A DRUM KIT</button>
+          <button class="btn" type="button" data-use="3" title="A second bank of chops on the same channel, from C4 up (the pads' BANK B)">AS BANK B</button>
           <span class="smpinfo" id="smpinfo"></span>
         </div>
         <p class="tapesrc" id="tapesrc" hidden></p>
@@ -567,7 +590,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
         <div class="jtop">
           <div class="xyb"><div class="xy" id="xy0" role="slider" tabindex="0" aria-label="FILTER and GATE"><span class="dot"></span><span class="l t">CHOP FAST</span><span class="l b">CHOP SLOW</span><span class="l lf">DARK</span><span class="l r">THIN</span></div><b>FILTER · GATE</b></div>
           <div class="xyb"><div class="xy" id="xy1" role="slider" tabindex="0" aria-label="ECHO and FLANGE"><span class="dot"></span><span class="l t">JET</span><span class="l b">HOLLOW</span><span class="l lf">ECHO</span><span class="l r">PING</span></div><b>ECHO · FLANGE</b></div>
-          <div class="fxk"><b>FX KEYS</b><div class="fxkeys" id="fxkeys"></div><p>Hold one: the whole song glitches while you do.</p></div>
+          <div class="fxk"><b>GLITCH</b><div class="glitch" id="glitch"></div><b>FX KEYS</b><div class="fxkeys" id="fxkeys"></div><p>Hold one: the whole song glitches while you do. On the GLITCH pads, higher is more.</p></div>
           <div class="jlane">
             <b>THE JAM LANE</b>
             <p>What you play here, on your keys or a MIDI keyboard, and the pads' moves, kept with the song.</p>
@@ -1624,7 +1647,7 @@ function showGuide(g) {
   if (lay.view === "rack") drawRackLive(); else if (lay.view === "roll") rollLive(); else if (lay.view === "mix") drawMix();
   else if (lay.view === "fx" || lay.view === "vap") { fxLive(); if (prev && (prev.vkind !== g.vkind || prev.vnr !== g.vnr) && performance.now() - vapHold > 800) fxShow(); }
   else if (lay.view === "jam") jamLive();
-  else if (lay.view === "smp" && prev && prev.sel !== g.sel) smpShow();
+  else if (lay.view === "smp") { if (prev && prev.sel !== g.sel) smpShow(); else cpShow(); }
   plLive();
   whatShow();
 }
@@ -1949,6 +1972,30 @@ function smpShow() {
   const p = $("tapesrc"); p.hidden = !(s && s.src);
   if (s && s.src) { p.textContent = "From "; const a = el("a", "", s.src.t); a.href = `https://archive.org/details/${encodeURIComponent(s.src.id)}`; a.target = "_blank"; a.rel = "noopener"; p.append(a, ": Attention K-Mart Shoppers, collected by Mark Davis, at the Internet Archive. When shared through a code, the listener's browser fetches the same clip from the Internet Archive; the tapes are never stored on our servers."); }
   waveDraw();
+  cpShow();
+}
+// PLAY THE CHOPS (Ed, Nov 30: "no way to play the samples after you chop them"): 12 pads, MPC order (1 bottom left);
+// on a channel that plays this slot as its chops (bank A or B: the guide's banks) they play it there, through the song's
+// effects and into JAM; anywhere else they preview it here
+const CP_ORDER = [8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3];
+let cpSig = "";
+const cpBank = () => G && G.banks ? (G.banks.a === smpSel + 1 ? 0 : G.banks.b === smpSel + 1 ? 1 : -1) : -1;
+function cpShow() {
+  const grid = $("cpgrid"), s = smp[smpSel]; if (!grid) return;
+  const bank = cpBank(), n = s ? smpChops(s).length : 0;
+  const sig = [smpSel, n, bank, sel].join("|"); if (sig === cpSig) return; cpSig = sig;
+  $("cpwhat").textContent = !s ? "" : bank >= 0 ? `on ${TRK_NAME[sel]}, bank ${"AB"[bank]}: they play in the song (JAM keeps them)` : `a preview: PUT IT ON ${TRK_NAME[sel]} AS CHOPS to play them in the song`;
+  grid.innerHTML = "";
+  for (const c of CP_ORDER) {
+    const d = el("div", "cpad" + (c >= n ? " empty" : bank < 0 ? " pre" : "")); d.append(el("small", "", c + 1), c < n ? "CHOP " + (c + 1) : "—");
+    if (c < n) d.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); d.classList.add("down");
+      const b = cpBank();
+      if (b >= 0) { const note = SPK.CHOP_KEY + 12 * b + c; send({ type: "choppad", note, vel: 110 }); const up = () => { d.classList.remove("down"); send({ type: "choppad", note, vel: 0 }); }; d.addEventListener("pointerup", up, { once: true }); d.addEventListener("pointerleave", up, { once: true }); }
+      else { const [a, z] = smpChops(smp[smpSel])[c]; smpHear(a, z); setTimeout(() => d.classList.remove("down"), 150); }
+    });
+    grid.append(d);
+  }
 }
 for (let m = 24; m <= 96; m++) $("smproot").add(new Option(noteName(m), m));
 const say2 = (t, keep) => { const e = $("smpinfo"); e.textContent = t; if (keep) { e.dataset.keep = 1; clearTimeout(say2.t); say2.t = setTimeout(() => delete e.dataset.keep, 6000); } };
@@ -2017,6 +2064,7 @@ document.querySelectorAll("#smpv [data-use]").forEach((b) => b.onclick = async (
   if (!smp[smpSel]) return;
   const mode = +b.dataset.use;
   if (sel === 4 && mode !== 2) { toast("PERC plays kits only: AS A DRUM KIT"); return; }
+  cpSig = "";
   send({ type: "track", k: sel }); smpSend(smpSel);
   send({ type: "spkuse", k: smpSel, mode });
   await new Promise((r) => setTimeout(r, 300)); await readTracks(); drawAll();
@@ -2118,7 +2166,23 @@ document.querySelectorAll(".xy").forEach((pad, j) => {
 });
 // the FX KEYS: the device's glitches (its FX layer locked while JAM is open), held like its keys
 const FXK = [[0, "¼", "ROLL 1/4"], [2, "⅛", "ROLL 1/8"], [4, "¹⁶", "ROLL 1/16"], [5, "³²", "ROLL 1/32"], [7, "❄", "FREEZE"], [9, "◌", "ECHO"],
-  [16, "◣", "LOW PASS"], [14, "◢", "HIGH PASS"], [17, "≋", "VERB"]];
+  [16, "◣", "LOW PASS"], [14, "◢", "HIGH PASS"], [17, "≋", "VERB"], [19, "⏏", "STOP"], [11, "⇑", "OCT UP"], [12, "⇓", "OCT DOWN"]];
+// GLITCH (Ed, Nov 30: "Stutter Tunnel Jump"): the FX layer's knob macros as pads, held: where the finger is, higher more
+// (felucca_web.c web_mk: STUTTER TUNNEL JUMP 0..100, CRUSH); let go: back to nothing
+const GLITCH = [["STUTTER", "The song repeats on the beat: 1/8, then 1/16, then 1/32 the higher you go"], ["TUNNEL", "A filter closing into a tunnel echo"],
+  ["JUMP", "The playhead skips around the pattern, sometimes backwards"], ["CRUSH", "Fewer bits, lower rate: crunchy"]];
+GLITCH.forEach(([lab, tip], i) => {
+  const d = el("div", "gpad"); d.setAttribute("role", "slider"); d.setAttribute("aria-label", lab); d.title = lab + ": " + tip + ". Hold it; higher is more";
+  const f = el("i"); d.append(f, el("b", "", lab));
+  const put = (e) => { const r = d.getBoundingClientRect(), v = Math.round(clamp(25 + 75 * (r.bottom - e.clientY) / r.height, 25, 100)); f.style.height = v + "%"; send({ type: "mk", i, v }); };
+  d.addEventListener("pointerdown", (e) => {
+    e.preventDefault(); d.setPointerCapture(e.pointerId); d.classList.add("down"); put(e);
+    const mv = (g) => put(g); d.addEventListener("pointermove", mv);
+    const up = () => { d.removeEventListener("pointermove", mv); d.classList.remove("down"); f.style.height = "0"; send({ type: "mk", i, v: 0 }); };
+    d.addEventListener("pointerup", up, { once: true }); d.addEventListener("pointercancel", up, { once: true });
+  });
+  $("glitch").append(d);
+});
 let fxMask = 0;
 const fxSend = () => send({ type: "keys", mask: fxMask });
 FXK.forEach(([key, icon, lab]) => {
@@ -2342,7 +2406,7 @@ const dragging = () => !!document.querySelector(".note[style*=translate], .knob:
 $("go").onclick = switchOn;
 document.addEventListener("visibilitychange", () => send({ type: "visible", on: !document.hidden }));
 addEventListener("resize", () => drawAll());
-window.__studio = { get G() { return G; }, steps, sx, sxReplies, trk: () => trk, sel: () => sel };   // (tests)
+window.__studio = { get G() { return G; }, get node() { return node; }, steps, sx, sxReplies, trk: () => trk, sel: () => sel, smp };   // (tests)
 </script>
 </body>
 </html>

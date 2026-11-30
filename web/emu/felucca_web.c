@@ -2957,3 +2957,13 @@ EXPORT void web_m_note(uint32_t k, uint32_t note, uint32_t vel)
     song.g[G_ROUTE] = r;
 }
 EXPORT void web_m_transport(uint32_t v) { if (v == 1u || v == 2u) transport_req = (uint8_t)v; }
+/* /studio's JAM: the FX layer's knob macros as pads (Ed, Nov 30: "Stutter Tunnel Jump"): 0 STUTTER, 1 TUNNEL, 2 JUMP
+ * (perform.c mk_a, 0..100), 3 CRUSH (perf_k[1]); the page lets each go back to 0 */
+EXPORT void web_mk(uint32_t i, int32_t v)
+{
+    int8_t x = (int8_t)clamp(v, 0, 100);
+    if (i < 3u)
+        mk_a[i] = x;
+    else if (i == 3u)
+        perf_k[1] = x;
+}
