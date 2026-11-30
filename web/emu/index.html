@@ -102,15 +102,13 @@ header nav a.btn, header nav label.btn { display: inline-flex; align-items: cent
 header nav .btn.on { background: var(--rec); color: var(--night); border-color: #FFB0A6; }
 /* the top menus */
 header { position: relative; z-index: 30; }
-/* CLASSIC / STUDIO (Ed, Nov 30: "a toggle all the way on the top right of both interfaces"): a square with vertical
- * lines for the tracker, one with horizontal lines for the studio; the page you're on lit */
-.views { display: flex; border: 2px solid var(--rule); background: var(--night); flex: none; margin-left: auto; }
-.views .vw { display: grid; place-items: center; width: 40px; height: 36px; color: var(--soft); background: transparent; text-decoration: none; cursor: pointer; }
-.views .vw + .vw { border-left: 2px solid var(--rule); }
-.views .vw svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-.views .vw:hover { color: var(--yellow); background: var(--rowhot); }
-.views .vw[aria-current="page"] { background: var(--yellow); color: var(--indigo); cursor: default; }
-.views .vw:focus-visible { outline: 2px solid var(--yellow); outline-offset: 1px; }
+/* CLASSIC / STUDIO (Ed, Nov 30: "a toggle all the way on the top right of both interfaces ... a true toggle"): one
+ * square showing the layout you're on, vertical lines for the tracker, horizontal for the studio; a click switches */
+.views { display: flex; flex: none; margin-left: auto; }
+.views .vw { display: grid; place-items: center; width: 44px; height: 40px; border: 2px solid var(--rule2); background: var(--yellow); color: var(--indigo); text-decoration: none; cursor: pointer; }
+.views .vw svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.views .vw:hover { background: var(--orange); }
+.views .vw:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 
 .dd { position: relative; display: flex; }
 .ddbtn i { font-style: normal; font-size: .8em; margin-left: 2px; }
@@ -1669,9 +1667,8 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
       </div>
     </div>
   </nav>
-  <div class="views" role="group" aria-label="Layout">
-    <a class="vw" href="./" aria-current="page" aria-label="CLASSIC: the groovebox with its tracker screen (you're here)" title="CLASSIC: the groovebox with its tracker screen (you're here)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="1.5"/><path d="M8.5 6v12M12 6v12M15.5 6v12"/></svg></a>
-    <a class="vw" id="studiobtn" href="studio/" aria-label="STUDIO: the same song as a playlist, a channel rack, a piano roll and a mixer" title="STUDIO: the same song as a playlist, a channel rack, a piano roll and a mixer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="1.5"/><path d="M6 8.5h12M6 12h12M6 15.5h12"/></svg></a>
+  <div class="views">
+    <a class="vw" id="studiobtn" href="studio/" aria-label="Layout: CLASSIC, the tracker. Switch to STUDIO" title="CLASSIC (the tracker): click for STUDIO, the same song as a playlist, a channel rack, a piano roll and a mixer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="1.5"/><path d="M8.5 6v12M12 6v12M15.5 6v12"/></svg></a>
   </div>
 </header>
 <!-- the song bar (Ed, Nov 22: out of the menus): tempo, tap, swing, key -->
@@ -5456,7 +5453,6 @@ function boxSay(t, ms = 6000, info = false) {             // a line over the box
   clearTimeout(boxSayT); if (ms) boxSayT = setTimeout(() => { el.hidden = true; }, ms);
 }
 // the STUDIO toggle (/studio, Ed, Nov 30 2026: top right): the song saved first, so the studio opens it as it is now
-document.querySelector('.views .vw[aria-current="page"]').addEventListener("click", (e) => e.preventDefault());   // (the page you're on)
 $("studiobtn").addEventListener("click", async (e) => {
   if (!node || e.ctrlKey || e.metaKey || e.shiftKey) return;
   e.preventDefault();
