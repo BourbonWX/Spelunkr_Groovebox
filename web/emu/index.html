@@ -1157,6 +1157,13 @@ body.phone #phtop { display: block; position: sticky; top: 0; z-index: 4; backgr
 .phwho span { display: block; font-size: 17px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .phmenu { width: 48px; height: 44px; flex: none; font-size: 24px; padding: 0; justify-content: center; }
 body.phone #phtop .screenwrap { padding: 8px 0 6px; gap: 0; }
+/* the screen folded away, upright only (Ed, Nov 30 2026: "an option to minimize the primary display in portrait mode. It
+   just permanently eats up half of my screen"): the bar and the track's line stay */
+.phscr { display: flex; flex-direction: column; gap: 0; line-height: 1; }
+.phscr span { font-size: 20px; } .phscr small { font-size: 11px; letter-spacing: .04em; }
+body.phone.land .phscr { display: none; }
+body.phone:not(.land).scrmin #phtop .bezel { display: none; }
+body.phone:not(.land).scrmin #phtop .screenwrap { padding: 4px 0; }
 body.phone #phtop .bezel { padding: 6px; }
 body.phone #phtop #screen { width: min(calc(100vw - 40px), 33vh, 360px); height: auto; }
 body.phone .trackbar #tstate, body.phone .trackbar #tpat { display: none; }   /* (on the floating bar) */
@@ -6561,6 +6568,7 @@ const phTop = document.createElement("div"), phDots = document.createElement("na
 phTop.id = "phtop";
 phTop.innerHTML = `<div class="phbar"><a class="logo" href="https://spelunkr.tv" aria-label="Spelunkr"><b aria-hidden="true"><i>SP</i><i>GB</i></b><span></span><em class="mtb" aria-hidden="true"><small>MULTITRACKER</small><strong>SP-GB</strong></em><em class="qyb" aria-hidden="true"><small>MUSIC SEQUENCER</small><strong>SP-GB</strong></em></a>
   <div class="phwho"><b id="phwho">SPELUNKR GROOVEBOX</b><span id="phwhat">SWITCH ON TO START</span></div>
+  <button class="btn phmenu phscr" type="button" id="phscr" aria-pressed="false" aria-label="Hide the screen" title="Hide the screen (or show it again)"><span aria-hidden="true">&#9652;</span><small>SCREEN</small></button>
   <button class="btn phmenu" type="button" id="phmenu" aria-haspopup="dialog" aria-expanded="false" aria-label="Menu: song, audio, share, file, help, tempo, key, MIDI, looks">&#9776;</button></div>`;
 phDots.id = "phdots"; phDots.setAttribute("role", "tablist"); phDots.setAttribute("aria-label", "Cards");
 phDots.innerHTML = PHCARDS.map((c) => `<button class="phdot" type="button" role="tab" data-c="${c.id}" aria-selected="false">${c.n}</button>`).join("");
@@ -6581,6 +6589,18 @@ function phMove(el, dest) {
   dest.append(el);
 }
 function phBack() { for (const [el, mark] of phHome) mark.replaceWith(el); phHome.clear(); }
+const SCRMINKEY = "spelunkr-groovebox-scrmin";
+function phScr(min) {                                     // the screen folded (min) or shown, remembered
+  document.body.classList.toggle("scrmin", min);
+  const b = $("phscr");
+  b.setAttribute("aria-pressed", String(min));
+  b.setAttribute("aria-label", min ? "Show the screen" : "Hide the screen");
+  b.querySelector("span").innerHTML = min ? "&#9662;" : "&#9652;";
+  try { localStorage.setItem(SCRMINKEY, min ? "1" : "0"); } catch {}
+  phSizes();
+}
+$("phscr").addEventListener("click", () => phScr(!document.body.classList.contains("scrmin")));
+try { if (localStorage.getItem(SCRMINKEY) === "1") phScr(true); } catch {}
 function phSizes() {
   if (!phOn) return;
   const land = phLandMQ.matches && innerWidth > innerHeight;
@@ -6803,6 +6823,7 @@ function padDraw() {                                      // the bank's chops: t
 }
 function padShow(open) {
   padOpen = !!open && !!padBanks.a;
+  if (padOpen && phOn && document.body.classList.contains("scrmin")) phScr(false);   // (the PADS live on the screen: unfold it)
   $("padsv").hidden = !padOpen;
   if (padOpen) try { tipMaybe("pads"); } catch {}
   $("padsgo").hidden = padOpen || !padBanks.a || !node;
