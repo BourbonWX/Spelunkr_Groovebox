@@ -35,17 +35,17 @@ The buttons at the top are menus: **SONG** (new, random), **AUDIO** (record live
 open one, the playlist), **FILE** (save and open a project) and **HELP** (the tour, this guide, the manual, the hover tips on or off). **UNDO**
 is a plain button.
 
-- **SONG ▸ NEW SONG**, **SONG ▸ GENERATE** and **SONG ▸ 🎲 RANDOM SONG**: a blank song, a backing track, or a whole
+- **SONG ▸ NEW SONG**, **SONG ▸ ACCOMPANIMENT** and **SONG ▸ 🎲 RANDOM SONG**: a blank song, a backing track, or a whole
   random song to play with. All three ask first, and **UNDO** brings your song back.
-  **GENERATE** makes a backing track to play over. Pick a **GENRE** (31 of them, in five groups: lo-fi and chill:
+  **ACCOMPANIMENT**, inspired by the Yamaha QY-70, creates a backing track for you to play over. Pick a **GENRE** (31 of them, in five groups: lo-fi and chill:
   VAPORWAVE, CHILLWAVE, LO-FI, TRIP-HOP, BOOM BAP; retro: CITY POP, FUTURE FUNK, SYNTHWAVE, EUROBEAT, CHIPTUNE; club:
   HOUSE, TECHNO, TRANCE, UK GARAGE, ELECTRO; breaks: BREAKBEAT, JUNGLE, DRUM & BASS, FOOTWORK; classics, the rhythm
   buttons of an old home keyboard: MARCH, POLKA, WALTZ (in 3/4), SWING, SLOW ROCK (in 12/8), ROCK & ROLL, COUNTRY,
   SAMBA, BOSSA NOVA, TANGO, CHA-CHA, RUMBA) and a **KEY** (any major
-  or minor key, or ANY), then light the parts to make: **DRUMS**, **PERC**, **CHORDS**, **BASS**. You get the six
+  or minor key, or ANY), then light the instruments you want: **DRUMS**, **PERC**, **CHORDS**, **BASS**. You get the six
   sections below (A intro, B main A, C main B, D bridge, E ending, F a build into main B) arranged into a song, with
   **SYNTH 3** and **LEAD** left empty for your own tune; SYNTH 3 is picked and *keys stay in key* is on, so whatever you
-  play over it fits. Parts you don't light come out empty (with a sound of the genre's ready on the track).
+  play over it fits. Jam away! Instruments you don't light come out empty (with a sound of the genre's ready on the track).
   Open it again with the **same genre and key** and only the parts you light are made again, in every section: the
   others stay as they are, your changes too, and so do the tempo and the arrangement. Like the chords but not the drums?
   Light only DRUMS. New chords? Light CHORDS and BASS together, so the bass follows them. Tick *Start a new song
@@ -175,7 +175,7 @@ on the mixer. (Anything you RECORD into a track's steps goes there as usual inst
   without it; it stays kept), **CLEAR** empties it, and **UNDO** takes back the last KEEP THAT or CLEAR.
 - The jam runs from when you press PLAY (in a SONG, from its start), so start from the top when you jam. Faders, mutes
   and pans the jam moves go back to where they were when the music stops.
-- A NEW, RANDOM or freshly GENERATEd song starts with no jam.
+- A NEW, RANDOM or fresh ACCOMPANIMENT song starts with no jam.
 
 ## Your own samples
 

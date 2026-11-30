@@ -1618,7 +1618,7 @@ EXPORT uint32_t web_undo(void)
     }
     web_undo_k = 0;
     if (gen_ok && autosave_sig() == gen_after && gen_swap()) {   /* GENERATE's re-roll the last thing done (again: redo) */
-        ui_message("GENERATE: UNDO");
+        ui_message("ACCOMPANIMENT: UNDO");
         web_undo_k = 1;
         return 1;
     }
@@ -1819,7 +1819,7 @@ EXPORT void web_gen(uint32_t g, uint32_t key, uint32_t parts, uint32_t fresh)
         gen_ok = (uint8_t)gen_snap(&gen_copy, gen_pat, &gen_used);
         jam_ulast = 0;
         rs_reroll();
-        ui_message("GENERATED");
+        ui_message("ACCOMPANIMENT MADE");
     }
     for (k = 0; k < NTRK; k++)                         /* keys stay in key (as the page's tick, web_key): the player's tune */
         if (!trk_is_kit(k))

@@ -1604,7 +1604,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
       <button class="btn orange ddbtn" id="ddsong" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="ddsongm">SONG <i aria-hidden="true">&#9662;</i></button>
       <div class="ddm" id="ddsongm" role="menu" aria-label="Song" hidden>
         <button class="btn ddi" id="newsong" type="button" role="menuitem">NEW SONG<small>start from nothing</small></button>
-        <button class="btn ddi" id="generate" type="button" role="menuitem">GENERATE<small>a backing track: genre, key, parts</small></button>
+        <button class="btn ddi" id="generate" type="button" role="menuitem">ACCOMPANIMENT<small>a backing track: genre, key, instruments</small></button>
         <button class="btn ddi" id="randsong" type="button" role="menuitem">&#127922; RANDOM SONG<small>roll a whole song, any genre</small></button>
       </div>
     </div>
@@ -1922,15 +1922,13 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
 </dialog>
 <dialog id="gendlg">
   <form method="dialog">
-    <h2>GENERATE</h2>
-    <p style="margin:0 0 10px">A backing track to play over: pick a genre and a key, then the parts to make<span class="pmore">, in six
-      sections (<b>A</b> intro, <b>B</b> main A, <b>C</b> main B, <b>D</b> bridge, <b>E</b> ending, <b>F</b> a build) arranged into a song</span>.
-      <b>SYNTH 3</b> and <b>LEAD</b> stay empty for your own tune, and <i>keys stay in key</i> is on.</p>
+    <h2>ACCOMPANIMENT</h2>
+    <p style="margin:0 0 10px">Inspired by the Yamaha QY-70, create a backing track for you to play over. Pick a genre and a key, then the instruments you want. It calls up pre-programmed sequences, arranged into a song. <b>SYNTH 3</b> and <b>LEAD</b> stay empty for your own tune, and <i>keys stay in key</i> is on by default. Jam away!<span class="pmore"> Six sections: <b>A</b> intro, <b>B</b> main A, <b>C</b> main B, <b>D</b> bridge, <b>E</b> ending, <b>F</b> a build.</span></p>
     <div class="genrow">
       <label>GENRE <select id="gengenre"></select></label>
       <label>KEY <select id="genkey"></select></label>
     </div>
-    <div class="genparts" id="genparts" role="group" aria-label="The parts to generate">
+    <div class="genparts" id="genparts" role="group" aria-label="The instruments to make">
       <button class="btn" type="button" data-part="1" aria-pressed="true">DRUMS</button>
       <button class="btn" type="button" data-part="2" aria-pressed="true">PERC</button>
       <button class="btn" type="button" data-part="4" aria-pressed="true">CHORDS</button>
@@ -1939,7 +1937,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
     <label class="genfresh" id="genfreshrow" hidden><input type="checkbox" id="genfresh"> Start a new song instead (a new tempo, chords and arrangement)</label>
     <p class="genwhat" id="genwhat" aria-live="polite"></p>
     <small>Changed your mind afterwards? UNDO brings it back (and again puts it back).</small>
-    <div class="buttons"><button class="btn" value="cancel">CANCEL</button><button class="btn orange" value="go" id="gengo">GENERATE</button></div>
+    <div class="buttons"><button class="btn" value="cancel">CANCEL</button><button class="btn orange" value="go" id="gengo">MAKE IT</button></div>
   </form>
 </dialog>
 <dialog id="sharedlg">
@@ -5587,9 +5585,9 @@ const TIPS = {
   "#randsong": "RANDOM: roll a whole song in any genre, the dice pick (vaporwave, chillwave, lo-fi, city pop, future funk, chiptune, electro): sounds, beat, chords, bass, tune, and six parts (intro, A, B, bridge, outro, build). It asks first.",
   "#gengenre": "The genre: its tempos, drum grooves, bass lines, chords and sounds. ANY lets the dice pick.",
   "#genkey": "The song's key: the chords and bass are written in it, and the keys stay in it. ANY lets the dice pick.",
-  "#genparts": "The parts to make. Lit = made; for the song GENERATE made last (same genre and key), the parts not lit are kept as they are.",
+  "#genparts": "The instruments to make. Lit = made; for the song ACCOMPANIMENT made last (same genre and key), the ones not lit are kept as they are.",
   "#genfresh": "Tick to start over with a new song (new tempo, chords and arrangement) instead of rolling only the parts you picked.",
-  "#generate": "GENERATE: a backing track to play over. Pick a genre (19 of them, from vaporwave and lo-fi to house, jungle and drum & bass) and a key, then the parts: drums, percussion, chords, bass. SYNTH 3 and LEAD stay empty for your tune, and the keys stay in key. Same genre and key again: only the parts you tick are rolled again, the rest kept.",
+  "#generate": "ACCOMPANIMENT: inspired by the Yamaha QY-70, a backing track for you to play over. Pick a genre (31 of them) and a key, then the instruments: drums, percussion, chords, bass. SYNTH 3 and LEAD stay empty for your own tune, and keys stay in key. Same genre and key again: only the instruments you tick are made again, the rest kept.",
   "#recbtn": "RECORD LIVE: record what you hear, live, to a WAV file (everything you play and turn). STOP RECORDING (same place) downloads it.",
   "#bounce": "EXPORT: make a WAV of the song or the pattern, faster than real time, with a WAV for each track if you like.",
   "#share": "SHARE: a short code and a link that play this song in anyone's groovebox, with the samples it uses.",
@@ -5965,8 +5963,8 @@ const TOUR = [                                           // (Ed: "cover every pa
       + (phoneMQ.matches ? "" : "Hover over anything on the page to see what it does. ")
       + "<kbd>HELP</kbd>" + (phOn ? " (in <kbd>☰</kbd>)" : " at the top") + " brings this tour back and opens the written guide." },
   { t: "1 · START A SONG", el: "#newsong", x: () => "The <kbd>SONG</kbd> menu" + (phOn ? " (in <kbd>☰</kbd>)" : " at the top") + ": <kbd>NEW SONG</kbd> starts from nothing: no steps, the starting sounds, VAPOR off. "
-      + "<kbd>GENERATE</kbd> makes a backing track to play over: pick a genre (house, jungle, drum &amp; bass, trance, city pop, lo-fi and more) and a key, "
-      + "then tick the parts to make: drums, percussion, chords, bass. SYNTH 3 and LEAD are left empty for your own tune and the keys stay in key. "
+      + "<kbd>ACCOMPANIMENT</kbd>, inspired by the Yamaha QY-70, makes a backing track to play over: pick a genre (house, jungle, drum &amp; bass, a samba, a waltz and more) and a key, "
+      + "then tick the instruments you want: drums, percussion, chords, bass. SYNTH 3 and LEAD are left empty for your own tune and keys stay in key. Jam away! "
       + "Like the chords but not the drums? Open it again with the same genre and key, tick only DRUMS: new drums, the rest kept. "
       + "<kbd>🎲 RANDOM SONG</kbd> writes a whole song, tune and all, in a genre the dice "
       + "pick. All three ask first, and <kbd>UNDO</kbd> next to them takes back the last thing you did, a pattern copied by mistake too "
