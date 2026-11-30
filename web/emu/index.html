@@ -581,6 +581,7 @@ dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top
 .chips .btn { min-height: 34px; min-width: 40px; padding: 2px 8px; font-size: 19px; background: var(--row); }
 .chips .btn.all { background: var(--btn); }
 .sed[aria-disabled="true"] .sbar:not(:first-child) .btn, .sed[aria-disabled="true"] .chips { opacity: .45; pointer-events: none; }
+.chips .btn:disabled { opacity: .4; cursor: default; filter: none; }   /* (▶ ALL / STOP with nothing to do: drawn, greyed) */
 
 /* the hover help: one box for every title on the page */
 .tip { position: fixed; z-index: 60; max-width: 340px; padding: 7px 10px; background: var(--night); color: var(--ink); border: 3px solid var(--yellow);
@@ -3856,15 +3857,19 @@ function smpShow() {
   if (s) $("smproot").value = s.root;
   const chips = $("smpchips");
   chips.innerHTML = "";
-  if (s) {
-    const st = smpChops(s);
+  {                                                       // (▶ ALL and STOP always there, greyed when they've nothing to do: Ed, Nov 30
+                                                          //  2026, the chops shifted every time STOP came and went)
     const all = document.createElement("button");
-    all.type = "button"; all.className = "btn all"; all.textContent = "▶ ALL";
-    all.addEventListener("click", () => smpHear(s.trim[0], s.trim[1]));
+    all.type = "button"; all.className = "btn all"; all.textContent = "▶ ALL"; all.disabled = !s;
+    if (s) all.addEventListener("click", () => smpHear(s.trim[0], s.trim[1]));
     const stop = document.createElement("button");
-    stop.type = "button"; stop.className = "btn orange"; stop.id = "smpstop"; stop.textContent = "■ STOP"; stop.hidden = !smpPlay;
+    stop.type = "button"; stop.className = "btn"; stop.id = "smpstop"; stop.textContent = "■ STOP";
     stop.addEventListener("click", smpStop);
     chips.append(all, stop);
+    smpStopShow();
+  }
+  if (s) {
+    const st = smpChops(s);
     st.forEach(([a, e], i) => {
       const c = document.createElement("button");
       c.type = "button"; c.className = "btn"; c.textContent = i + 1;
@@ -3956,7 +3961,7 @@ function smpStop() {
   smpStopShow();
   smpDraw();
 }
-function smpStopShow() { const b = $("smpstop"); if (b) b.hidden = !smpPlay; if (typeof boxPg !== "undefined" && boxPg) boxPgDraw(); }   // (the box's HEAR ALL / STOP key)
+function smpStopShow() { const b = $("smpstop"); if (b) { b.disabled = !smpPlay; b.classList.toggle("orange", !!smpPlay); } if (typeof boxPg !== "undefined" && boxPg) boxPgDraw(); }   // (the box's HEAR ALL / STOP key)
 addEventListener("keydown", (e) => { if (e.key === "Escape" && smpPlay) { smpStop(); } });
 // the wave: drag an orange edge to trim; click to add a chop; drag a chop's start (its yellow line and number tag) or
 // its end (the pink line and its tag); double-click (or right-click) either to remove the chop. Ed, Nov 27: "increase
