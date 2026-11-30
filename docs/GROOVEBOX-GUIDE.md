@@ -326,7 +326,7 @@ F6 F7 F9 F10 open the windows, Ctrl Z undoes your edits there. Your THEME and SK
 
 The browser also holds **MY SAMPLES** (your eight slots: LOAD A FILE, 📼 DIG A TAPE; click one to open the
 **SAMPLER**: trim, chops, then PUT IT ON a channel as a synth, as chops or as a drum kit); FILE ▸ Accompaniment makes a backing
-track. The effects sit in the **mixer** like a studio's insert slots: COMP (POLISH's compressor) and
+track, and there you can pick each part's sound first (DRUMS, PERCUSSION, CHORDS, BASS, YOUR TUNE) or leave it to the genre. The effects sit in the **mixer** like a studio's insert slots: COMP (POLISH's compressor) and
 DUCK (the sidechain) on each channel, EQ, EXCITE and VAPOR on the master; the mixer is a row a
 channel (MASTER on top), each level sliding left to right. Click a slot to open POLISH: the compressor, sidechain, EQ and exciter side by side in the
 order the sound goes through them (VAPOR has its own window: DIGITAL or ANALOG, one at a time); Shift-click switches it on or off. CHANNEL shows the sound on the left and one page of

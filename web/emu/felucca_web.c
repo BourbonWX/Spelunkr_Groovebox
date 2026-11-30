@@ -1819,6 +1819,47 @@ static int gen_swap(void)                              /* (UNDO, then REDO: the 
     ui.force = 1;
     return 1;
 }
+/* ACCOMPANIMENT's instruments (Ed, Nov 30 2026: "pre-define instrumentation of their choice before it renders the song"):
+ * track k's sound picked by the page before web_gen (engine << 8 | preset, + 1; 0: the genre's pick), put on by
+ * web_gen after it writes the song, inside its undo (a fresh song: new_undo's copy; a re-roll: gen_snap's), and
+ * forgotten. A kit for PERC keeps the two sounds the genre gave it, from the picked kit; a synth there is refused */
+static uint16_t gen_force[NTRK];
+EXPORT void web_gen_force(uint32_t k, uint32_t v) { if (k < NTRK) gen_force[k] = (uint16_t)v; }
+static void gen_force_apply(void)
+{
+    uint32_t k, any = 0;
+    for (k = 0; k < NTRK; k++) {
+        uint32_t v = gen_force[k], e, p;
+        track_t *t = &trk[k];
+        if (!v)
+            continue;
+        any = 1;
+        e = ((v - 1u) >> 8) % NENGINES;
+        p = (v - 1u) & 255u;
+        if (k == PERC_TRK && !ENG_KIT(e))
+            continue;
+        seq_release(t);
+        if (k >= 1u && k <= B_N)                         /* (the picked sound alone: no B side) */
+            b_set(t, 0);
+        if (k == PERC_TRK) {
+            int16_t s0 = t->p[PC_SND(0)], s1 = t->p[PC_SND(1)];
+            if (t->eng_req != e)
+                set_engine_of(t, e);
+            apply_preset_to(t, p);
+            t->p[PC_SND(0)] = s0;
+            t->p[PC_SND(1)] = s1;
+            t->p[PC_KIT(0)] = t->p[PC_KIT(1)] = (int16_t)p;
+            pc_source(t, 0);
+            pc_source(t, 1);
+        } else {
+            if (t->eng_req != e)
+                set_engine_of(t, e);
+            apply_preset_to(t, p);
+        }
+    }
+    memset(gen_force, 0, sizeof gen_force);
+    if (any) undo.trk = 0;                                       /* (these loads are the song's: UNDO undoes the song, not them) */
+}
 EXPORT void web_gen(uint32_t g, uint32_t key, uint32_t parts, uint32_t fresh)
 {
     uint32_t k;
@@ -1843,6 +1884,7 @@ EXPORT void web_gen(uint32_t g, uint32_t key, uint32_t parts, uint32_t fresh)
         rs_reroll();
         ui_message("ACCOMPANIMENT MADE");
     }
+    gen_force_apply();
     for (k = 0; k < NTRK; k++)                         /* keys stay in key (as the page's tick, web_key): the player's tune */
         if (!trk_is_kit(k))
             trk[k].p[P_QUANT] = 1;

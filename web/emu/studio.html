@@ -367,6 +367,9 @@ div.mname { cursor: default; }
 .jlane b { font: 19px var(--head); color: var(--yellow); }
 .jlane p { margin: 0; color: var(--soft); font-size: 16px; }
 .jlane .jstat { color: var(--yellow); }
+.geninst { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; align-items: center; margin: 8px 0; }
+.geninst label { font: 16px var(--head); color: var(--dim); }
+.geninst select { width: 100%; }
 .genrow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
 .genrow label { font: 16px var(--head); color: var(--dim); display: flex; gap: 6px; align-items: center; }
 #genparts .btn[aria-pressed="false"] { background: var(--btndim); color: var(--soft); }
@@ -617,6 +620,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
   <p>Inspired by the Yamaha QY-70: a backing track to play over. Pick a genre and a key, then the parts you want; SYNTH 3 and LEAD stay empty for your own tune.</p>
   <div class="genrow"><label>GENRE <select id="gengenre"></select></label><label>KEY <select id="genkey"></select></label></div>
   <div class="genrow" id="genparts"><button class="btn" type="button" data-part="1">DRUMS</button><button class="btn" type="button" data-part="2">PERCUSSION</button><button class="btn" type="button" data-part="4">CHORDS</button><button class="btn" type="button" data-part="8">BASS</button></div>
+  <div class="geninst" id="geninst"></div>
   <label class="genrow" id="genfreshrow"><input type="checkbox" id="genfresh"> start a new song instead</label>
   <p id="genwhat"></p>
   <form method="dialog" class="genrow" style="justify-content:flex-end"><button class="btn" value="">CANCEL</button><button class="btn hot" value="go" id="gengo">MAKE IT</button></form>
@@ -2188,18 +2192,42 @@ function genFill() {
   [gs, ks, $("genfresh")].forEach((x) => x.addEventListener("change", genWhat));
   $("genparts").querySelectorAll(".btn").forEach((b) => b.onclick = () => { b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); genWhat(); });
 }
-function genRead() { let parts = 0; $("genparts").querySelectorAll(".btn").forEach((b) => { if (b.getAttribute("aria-pressed") === "true") parts |= +b.dataset.part; }); return { g: +$("gengenre").value, key: +$("genkey").value, parts }; }
+// the instruments (Ed, Nov 30: "pre-define instrumentation of their choice before it renders the song"): each part's
+// sound, or the genre's pick; sent with "gen" (felucca_web.c web_gen_force) and kept with the dialog's other picks
+const GEN_INST = [[0, "DRUMS", true], [4, "PERCUSSION", true], [1, "CHORDS · SYNTH 1", false], [2, "BASS · SYNTH 2", false], [3, "YOUR TUNE · SYNTH 3", false]];
+async function genInstFill(pick) {
+  const box = $("geninst"); box.innerHTML = "";
+  for (const [k, lab, kit] of GEN_INST) {
+    const sl = el("select"); sl.id = "geninst" + k; sl.setAttribute("aria-label", lab + "'s sound");
+    sl.append(new Option("the genre's pick", "0"));
+    for (const e of SHOWN_ENG) {
+      if (kit !== KIT_ENG.has(e)) continue;
+      const og = document.createElement("optgroup"); og.label = engName(e);
+      (await engNamesOf(e)).forEach((nm, p) => og.append(new Option(nm, String((e << 8 | p) + 1))));
+      sl.append(og);
+    }
+    sl.value = String((pick.snd && pick.snd[k]) || 0); if (sl.value === "") sl.value = "0";
+    sl.onchange = genWhat;
+    const l = el("label", "", lab); l.htmlFor = sl.id;
+    box.append(l, sl);
+  }
+}
+const genInst = () => Object.fromEntries(GEN_INST.map(([k]) => [k, +(($("geninst" + k) || {}).value || 0)]));
+function genRead() { let parts = 0; $("genparts").querySelectorAll(".btn").forEach((b) => { if (b.getAttribute("aria-pressed") === "true") parts |= +b.dataset.part; }); return { g: +$("gengenre").value, key: +$("genkey").value, parts, snd: genInst() }; }
 const genCanKeep = (p) => { const s = genGet(GENKEY, null); return !!(s && s.g === p.g && s.key === p.key); };
 function genWhat() {
   const p = genRead(), keep = genCanKeep(p) && !$("genfresh").checked;
   $("genfreshrow").hidden = !genCanKeep(p); $("gengo").disabled = !p.parts;
-  $("genwhat").textContent = !p.parts ? "Pick at least one part." : keep ? "New parts for the song you have, in the same groove and key; the parts you didn't pick stay as they are."
-    : `${p.g === GEN_ANY ? "A new song in a genre the dice pick" : "A new " + GEN_NAME[p.g] + " song"}, ${p.key === KEY_ANY ? "in a key the dice pick" : "in " + keyName(p.key)}. It replaces the song you have now (UNDO brings it back).`;
+  const picked = GEN_INST.filter(([k]) => p.snd[k]).map(([, lab]) => lab.split(" · ")[0].toLowerCase());
+  const inst = picked.length ? ` Your sounds for the ${picked.join(", ")}; the genre picks the rest.` : " The genre picks the sounds.";
+  $("genwhat").textContent = !p.parts ? "Pick at least one part." : (keep ? "New parts for the song you have, in the same groove and key; the parts you didn't pick stay as they are." + (picked.length ? inst : "")
+    : `${p.g === GEN_ANY ? "A new song in a genre the dice pick" : "A new " + GEN_NAME[p.g] + " song"}, ${p.key === KEY_ANY ? "in a key the dice pick" : "in " + keyName(p.key)}. It replaces the song you have now (UNDO brings it back).` + inst);
 }
-function genOpen(g) {
+async function genOpen(g) {
   if (!node) return;
   genFill();
   const pick = genGet(GENPICK, { g: 9, key: KEY_ANY, parts: 15 });
+  await genInstFill(pick);
   $("gengenre").value = g ?? pick.g; $("genkey").value = pick.key;
   if ($("gengenre").value === "") $("gengenre").value = GEN_ANY; if ($("genkey").value === "") $("genkey").value = KEY_ANY;
   $("genparts").querySelectorAll(".btn").forEach((b) => b.setAttribute("aria-pressed", String(!!(pick.parts & +b.dataset.part))));
@@ -2213,7 +2241,7 @@ function genOpen(g) {
     const fresh = Array.from(crypto.getRandomValues(new Uint32Array(6)), (x) => x | 1), seeds = keep ? prev.seeds.slice() : fresh;
     if (keep) [1, 2, 4, 8].forEach((b, i) => { if (p.parts & b) seeds[1 + i] = fresh[1 + i]; });
     genPending = { g: p.g, key: p.key, seeds, keep, before: prev };
-    send({ type: "gen", g: p.g, key: p.key, parts: p.parts, fresh: !keep, seeds });
+    send({ type: "gen", g: p.g, key: p.key, parts: p.parts, fresh: !keep, seeds, force: [0, 1, 2, 3, 4].map((k) => p.snd[k] || 0) });
     devUndo("ACCOMPANIMENT");
     if (!keep) { polAllOff(); setTimeout(() => send({ type: "track", k: 3 }), 150); }
     afterBig();

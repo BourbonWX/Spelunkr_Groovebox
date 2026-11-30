@@ -100,5 +100,29 @@ const rv14 = (a, i) => (a[i] | a[i + 1] << 7) - 8192;
   ex.web_m_transport(2); run(0.3);
   check(ex.web_playing() === 0, "web_m_transport(2) stops");
 }
+// ACCOMPANIMENT with picked instruments (web_gen_force): on in the song made, undone with it
+{
+  const sd = new Uint32Array(ex.memory.buffer, ex.web_gen_seeds(), 6);
+  for (let i = 0; i < 6; i++) sd[i] = (0x1234567 * (i + 3)) | 1;
+  ex.web_gen_force(0, (14 << 8 | 48) + 1);   // DRUMS: CLUB 909
+  ex.web_gen_force(1, (30 << 8 | 2) + 1);    // CHORDS: ACID's third
+  ex.web_gen_force(2, (31 << 8 | 3) + 1);    // BASS: DCO's fourth
+  ex.web_gen_force(4, (30 << 8 | 0) + 1);    // PERC: a synth, refused
+  ex.web_gen(9, 63, 15, 1); run(0.3);
+  const snd = (k) => [ex.web_trk_sound(k) >>> 16, ex.web_trk_sound(k) & 0xFFFF];
+  check(snd(0).join() === "14,48" && snd(1).join() === "30,2" && snd(2).join() === "31,3", "the picked instruments: " + [0, 1, 2].map((k) => snd(k).join("/")).join(" "));
+  check(snd(4)[0] === 14, "PERC keeps a kit");
+  check(ex.web_song_sections() > 0, "and the song is made");
+  for (let i = 0; i < 6; i++) sd[i] = (0x7654321 * (i + 5)) | 1;
+  ex.web_gen(9, 63, 15, 1); run(0.3);
+  check(snd(1).join() !== "30,2" || snd(2).join() !== "31,3", "forgotten after: the next one picks its own");
+  for (let i = 0; i < 6; i++) sd[i] = (0x1111111 * (i + 1)) | 1;
+  ex.web_gen_force(1, (31 << 8 | 0) + 1);
+  const before = snd(1).join();
+  ex.web_gen(9, 63, 4, 0); run(0.3);                   // a re-roll of the chords with a pick
+  check(snd(1).join() === "31,0", "a re-roll takes a pick too");
+  ex.web_undo(); run(0.3);
+  check(snd(1).join() === before, "UNDO takes the pick back with it (" + snd(1).join() + ")");
+}
 console.log(fails ? `${fails} FAILED` : "all ok");
 process.exit(fails ? 1 : 0);

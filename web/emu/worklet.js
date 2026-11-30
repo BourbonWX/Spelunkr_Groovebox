@@ -336,6 +336,7 @@ if (typeof registerProcessor === "function") {
         if (ex.web_gen) {
           const sd = new Uint32Array(ex.memory.buffer, ex.web_gen_seeds(), 6);
           for (let i = 0; i < 6; i++) sd[i] = (m.seeds[i] >>> 0) | 1;
+          if (ex.web_gen_force && Array.isArray(m.force)) m.force.forEach((v, k) => ex.web_gen_force(k, v >>> 0));   // (/studio: the picked instruments)
           ex.web_gen(m.g >>> 0, m.key >>> 0, m.parts >>> 0, m.fresh ? 1 : 0);
           this.port.postMessage({ type: "gen", info: ex.web_gen_info() >>> 0, bpm: ex.web_bpm ? ex.web_bpm() : 0 });
         }
