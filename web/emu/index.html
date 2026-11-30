@@ -4233,7 +4233,7 @@ function tapeShow() {                                     // (the selected slot'
   p.append("From ");
   const a = document.createElement("a");
   a.href = tapePage(s.src.id); a.target = "_blank"; a.rel = "noopener"; a.textContent = s.src.t;
-  p.append(a, `, ${tapeAt(s.src.sec)} in: Attention K-Mart Shoppers, collected by Mark Davis, at the Internet Archive. A song code carries where this came from, not the sound.`);
+  p.append(a, `, ${tapeAt(s.src.sec)} in: Attention K-Mart Shoppers, collected by Mark Davis, at the Internet Archive. When shared through a code, the listener's browser fetches the same clip from the Internet Archive; the tapes are never stored on our servers.`);
 }
 // a stored sample (a code's, the playlist's): its sound from pcm16, or dug up again from its tape
 async function sampleOf(o) {
