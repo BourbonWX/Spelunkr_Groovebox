@@ -6105,12 +6105,14 @@ const TOUR = [                                           // (Ed: "cover every pa
   { t: "1 · START A SONG", el: "#newsong", x: () => "The <kbd>SONG</kbd> menu" + (phOn ? " (in <kbd>☰</kbd>)" : " at the top") + ": <kbd>NEW SONG</kbd> starts from nothing: no steps, the starting sounds, VAPOR off. "
       + "<kbd>ACCOMPANIMENT</kbd>, inspired by the Yamaha QY-70, makes a backing track to play over: pick a genre (house, jungle, drum &amp; bass, a samba, a waltz and more) and a key, "
       + "then tick the instruments you want: drums, percussion, chords, bass. SYNTH 3 and LEAD are left empty for your own tune and keys stay in key. Jam away! "
-      + "Like the chords but not the drums? Open it again with the same genre and key, tick only DRUMS: new drums, the rest kept. "
+      + "Like the chords but not the drums? Back in ACCOMPANIMENT, keep the same genre and key and tick only DRUMS: new drums, the rest kept. "
       + "<kbd>🎲 RANDOM SONG</kbd> writes a whole song, tune and all, in a genre the dice "
       + "pick. All three ask first, and <kbd>UNDO</kbd> next to them takes back the last thing you did, a pattern copied by mistake too "
       + "(click it again to put it back)." },
   { t: "2 · PLAY AND STOP", el: () => (phOn ? $("phplay") : document.querySelector(btnSel("PLAY"))), x: () => `<kbd>PLAY</kbd>${phOn ? " (the ▶ at the bottom)" : phoneMQ.matches ? "" : " (or the space bar)"} starts and stops the music. `
-      + "Leave it playing while you work: every change is heard on the next loop." },
+      + "Leave it playing while you work: every change is heard on the next loop. "
+      + "Hear crackles or dropouts (a phone, a slower computer, USB or Bluetooth speakers)? Turn on <kbd>AUDIO</kbd> ▸ <kbd>SMOOTH AUDIO</kbd>"
+      + (phOn ? " (in <kbd>☰</kbd>)" : "") + " and reload: a bigger buffer, a touch more delay on the keys. It's on by itself on phones." },
   { t: "3 · TEMPO, SWING, KEY", el: "#songbar", x: () => (phOn ? "In <kbd>☰</kbd>, the whole song's settings" : "The bar under the top buttons is the whole song's") + ": <kbd>TEMPO</kbd> (◀ ▶, or tap "
       + "<kbd>TAP</kbd> along with the beat you want), <kbd>SWING</kbd> (0% straight, 30–50% a lazy lo-fi bounce) and <kbd>KEY</kbd>: the home note "
       + "and the scale. Tick <i>keys stay in key</i> and every note you play lands in the scale, so nothing sounds wrong (a track of chops keeps its own keys)." },
@@ -6189,7 +6191,8 @@ const TOUR = [                                           // (Ed: "cover every pa
       + "and an <b>end</b> (the pink line and its <b>]</b>): grab one anywhere in the band beside its line and drag it; click the wave to add a chop, "
       + "double-click a line to remove one. <kbd>AUTO</kbd>, <kbd>4</kbd> <kbd>6</kbd> <kbd>8</kbd> <kbd>12</kbd> chop it again. "
       + "<kbd>AS CHOPS · BANK A</kbd> puts them on the track's keys C3 to B3; <kbd>BANK B</kbd> puts another sample's on C4 to B4 of the same track. "
-      + "A chop plays to its end however short the tap." },
+      + "A chop plays to its end however short the tap. To work closer in, <kbd>ZOOM</kbd> under the wave: <kbd>+</kbd> <kbd>−</kbd> and <kbd>FIT</kbd>, "
+      + (phOn ? "or pinch the wave with two fingers" : "or Ctrl (⌘ on a Mac) + the mouse wheel over the wave, or a pinch on a trackpad") + "; drag the strip beside them to move along." },
   { t: "23 · THE PADS", el: () => ($("padsgo").hidden ? $("screen") : $("padsgo")), x: () => "On a track that plays chops, <kbd>▦ PADS</kbd> on the screen "
       + "opens them as 12 pads, numbered like an MPC (1 bottom left), with <kbd>A</kbd> and <kbd>B</kbd> for the banks. Tap a pad to play it; with "
       + "<kbd>RECORD</kbd> on, your taps go into the pattern (without it, <kbd>KEEP THAT</kbd> can keep them as part of your jam), and the pads light whenever their chop plays. Under the pads, the bank's effects, on "
@@ -6204,7 +6207,7 @@ const TOUR = [                                           // (Ed: "cover every pa
       + "track if you like. RECORD LIVE, in the same menu, records you playing live instead." },
   { t: "26 · MAKE IT YOURS", el: ".railfoot", x: () => (phOn ? "In <kbd>☰</kbd>: " : "") + "<kbd>THEME</kbd> recolours the page (MALL NEON, GAME CART, PUBLIC ACCESS, SNOW DAY, LATE LATE SHOW), "
       + "<kbd>SCREEN</kbd> the groovebox's screen (it matches the theme unless you pick one), and <kbd>SKIN</kbd> restyles it all: PRIME TIME, "
-      + "SPGB AMP, AERO GLASS." },
+      + "SPGB AMP, AERO GLASS, MULTITRACKER and MUSIC SEQUENCER." },
   { t: "27 · HOVER TIPS", el: "#tipsbtn", x: () => (phOn || phoneMQ.matches ? "On a computer, pointing at anything shows what it does. "
       : "Point at anything on the page and a little box says what it does. Know your way around? ")
       + "<kbd>HELP</kbd> ▸ <kbd>HOVER TIPS</kbd> turns them off (and back on); this tour and the guide are in the same menu. That's a whole song: have fun!" },
