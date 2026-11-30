@@ -20,6 +20,7 @@ tar --exclude=./build --exclude=./.git --exclude='*/node_modules' --exclude=./ou
 
 # the licences
 cp LICENSE "$OUT/LICENSE.txt"
+cp docs/reference/spelunkr-reference.pdf "$OUT/spelunkr-reference.pdf"   # (HELP ▸ REFERENCE: tools/make_reference_pdf.py)
 mkdir -p "$OUT/licenses"
 cp LICENSES/*.txt "$OUT/licenses/"
 cp CREDITS.md "$OUT/licenses/CREDITS.md"

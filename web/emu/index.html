@@ -1643,10 +1643,12 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
     <div class="dd">
       <button class="btn ddbtn" id="ddhelp" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="ddhelpm">HELP <i aria-hidden="true">&#9662;</i></button>
       <div class="ddm" id="ddhelpm" role="menu" aria-label="Help" hidden>
-        <button class="btn ddi" id="helpbtn" type="button" role="menuitem" title="A quick tour of the groovebox">TOUR<small>a walk through a whole song</small></button>
+        <button class="btn ddi" id="helpbtn" type="button" role="menuitem" title="A quick tour of the groovebox">TOUR<small>a two-minute start</small></button>
+        <a class="btn ddi" id="refbtn" href="spelunkr-reference.pdf" target="_blank" rel="noopener" role="menuitem" title="Everything, explained: a searchable PDF, in a new tab">REFERENCE<small>everything, explained (PDF)</small></a>
         <a class="btn ddi" id="guidebtn" href="guide.html" target="_blank" rel="noopener" role="menuitem" title="The guide, in a new tab">GUIDE<small>the written guide, new tab</small></a>
         <a class="btn ddi" id="manualbtn" href="manual.html" target="_blank" rel="noopener" role="menuitem" title="The manual: the device under the hood">MANUAL<small>every page and setting</small></a>
         <button class="btn ddi" id="tipsbtn" type="button" role="menuitemcheckbox" aria-checked="true" title="Turn the pop-up help you get when you point at something on or off">HOVER TIPS: ON<small>the help when you point at things</small></button>
+        <button class="btn ddi" id="popbtn" type="button" role="menuitemcheckbox" aria-checked="true" title="The short tips that pop up the first time you open something new">POP-UP TIPS: ON<small>a tip the first time you open something</small></button>
       </div>
     </div>
   </nav>
@@ -2870,6 +2872,7 @@ function showGuide(g) {
   if (g.play && !mainPlayed && pl.n) plStop("STOPPED: your own song is playing");   // (PLAY on the groovebox: the playlist stops)
   mainPlayed = !!g.play;
   G = g;
+  try { tipsGuide(g); } catch {}                          // (a first-use tip the device's state brings up: LEAD, PATTERNS, ...)
   const pos = (k) => g.tracks[k].pos, order = [...g.tracks.keys()].sort((a, b) => pos(a) - pos(b));
   const sel = g.tracks[g.sel], letter = (p) => "ABCDEF"[p] ?? "-";
   songBar(g);
@@ -3270,6 +3273,7 @@ function midiBind() {
         }
       }
     };
+  if (ins.length) try { tipMaybe("midi"); } catch {}
   if (ins.length) midiShow(ins.length > 1 ? `${ins.length} KEYBOARDS` : (ins[0].name || "KEYBOARD").toUpperCase().slice(0, 18), "ok",
     "MIDI: " + ins.map((i) => i.name || "a keyboard").join(", ") + " connected. Play it: the notes go to " +
     ($("midiroute").value === "1" ? "the picked track." : "the tracks by channel (1 DRUMS, 2 SYNTH 1, 3 SYNTH 2, 4 SYNTH 3)."));
@@ -4452,6 +4456,7 @@ function setPane(pn, quiet) {
   try { sidePlace(); } catch {}                           // (the controls: beside the device, or under the screen on JAM PADS)
   if (pn === "polish") requestAnimationFrame(() => { try { eqDraw(); } catch {} });
   try { localStorage.setItem(PANEKEY, pn); } catch {}
+  if (!quiet && pn !== "tracks") try { tipMaybe(pn); } catch {}   // (its first-use tip)
 }
 for (const b of document.querySelectorAll(".tab[data-pane]")) if (b.id !== "smpgo") b.addEventListener("click", () => setPane(b.dataset.pane));
 $("railplay").addEventListener("click", () => $("playlistbtn").click());
@@ -6089,150 +6094,115 @@ $("randsong").addEventListener("click", () => newSong(true));
 // ------------------------------------------------------------------ first-run help: a short tour, once (? brings it back)
 const TOURKEY = "spelunkr-groovebox-tour";
 const btnSel = (dev) => `.face .btn[data-dev="${dev}"]`;
-const TOUR = [                                           // (Ed: "cover every part of the song creation process from new
-  // song all the way to export"; Nov 22: "include everything as it currently stands"; Nov 25: "scrub walkthrough with all
-  // our features to date"; each step points at what it talks about, `el` a selector or a function (a phone: what it shows))
-  { t: "WELCOME", el: null, x: () => "This tour walks you through a whole song, from a blank page to a WAV you can use. "
-      + (firstSongOn ? "The song loaded now is <b>MARÉ SEIS</b>, a bossa in 6/8 made on this groovebox (slowed down with VAPOR): "
-        + "press <kbd>PLAY</kbd> to hear it, and pull it apart as you go. " : "")
-      + (phOn ? "On a phone the screen stays at the top and the panels are cards under it: tap DEVICE, MIX, TRACKS, VAPOR, JAM, POLISH or SAMPLES, "
-        + "or swipe a card sideways. <kbd>▶</kbd>, <kbd>●</kbd> and <kbd>KEYS</kbd> float at the bottom; <kbd>☰</kbd> holds the menus, the tempo and key, and the looks. "
-        : "The side menu on the left picks the panel under the groovebox: TRACKS, VAPOR, SAMPLES, POLISH, JAM PADS. ")
-      + "The groovebox's screen is a touch screen too: drag its boxes, click its key hints and steps. "
-      + "Each step lights up what to use: try it, then press <kbd>NEXT</kbd>. "
-      + (phoneMQ.matches ? "" : "Hover over anything on the page to see what it does. ")
-      + "<kbd>HELP</kbd>" + (phOn ? " (in <kbd>☰</kbd>)" : " at the top") + " brings this tour back and opens the written guide." },
-  { t: "1 · START A SONG", el: "#newsong", x: () => "The <kbd>SONG</kbd> menu" + (phOn ? " (in <kbd>☰</kbd>)" : " at the top") + ": <kbd>NEW SONG</kbd> starts from nothing: no steps, the starting sounds, VAPOR off. "
-      + "<kbd>ACCOMPANIMENT</kbd>, inspired by the Yamaha QY-70, makes a backing track to play over: pick a genre (house, jungle, drum &amp; bass, a samba, a waltz and more) and a key, "
-      + "then tick the instruments you want: drums, percussion, chords, bass. SYNTH 3 and LEAD are left empty for your own tune and keys stay in key. Jam away! "
-      + "Like the chords but not the drums? Back in ACCOMPANIMENT, keep the same genre and key and tick only DRUMS: new drums, the rest kept. "
-      + "<kbd>🎲 RANDOM SONG</kbd> writes a whole song, tune and all, in a genre the dice "
-      + "pick. All three ask first, and <kbd>UNDO</kbd> next to them takes back the last thing you did, a pattern copied by mistake too "
-      + "(click it again to put it back)." },
-  { t: "2 · PLAY AND STOP", el: () => (phOn ? $("phplay") : document.querySelector(btnSel("PLAY"))), x: () => `<kbd>PLAY</kbd>${phOn ? " (the ▶ at the bottom)" : phoneMQ.matches ? "" : " (or the space bar)"} starts and stops the music. `
-      + "Leave it playing while you work: every change is heard on the next loop. "
-      + "Hear crackles or dropouts (a phone, a slower computer, USB or Bluetooth speakers)? Turn on <kbd>AUDIO</kbd> ▸ <kbd>SMOOTH AUDIO</kbd>"
-      + (phOn ? " (in <kbd>☰</kbd>)" : "") + " and reload: a bigger buffer, a touch more delay on the keys. It's on by itself on phones." },
-  { t: "3 · TEMPO, SWING, KEY", el: "#songbar", x: () => (phOn ? "In <kbd>☰</kbd>, the whole song's settings" : "The bar under the top buttons is the whole song's") + ": <kbd>TEMPO</kbd> (◀ ▶, or tap "
-      + "<kbd>TAP</kbd> along with the beat you want), <kbd>SWING</kbd> (0% straight, 30–50% a lazy lo-fi bounce) and <kbd>KEY</kbd>: the home note "
-      + "and the scale. Tick <i>keys stay in key</i> and every note you play lands in the scale, so nothing sounds wrong (a track of chops keeps its own keys)." },
-  { t: "4 · PICK A TRACK", el: "#grows", x: () => "Each row is a track: DRUMS, PERC, three synths, and LEAD near the bottom (the JAM row under it holds what you jam: card 17). Click a row to work on it: "
-      + "the keys, the screen and the controls follow. <kbd>M</kbd> mutes a track, <kbd>S</kbd> plays it alone. Start with <kbd>DRUMS</kbd>." },
-  { t: "5 · PICK ITS SOUND", el: "#wheels", x: () => "<kbd>SOUNDS</kbd> ◀ ▶ steps through the sounds for that track: dusty lo-fi kits (CRATE, BEDROOM), "
-      + "80s drum machines (VAPOR 808, LINN, GATED), chiptune kits (NES, GAMEBOY, SNES); on the synths pianos, vibes, sax, chip sounds and more." },
-  { t: "6 · MAKE A BEAT", el: () => document.querySelector(phoneMQ.matches ? "#grows" : "#grows .grow:first-child .tools"),
-    x: () => (phoneMQ.matches ? "Hold <kbd>STEPS</kbd> and press B for a beat, G for a random one, C to clear. "
-      : "Click <kbd>BEAT</kbd> on the DRUMS row for a basic beat, <kbd>RANDOM</kbd> for a random one, <kbd>VARY</kbd> to change a few steps, "
-      + "<kbd>CLEAR</kbd> to start over. Every row has them (BEAT on the drum rows). ")
-      + "Tap <kbd>STEPS</kbd> to see every step: <kbd>ROW</kbd> picks a step, <kbd>COLUMN</kbd> a drum, the third control turns it on or off. "
-      + "Or use the screen itself: click a step to go there, click it again to turn the hit on or off, and drag it (or use the mouse wheel) to scroll." },
-  { t: "7 · PLAY THE KEYS", el: ".keybar", x: () => (phoneMQ.matches ? "Play on these keys. "
-      : "Play on these keys, or on your computer keyboard: <kbd>Z</kbd> to <kbd>M</kbd> and <kbd>Q</kbd> to <kbd>O</kbd>. ")
-      + "<kbd>OCT −</kbd> and <kbd>OCT +</kbd> move up and down. On a drum track each key is a drum. "
-      + (phOn ? "<kbd>KEYS</kbd> on the bar at the bottom slides them up and down." : "The tab on top (<kbd>▼ HIDE KEYS</kbd>) slides them out of the way; the computer keys still play.") },
-  { t: "8 · MIDI KEYBOARDS AND KNOBS", el: () => $("midilearn").closest(".sb"), x: () => phoneMQ.matches
-      ? "A MIDI keyboard works on a computer (Chrome, Edge, Firefox): plug it in and <kbd>MIDI</kbd> shows its name. <kbd>LEARN</kbd> links its knobs to the page."
-      : "Plug in a MIDI keyboard: <kbd>MIDI</kbd> shows its name and it plays the track you've picked. Got knobs, faders or pads on it? "
-      + "Click <kbd>LEARN</kbd>, click anything on the page (a fader, a control, a button, an FX pad), then move a knob: linked. "
-      + "Right-click a link while learning to forget it. The links stay in this browser." },
-  { t: "9 · RECORD A PART", el: () => (phOn ? $("phrec") : document.querySelector(btnSel("REC"))), x: () => "Click a synth row (SYNTH 1) and pick its sound. With the music stopped, tap <kbd>RECORD</kbd>" + (phOn ? " (the ● at the bottom)" : "") + ": "
-      + "it asks whether you want a metronome (two bars of clicks count you in, then they keep time). Then the music starts and what you play on "
-      + "the keys goes into the loop. Tap <kbd>RECORD</kbd> again to stop recording (the music keeps going), <kbd>PLAY</kbd> to stop. "
-      + "Tap RECORD while it's already playing and it just records, no metronome. Do the same for a bass on SYNTH 2." },
-  { t: "10 · THE LEAD", el: "#grows .grow.lead", x: () => "<kbd>LEAD</kbd> is a voice over everything, for the tune on top, and it works "
-      + "differently from the other tracks. They hold <b>steps</b> on a grid (the tracker shows them, you edit them one by one); LEAD holds a "
-      + "<b>take</b>: what you play, exactly as you play it, with your timing and feel, like tape. Click its row (or step <kbd>TRACK</kbd> past "
-      + "SYNTH 3), pick its sound with <kbd>SOUNDS</kbd> (a theremin, FM, sampled and GENESIS sounds) and record it with <kbd>RECORD</kbd>. "
-      + "Each pattern keeps its own take and loops it with the pattern (during the SONG, a take goes into the pattern playing then); takes "
-      + "add up, <kbd>UNDO</kbd> takes the last one back, <kbd>CLEAR</kbd> on its row empties it. About 75 notes a pattern. "
-      + "It's saved, exported and shared with the song like everything else. Played without RECORD, it isn't lost either: "
-      + "<kbd>KEEP THAT</kbd> keeps it as part of your jam (card 17)." },
-  { t: "11 · SHAPE THE SOUND", el: "#knobs", x: () => "These four controls change the selected track's sound: its tone, its decay, WOW and AGE on the sampled ones. "
-      + "<kbd>SOUND</kbd> shows more of its settings; <kbd>POWER USER</kbd> " + (phOn ? "in <kbd>☰</kbd>" : phoneMQ.matches ? "at the top" : "in the side menu")
-      + " shows everything (envelope, wobble, arpeggio, scale) and the device's own names." },
-  { t: "12 · MORE PATTERNS", el: btnSel("GLO"), x: () => "A pattern is a loop of every track. Tap <kbd>MIX</kbd>: patterns A to F on the white keys "
-      + (phoneMQ.matches ? "C to A" : "C to A (computer keys Z to N)") + ". Tap D (X) for a new, empty pattern B, or hold C (Z) and tap D (X) to copy A into B. "
-      + "Change it (a fill, a chorus, a drop). The columns below show your patterns: click one to play it next." },
-  { t: "13 · ARRANGE THE SONG", el: btnSel("GLO"), x: () => "Tap <kbd>MIX</kbd> again: the SONG screen. Easiest way: tap <kbd>RECORD</kbd> there, "
-      + "press <kbd>PLAY</kbd>, and click the patterns below as the music goes (each one starts when the loop comes round); press <kbd>PLAY</kbd> to stop. "
-      + "What you played becomes the song's parts, and the columns show them. <kbd>PLAY</kbd> on the SONG screen plays the song." },
-  { t: "14 · MIX IT", el: "#mixer", x: () => "The <kbd>MIXER</kbd>: a fader a track (and LEAD), the small slider above it pans left or right, "
-      + "<kbd>M</kbd> mutes, <kbd>S</kbd> solos, a name picks the track. <kbd>OUT</kbd> shows the whole song's level: if its light turns red, "
-      + "bring things down a little. For reverb too, tap <kbd>HOME</kbd> on the home screen (its button says MIXER). <kbd>VOLUME</kbd>, with the controls, is everything." },
-  { t: "15 · FX PADS", el: ".pads", x: () => "This is <kbd>JAM PADS</kbd> (" + (phOn ? "the JAM card" : "in the side menu") + "): for playing over your song. "
-      + "The screen goes to the FX keys, and the tracks below stay live: mute, solo, click a pattern to play it next. <kbd>TRACKS</kbd> takes you back. Hold a pad and drag to bend the selected track: FILTER · GATE darkens, thins and chops it; "
-      + "ECHO · FLANGE throws echoes and jets. Let go and it snaps back, unless <kbd>LOCK</kbd> is on: then it stays where you leave it, "
-      + "on that track, and it's saved with the song. Your moves on the pads can be kept too: see <kbd>KEEP THAT</kbd> (card 17)." },
-  { t: "16 · FX KEYS AND EFFECTS", el: btnSel("FX"), x: () => "On <kbd>JAM PADS</kbd> the keys glitch the whole mix while you hold them: stutter, tunnel, "
-      + "jumps, crush (the screen shows which key does what); tap <kbd>FX KEYS OFF</kbd> and they play notes again. Everywhere else this button is "
-      + "<kbd>EFFECTS</kbd>: the picked track's reverb, delay and chorus sends, distortion, an INSERT effect (phaser, flanger, filter, crush, ducking, "
-      + "beat repeat) and the SLICER; tap it again for the next page, through to the reverb's, delay's and chorus's own settings." },
-  { t: "17 · KEEP YOUR JAM", el: "#jamsb", x: () => "Whatever you play over the song while it plays is remembered: notes on the keys or a MIDI keyboard, LEAD "
-      + "played without RECORD, the PADS, the FX keys, the FX pads' moves, mutes, faders and pans. <kbd>KEEP THAT</kbd> ("
-      + (phOn ? "in <kbd>☰</kbd>, or <kbd>KEEP</kbd> at the bottom" : "here in the song bar") + ") keeps your last jam: from then on it "
-      + "plays back with the song every time you press PLAY, and it's saved, exported and shared with it. Turn on <kbd>JAM REC</kbd> and each jam "
-      + "is kept by itself when you stop. Another pass replaces only what you touched, where you touched it, so you can build it up: the pads "
-      + "one time through, FX sweeps the next. The <b>JAM</b> row under LEAD shows it: <kbd>M</kbd> mutes it, <kbd>CLEAR</kbd> empties it, "
-      + "<kbd>UNDO</kbd> takes back the last keep. It runs from when you press PLAY, so start your jam from the top of the song." },
-  { t: "18 · MAKE IT VAPOR", el: ".vapor", x: () => "<kbd>VAPOR</kbd> (" + (phOn ? "its card" : "in the side menu") + ") makes the whole song sound like old gear. The drop-down picks the kind. "
-      + "<b>DIGITAL VAPOR</b> emulates analog equipment with four controls: slow the record down, warp the tape, add crackle and crunch; "
-      + "tap <kbd>VAPORIZE</kbd> for new amounts every tap. <b>ANALOG VAPOR</b> runs your song through a Fostex X-28 cassette 4-track, "
-      + "measured from a test tape: <kbd>REAL SPEED</kbd> (the tape's sound, your tempo kept), <kbd>SLOW</kbd> and <kbd>SLOWER</kbd>, with <kbd>BOLBY NR</kbd> (less hiss) and <kbd>TRIM</kbd> (how hot it goes on the tape: more squeeze and harmonics), and the deck's own <kbd>EQ LO</kbd> and <kbd>EQ HI</kbd>. <kbd>OFF</kbd> takes either off. It's saved with the song." },
-  { t: "19 · POLISH IT", el: "#polish .pmods", x: () => "<kbd>POLISH</kbd> finishes the mix. The <b>COMPRESSOR</b> squeezes one track, "
-      + "or just the kick or snare (it starts on PUNCH on the kick, a classic); the <b>SIDECHAIN</b> makes the tracks you pick dip at each kick "
-      + "(the classic pump); the <b>EQ</b> shapes the whole song's tone (try the presets); the <b>EXCITER</b> adds "
-      + "sparkle or bass you can hear on small speakers. Picking a preset turns it on; it's saved with the song." },
-  { t: "20 · YOUR OWN SAMPLES", el: () => (phOn ? document.querySelector('.phdot[data-c="samples"]') : $("smpgo")), x: () => "<kbd>SAMPLES</kbd> takes you to your own sounds: load a file (a long one keeps its first 30 seconds) or dig up a tape (next), "
-      + "trim it (the orange edges), hear it (<kbd>■ STOP</kbd> stops it), and put it on a track as a synth, as chops, or as a drum kit." },
-  { t: "21 · DIG A TAPE", el: "#tapedig", x: () => "<kbd>📼 DIG A TAPE</kbd> pulls a random 30 second clip from <i>Attention K-Mart Shoppers</i>: about 175 hours of real "
-      + "in-store tapes from the 70s to the 90s, saved by a former Kmart employee and kept at the Internet Archive. That's over 21,000 different "
-      + "sections of audio, and a dig can start at any moment of any tape. Every tap is a new crate to dig through." },
-  { t: "22 · CHOP IT", el: "#smpwave", x: () => "A sample comes in chopped at its hits, up to 12 chops. Each has a <b>start</b> (the yellow line and its number) "
-      + "and an <b>end</b> (the pink line and its <b>]</b>): grab one anywhere in the band beside its line and drag it; click the wave to add a chop, "
-      + "double-click a line to remove one. <kbd>AUTO</kbd>, <kbd>4</kbd> <kbd>6</kbd> <kbd>8</kbd> <kbd>12</kbd> chop it again. "
-      + "<kbd>AS CHOPS · BANK A</kbd> puts them on the track's keys C3 to B3; <kbd>BANK B</kbd> puts another sample's on C4 to B4 of the same track. "
-      + "A chop plays to its end however short the tap. To work closer in, <kbd>ZOOM</kbd> under the wave: <kbd>+</kbd> <kbd>−</kbd> and <kbd>FIT</kbd>, "
-      + (phOn ? "or pinch the wave with two fingers" : "or Ctrl (⌘ on a Mac) + the mouse wheel over the wave, or a pinch on a trackpad") + "; drag the strip beside them to move along." },
-  { t: "23 · THE PADS", el: () => ($("padsgo").hidden ? $("screen") : $("padsgo")), x: () => "On a track that plays chops, <kbd>▦ PADS</kbd> on the screen "
-      + "opens them as 12 pads, numbered like an MPC (1 bottom left), with <kbd>A</kbd> and <kbd>B</kbd> for the banks. Tap a pad to play it; with "
-      + "<kbd>RECORD</kbd> on, your taps go into the pattern (without it, <kbd>KEEP THAT</kbd> can keep them as part of your jam), and the pads light whenever their chop plays. Under the pads, the bank's effects, on "
-      + "all its chops at once: <kbd>PITCH</kbd> (the speed goes with it, like an old SP sampler: lower is slower), <kbd>REV</kbd>, <kbd>CRUSH</kbd> "
-      + "and <kbd>SAT</kbd>; each bank keeps its own. <kbd>✕</kbd> brings the screen back." },
-  { t: "24 · SAVE AND SHARE", el: "#share", x: () => "Your song saves in this browser by itself. <kbd>FILE</kbd> ▸ SAVE PROJECT downloads a project file (your samples too, signed by this browser so OPEN can tell if it was changed) "
-      + "and OPEN PROJECT brings it back. <kbd>SHARE</kbd> ▸ SHARE THIS SONG gives a short code (SPGB_…) and a link, carrying the samples, VAPOR, "
-      + "POLISH, locked FX pads and the jam you kept: whoever opens the link, or types the code into SHARE ▸ OPEN A CODE, hears your song and can "
-      + "carry on from it. A code lasts a month from when it was made; each SHARE makes a new one. <kbd>PLAYLIST</kbd> plays up to 10 codes back to "
-      + "back, like an album." },
-  { t: "25 · EXPORT", el: "#bounce", x: () => "<kbd>AUDIO</kbd> ▸ EXPORT WAV makes the WAV: the song once through (or the pattern looped), with a WAV for each "
-      + "track if you like. RECORD LIVE, in the same menu, records you playing live instead." },
-  { t: "26 · MAKE IT YOURS", el: ".railfoot", x: () => (phOn ? "In <kbd>☰</kbd>: " : "") + "<kbd>THEME</kbd> recolours the page (MALL NEON, GAME CART, PUBLIC ACCESS, SNOW DAY, LATE LATE SHOW), "
-      + "<kbd>SCREEN</kbd> the groovebox's screen (it matches the theme unless you pick one), and <kbd>SKIN</kbd> restyles it all: PRIME TIME, "
-      + "SPGB AMP, AERO GLASS, MULTITRACKER and MUSIC SEQUENCER." },
-  { t: "27 · HOVER TIPS", el: "#tipsbtn", x: () => (phOn || phoneMQ.matches ? "On a computer, pointing at anything shows what it does. "
-      : "Point at anything on the page and a little box says what it does. Know your way around? ")
-      + "<kbd>HELP</kbd> ▸ <kbd>HOVER TIPS</kbd> turns them off (and back on); this tour and the guide are in the same menu. That's a whole song: have fun!" },
+// THE TOUR, short (Ed, Nov 30 2026: "strip it down to the bare essentials with pop-up tips when people go to that
+// feature"): seven cards, silence to a song in a couple of minutes. Everything else is a TIP the first time someone opens
+// it (POPTIPS below), the guide, and the reference PDF (HELP ▸ REFERENCE: docs/reference, the old 28 cards in full)
+const TOUR = [
+  { t: "WELCOME", el: () => (phOn ? $("phplay") : document.querySelector(btnSel("PLAY"))), x: () => "Hi! This is a groovebox: a little music studio in your browser. "
+      + (firstSongOn ? "The song loaded now, <b>MARÉ SEIS</b>, was made right here. " : "")
+      + `Press <kbd>PLAY</kbd>${phOn ? " (the ▶ at the bottom)" : phoneMQ.matches ? "" : " (or the space bar)"} to hear it. Six quick cards and you'll be making your own.` },
+  { t: "1 · START A SONG", el: "#generate", x: () => "<kbd>SONG</kbd> ▸ <kbd>ACCOMPANIMENT</kbd>" + (phOn ? " (in <kbd>☰</kbd>)" : "")
+      + " builds you a backing track: pick a genre and a key, and it plays drums, chords and bass for you to jam over. "
+      + "<kbd>NEW SONG</kbd> starts blank. <kbd>UNDO</kbd> takes anything back." },
+  { t: "2 · PLAY ALONG", el: "#grows", x: () => (phOn ? "Tap a row to pick a track" : "Click a row to pick a track")
+      + " (<b>SYNTH 3</b> is saved for you), then play " + (phOn ? "the keys: <kbd>KEYS</kbd> at the bottom brings them up." : "the keys below, or your computer keyboard: Z to M and Q to O.")
+      + " <kbd>SOUNDS</kbd> ◀ ▶ changes its instrument." },
+  { t: "3 · RECORD IT", el: () => (phOn ? $("phrec") : document.querySelector(btnSel("REC"))), x: () => "Tap <kbd>RECORD</kbd>"
+      + (phOn ? " (the ●)" : "") + ": a count-in, then whatever you play goes into the loop. Tap it again to stop recording. Didn't like it? <kbd>UNDO</kbd>." },
+  { t: "4 · MAKE IT VAPOR", el: () => (phOn ? document.querySelector('.phdot[data-c="vapor"]') || $("phmenu") : document.querySelector('.tab[data-pane="vapor"]')),
+    x: () => "<kbd>VAPOR</kbd> makes the whole song sound like old gear: a slowed-down record, warped tape, a real cassette deck. Open it and tap <kbd>VAPORIZE</kbd>." },
+  { t: "5 · SHARE IT", el: "#share", x: () => "Your song saves in this browser by itself. <kbd>SHARE</kbd> gives you a code anyone can open; "
+      + "<kbd>AUDIO</kbd> ▸ <kbd>EXPORT WAV</kbd> makes a file." },
+  { t: "6 · THERE'S MORE", el: "#helpbtn", x: () => "The first time you open something new (SAMPLES, POLISH, JAM PADS, the LEAD and more), a short tip explains it. "
+      + "<kbd>HELP</kbd>" + (phOn ? " (in <kbd>☰</kbd>)" : "") + " has this tour, the guide and the full reference. Have fun!" },
 ];
+// POPTIPS: one card the first time someone gets to a feature (Ed, Nov 30: "pop-up tips when people go to that feature"),
+// never during the tour, one at a time; seen ones kept in localStorage; HELP ▸ POP-UP POPTIPS turns them off (on again:
+// they all come back). `on(g)`: the guide's test for the ones the device's state brings up (showGuide)
+const TIPKEY = "spelunkr-groovebox-tipsseen", TIPOFFKEY = "spelunkr-groovebox-popups";
+const POPTIPS = {
+  vapor: { t: "VAPOR", el: ".vapor", x: () => "Makes the whole song sound like old gear. <b>DIGITAL VAPOR</b>: slow the record, warp the tape, add crackle and crunch "
+      + "(<kbd>VAPORIZE</kbd> rolls new amounts). <b>ANALOG VAPOR</b>: a real Fostex cassette deck, at REAL SPEED, SLOW or SLOWER. <kbd>OFF</kbd> takes it off." },
+  samples: { t: "SAMPLES", el: "#tapedig", x: () => "Your own sounds. <kbd>LOAD A FILE</kbd>, or <kbd>📼 DIG A TAPE</kbd> for 30 random seconds of an old Kmart in-store tape. "
+      + "It comes in chopped at the hits: drag the yellow and pink lines, click the wave to add a chop, <kbd>ZOOM</kbd> to work closer. "
+      + "Then put it on a track: as a synth, as chops on the keys, or as a drum kit." },
+  polish: { t: "POLISH", el: "#polish .pmods", x: () => "Finishing touches for the whole mix. <b>COMPRESSOR</b> tightens a track (the kick, to start), "
+      + "<b>SIDECHAIN</b> makes the others pump with the kick, <b>EQ</b> shapes the tone (try the presets), <b>EXCITER</b> adds sparkle. Tap one to turn it on." },
+  jam: { t: "JAM PADS", el: ".pads", x: () => "For playing over your song. Hold a pad and drag: <b>FILTER · GATE</b> darkens and chops the picked track, "
+      + "<b>ECHO · FLANGE</b> throws echoes. <kbd>LOCK</kbd> keeps it where you let go. Here the keys glitch the whole mix while you hold them: stutter, tunnel, crush." },
+  lead: { t: "THE LEAD", el: "#grows .grow.lead", on: (g) => g.lead && g.lead.f, x: () => "A voice on top of everything, for your tune. "
+      + "Unlike the other tracks it records exactly what you play, timing and feel, like tape: pick its sound with <kbd>SOUNDS</kbd>, then <kbd>RECORD</kbd>. "
+      + "<kbd>CLEAR</kbd> on its row empties it." },
+  pads: { t: "THE PADS", el: "#padsv", x: () => "Your chops as 12 pads, like an MPC: tap to play, with <kbd>RECORD</kbd> on they go into the pattern. "
+      + "Under them, the bank's <kbd>PITCH</kbd>, <kbd>REV</kbd>, <kbd>CRUSH</kbd> and <kbd>SAT</kbd>. <kbd>✕</kbd> brings the screen back." },
+  patterns: { t: "PATTERNS", el: "#screen", on: (g) => g.page === "PATTERNS", x: () => "A pattern is one loop of every track: you have six, A to F, on the white keys. "
+      + "A key goes to that pattern (a new one starts empty); hold one and tap another to copy it there. Tap <kbd>MIX</kbd> again to arrange them into a song." },
+  song: { t: "ARRANGE THE SONG", el: "#screen", on: (g) => g.page === "SONG", x: () => "The easy way: tap <kbd>RECORD</kbd>, press <kbd>PLAY</kbd>, "
+      + "and tap the patterns in the order you want as the music goes. Stop, and that's your song: <kbd>PLAY</kbd> here plays it start to finish." },
+  steps: { t: "THE STEPS", el: "#screen", on: (g) => g.page === "STEPS", x: () => "Every step of the track, like an old tracker: rows are steps going down. "
+      + "Click a step to go there and again to turn it on or off; scroll with the mouse wheel or by dragging. <kbd>STEPS</kbd> held + B, G or C: a beat, a random one, clear." },
+  effects: { t: "EFFECTS", el: "#screen", on: (g) => g.page === "SENDS", x: () => "The picked track's reverb, delay and chorus, its distortion, an insert effect and the slicer. "
+      + "Tap <kbd>EFFECTS</kbd> again for the next page. On <kbd>JAM PADS</kbd> the same button turns the keys into glitches instead." },
+  jamkeep: { t: "KEEP THAT JAM", el: "#jamsb", on: (g) => g.play && g.jam && g.jam.tk > 0, x: () => "Everything you play over the song is remembered: keys, pads, FX, faders. "
+      + "Liked it? <kbd>KEEP THAT</kbd> makes it part of the song, played back every time and shared with it. <kbd>JAM REC</kbd> keeps every jam by itself." },
+  midi: { t: "YOUR MIDI KEYBOARD", el: () => $("midilearn").closest(".sb"), x: () => "Found it: play it and it plays the picked track. "
+      + "Got knobs or faders on it? <kbd>LEARN</kbd>, click anything on the page, then move a knob: linked." },
+};
+let tipNow = null, tipSeen = {}, tipsOn2 = true, tipWait = 0;
+try { tipSeen = JSON.parse(localStorage.getItem(TIPKEY) || "{}") || {}; tipsOn2 = localStorage.getItem(TIPOFFKEY) !== "off"; } catch {}
+function tipMaybe(id) {                                   // (shown a moment later, once the page has settled; at most one)
+  if (!tipsOn2 || tipSeen[id] || tipNow || !POPTIPS[id] || !node || boxMode() || !$("tour").hidden || tipWait) return;
+  tipWait = setTimeout(() => {
+    tipWait = 0;
+    if (tipSeen[id] || tipNow || !$("tour").hidden || !node) return;
+    const el = typeof POPTIPS[id].el === "function" ? POPTIPS[id].el() : document.querySelector(POPTIPS[id].el);
+    if (!el || !el.getClientRects().length) return;        // (not on screen after all: next time)
+    tipSeen[id] = 1;
+    try { localStorage.setItem(TIPKEY, JSON.stringify(tipSeen)); } catch {}
+    tourShow(-2, { ...POPTIPS[id], id });
+  }, 700);
+}
+function tipsGuide(g) { for (const [id, tp] of Object.entries(POPTIPS)) if (tp.on && !tipSeen[id] && tp.on(g)) { tipMaybe(id); return; } }
+function popShowState() {
+  const b = $("popbtn");
+  b.firstChild.textContent = "POP-UP TIPS: " + (tipsOn2 ? "ON" : "OFF");
+  b.setAttribute("aria-checked", String(tipsOn2));
+}
+
 let tourAt = -1, tourEl = null;
-function tourShow(i) {
+function tourShow(i, tip) {                               // (tip: a POPTIPS card through the same box: GOT IT / No more tips)
   if (tourEl) tourEl.classList.remove("tour-hi");
   tourEl = null;
   tourAt = i;
-  if (i < 0 || i >= TOUR.length) {
+  tipNow = tip || null;
+  if (!tip && i === -3) { $("tour").hidden = true; return; }   // (a tip closed)
+  if (!tip && (i < 0 || i >= TOUR.length)) {
     ddClose();
     try { if (phOn) phMenu(false); } catch {}
     $("tour").hidden = true;
     try { localStorage.setItem(TOURKEY, "done"); } catch {}
     return;
   }
-  const st = TOUR[i];
+  const st = tip || TOUR[i];
   $("tour").hidden = false;
+  $("tour").classList.toggle("tip", !!tip);
   $("tourtitle").textContent = st.t;
-  $("tourstep").textContent = `${i + 1} of ${TOUR.length}`;
+  $("tourstep").textContent = tip ? "TIP" : `${i + 1} of ${TOUR.length}`;
   $("tourtext").innerHTML = st.x();
-  $("tourback").hidden = i === 0;
-  $("tournext").textContent = i === TOUR.length - 1 ? "DONE" : "NEXT";
-  $("tourskip").hidden = i === TOUR.length - 1;
+  $("tourback").hidden = !!tip || i === 0;
+  $("tournext").textContent = tip ? "GOT IT" : i === TOUR.length - 1 ? "DONE" : "NEXT";
+  $("tourskip").hidden = !tip && i === TOUR.length - 1;
+  $("tourskip").textContent = tip ? "No more tips" : "Skip the tour";
   tourEl = typeof st.el === "function" ? st.el() : st.el ? document.querySelector(st.el) : null;
+  if (tip) {                                              // (a tip: where the person already is, nothing opened; its part
+    if (tourEl) {                                         //  scrolled into view only if it's off the screen)
+      const r = tourEl.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > innerHeight) tourEl.scrollIntoView({ block: "nearest", behavior: "auto" });
+      tourEl.classList.add("tour-hi");
+    }
+    tourPlace(true);
+    return;
+  }
   ddClose();
   if (tourEl && tourEl.closest(".keybar")) setKeysHidden(false);   // (the keys pulled back up for the card about them)
   if (tourEl && tourEl.closest(".fxpad")) setPane("jam");
@@ -6247,6 +6217,9 @@ function tourShow(i) {
     tourEl.classList.add("tour-hi");
     if (!tourEl.closest(".keybar")) tourEl.scrollIntoView({ block: "center", behavior: "auto" });
   }
+  tourPlace(false);
+}
+function tourPlace(still) {                               // (the card where it doesn't cover what it points at; still: never scroll the page)
   const card = $("tour");                              // over what it points at: the card goes beside it instead
   card.classList.remove("high");
   card.style.top = card.style.left = card.style.bottom = card.style.transform = "";
@@ -6268,6 +6241,7 @@ function tourShow(i) {
       else if (a.top - 10 - h >= 6) put(a.top - 10 - h);
       else if (innerWidth >= 900 && (a.left - w - 12 >= 6 || a.right + 12 + w <= innerWidth - 6))
         put(Math.max(6, Math.min(kb - h - 6, a.top)), a.left - w - 12 >= 6 ? a.left - w - 12 : a.right + 12);
+      else if (still) put(6);
       else {
         window.scrollBy(0, a.top - 8);
         a = tourEl.getBoundingClientRect();
@@ -6275,13 +6249,27 @@ function tourShow(i) {
       }
     }
   }
-  $("tournext").focus({ preventScroll: true });
+  if (!still) $("tournext").focus({ preventScroll: true });   // (a tip leaves the focus where it was)
 }
 function tourDue() { try { return localStorage.getItem(TOURKEY) !== "done"; } catch { return true; } }
-$("tournext").addEventListener("click", () => tourShow(tourAt + 1));
+$("tournext").addEventListener("click", () => (tipNow ? tourShow(-3) : tourShow(tourAt + 1)));
 $("tourback").addEventListener("click", () => tourShow(tourAt - 1));
-$("tourskip").addEventListener("click", () => tourShow(-1));
+$("tourskip").addEventListener("click", () => {
+  if (!tipNow) return tourShow(-1);
+  tipsOn2 = false;                                        // (No more tips: HELP ▸ POP-UP TIPS brings them back)
+  try { localStorage.setItem(TIPOFFKEY, "off"); } catch {}
+  popShowState(); tourShow(-3);
+  studioSay("Pop-up tips are off. HELP ▸ POP-UP TIPS turns them back on.");
+});
 $("helpbtn").addEventListener("click", () => tourShow(0));
+$("popbtn").addEventListener("click", () => {
+  tipsOn2 = !tipsOn2;
+  if (tipsOn2) tipSeen = {};                              // (on again: every tip comes back)
+  try { localStorage.setItem(TIPOFFKEY, tipsOn2 ? "on" : "off"); localStorage.setItem(TIPKEY, JSON.stringify(tipSeen)); } catch {}
+  popShowState();
+  studioSay(tipsOn2 ? "Pop-up tips are on: each one shows again the next time you open its part." : "Pop-up tips are off.");
+});
+popShowState();
 // ------------------------------------------------------------------ the top menus: click opens one (hovering another
 // while one is open moves to it), an item or a click outside closes it, arrows and Esc from the keyboard
 function ddClose(except) {
@@ -6316,7 +6304,7 @@ for (const d of document.querySelectorAll(".dd")) {
 document.addEventListener("pointerdown", (e) => { if (!e.target.closest?.(".dd")) ddClose(); });
 addEventListener("resize", () => ddClose());
 
-$("tour").addEventListener("keydown", (e) => { if (e.key === "Escape") { tourShow(-1); e.stopPropagation(); } });
+$("tour").addEventListener("keydown", (e) => { if (e.key === "Escape") { tourShow(tipNow ? -3 : -1); e.stopPropagation(); } });
 function sharedDone(loaded) {
   sharedSong = null;
   try { history.replaceState(null, "", location.pathname + location.search); } catch {}
@@ -6816,6 +6804,7 @@ function padDraw() {                                      // the bank's chops: t
 function padShow(open) {
   padOpen = !!open && !!padBanks.a;
   $("padsv").hidden = !padOpen;
+  if (padOpen) try { tipMaybe("pads"); } catch {}
   $("padsgo").hidden = padOpen || !padBanks.a || !node;
   if (padOpen) { padDraw(); pfxShow(); }
 }
