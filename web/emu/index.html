@@ -581,6 +581,13 @@ dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top
 .chips .btn { min-height: 34px; min-width: 40px; padding: 2px 8px; font-size: 19px; background: var(--row); }
 .chips .btn.all { background: var(--btn); }
 .sed[aria-disabled="true"] .sbar:not(:first-child) .btn, .sed[aria-disabled="true"] .chips { opacity: .45; pointer-events: none; }
+.zbar { display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; }
+.zbar .lab { color: var(--soft); font-size: 17px; }
+.zbar .btn { min-width: 34px; padding: 2px 8px; }
+.zbar .zov { position: relative; flex: 1; height: 16px; background: var(--night); border: 2px solid var(--rule); cursor: pointer; touch-action: none; }
+.zbar .zov i { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; background: var(--dim); border: 1px solid var(--yellow); box-sizing: border-box; cursor: grab; }
+.zbar .zx { min-width: 44px; text-align: right; color: var(--soft); font-size: 17px; }
+.sed[aria-disabled="true"] .zbar { opacity: .45; pointer-events: none; }
 .chips .btn:disabled { opacity: .4; cursor: default; filter: none; }   /* (▶ ALL / STOP with nothing to do: drawn, greyed) */
 
 /* the hover help: one box for every title on the page */
@@ -1829,6 +1836,14 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
         </div>
         <div class="wavewrap"><canvas id="smpwave" height="160" aria-label="The waveform: drag the orange edges to trim, click to add a chop, drag a chop's start (yellow) or end (pink) to move it, double-click either to remove the chop"></canvas>
           <div class="empty" id="smpempty">Empty slot. Load a WAV, MP3, OGG or FLAC: a longer one keeps its first 30 seconds.</div></div>
+        <div class="zbar" id="smpzbar">
+          <span class="lab">ZOOM</span>
+          <button class="btn quiet" type="button" id="smpzout" aria-label="Zoom out">−</button>
+          <button class="btn quiet" type="button" id="smpzin" aria-label="Zoom in">+</button>
+          <button class="btn quiet" type="button" id="smpzfit">FIT</button>
+          <div class="zov" id="smpzov" role="scrollbar" aria-label="The part of the sample in view: drag to move along" aria-orientation="horizontal" tabindex="0"><i id="smpzthumb"></i></div>
+          <span class="zx" id="smpzx">1×</span>
+        </div>
         <div class="sbar">
           <span class="lab">CHOPS</span>
           <button class="btn quiet" type="button" id="smphits" title="A chop at each hit, ending where it dies away">AUTO</button>
@@ -3748,6 +3763,34 @@ $("bounceform").addEventListener("submit", async (e) => {
 // them, felucca_web.c web_spk_* plays them. Kept in this browser (IndexedDB) and in SAVE's file; a share link has none.
 const smp = Array.from({ length: SPK.NSLOT }, () => null);   // {name, root, pcm (Float32 at RATE), trim [a, b], chops [[start, end], ..]}
 let smpSel = 0, smpSendT = 0, smpSaveT = 0, smpPeaks = null, smpDrag = null, smpPlay = null;
+// ZOOM (Ed, Nov 30 2026: "the ability to zoom in on the wave form in the sample menu"): the part of the slot in view,
+// smpView {k, n, a, b} (samples; the whole slot when it isn't this slot's). + / − (twice / half, about the middle, or the
+// playhead while it plays), FIT, Ctrl / ⌘ + the wheel or a trackpad's pinch (about the pointer), two fingers pinching on
+// the wave; the wheel sideways (or Shift + the wheel) moves along, and the strip under the wave shows where you are: drag it
+let smpView = null;
+const SMP_ZMIN = 256;                                     // (the closest: 256 samples across, ~12 ms)
+function smpVw(s) {                                       // [a, b] in view
+  const n = s.pcm.length;
+  return smpView && smpView.k === smpSel && smpView.n === n ? [smpView.a, smpView.b] : [0, n];
+}
+function smpViewSet(a, b) {                               // (kept inside the slot, at least SMP_ZMIN across)
+  const s = smp[smpSel];
+  if (!s) return;
+  const n = s.pcm.length;
+  let w = Math.max(Math.min(SMP_ZMIN, n), Math.min(n, b - a));
+  a = Math.max(0, Math.min(n - w, a));
+  smpView = w >= n ? null : { k: smpSel, n, a: Math.round(a), b: Math.round(a + w) };
+  smpPeaks = null;
+  smpDraw();
+}
+function smpZoom(f, at) {                                 // f < 1: in; about the sample at (stays under the pointer)
+  const s = smp[smpSel];
+  if (!s) return;
+  const [a, b] = smpVw(s), w = b - a;
+  if (at === undefined) at = smpPlay && ac ? Math.min(b, Math.max(a, smpPlay.a + (ac.currentTime - smpPlay.t0) * SPK.RATE)) : (a + b) / 2;
+  const nw = w * f, r = (at - a) / w;
+  smpViewSet(at - r * nw, at - r * nw + nw);
+}
 const IDB = "spelunkr-groovebox", IDBS = "samples";
 function idb() {
   return new Promise((res, rej) => {
@@ -3885,19 +3928,24 @@ function smpDraw() {
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; smpPeaks = null; }
   const g = cv.getContext("2d"), s = smp[smpSel], css = getComputedStyle(document.documentElement), C = (n) => css.getPropertyValue(n).trim();
   g.fillStyle = C("--night"); g.fillRect(0, 0, w, h);
+  smpZoomShow(s);
   if (!s) return;
-  const n = s.pcm.length, X = (i) => i / n * w;
-  if (!smpPeaks || smpPeaks.len !== n || smpPeaks.w !== w) {
+  const n = s.pcm.length, [va, vb] = smpVw(s), vw = vb - va, X = (i) => (i - va) / vw * w;
+  if (!smpPeaks || smpPeaks.len !== n || smpPeaks.w !== w || smpPeaks.va !== va || smpPeaks.vb !== vb) {
     const mn = new Float32Array(w), mx = new Float32Array(w);
-    for (let x = 0; x < w; x++) {
-      const a = Math.floor(x / w * n), b = Math.max(a + 1, Math.floor((x + 1) / w * n));
+    for (let x = 0; x < w; x++) {                           // (close in, fewer samples than pixels: each pixel spans the
+      const p = va + x / w * vw, q = va + (x + 1) / w * vw;   //  line between its neighbours)
+      let a = Math.floor(p), b = Math.max(a + 1, Math.ceil(q));
+      if (vw < w) { a = Math.max(0, a); b = Math.min(n, b + 1); }
       let lo = 0, hi = 0;
+      if (vw < w) { lo = hi = s.pcm[Math.min(n - 1, a)]; }
       for (let i = a; i < b && i < n; i++) { const v = s.pcm[i]; if (v < lo) lo = v; if (v > hi) hi = v; }
       mn[x] = lo; mx[x] = hi;
     }
-    smpPeaks = { len: n, w, mn, mx };
+    smpPeaks = { len: n, w, va, vb, mn, mx };
   }
   const xa = X(s.trim[0]), xb = X(s.trim[1]), mid = h / 2;
+  g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip();
   smpChops(s).forEach(([a, e], i) => {                      // (under the wave: each chop's span, tinted)
     g.fillStyle = i % 2 ? "rgba(159, 180, 255, .10)" : "rgba(159, 180, 255, .18)";
     g.fillRect(X(a), 0, Math.max(1, X(e) - X(a)), h);
@@ -3907,7 +3955,9 @@ function smpDraw() {
     g.fillRect(x, mid - smpPeaks.mx[x] * mid * 0.92, 1, Math.max(1, (smpPeaks.mx[x] - smpPeaks.mn[x]) * mid * 0.92));
   }
   g.fillStyle = C("--night"); g.globalAlpha = .55;
-  g.fillRect(0, 0, xa, h); g.fillRect(xb, 0, w - xb, h); g.globalAlpha = 1;
+  if (xa > 0) g.fillRect(0, 0, Math.min(w, xa), h);
+  if (xb < w) g.fillRect(Math.max(0, xb), 0, w - Math.max(0, xb), h);
+  g.globalAlpha = 1;
   g.fillStyle = C("--orange");                              // the trim's edges
   g.fillRect(xa - 2 * dpr, 0, 4 * dpr, h); g.fillRect(xb - 2 * dpr, 0, 4 * dpr, h);
   g.fillRect(xa, 0, 10 * dpr, 6 * dpr); g.fillRect(xb - 10 * dpr, 0, 10 * dpr, 6 * dpr);
@@ -3936,8 +3986,62 @@ function smpDraw() {
       requestAnimationFrame(smpDraw);
     } else smpPlay = null;
   }
+  g.restore();
+}
+function smpZoomShow(s) {                                 // (the strip under the wave and the ×)
+  const n = s ? s.pcm.length : 1, [a, b] = s ? smpVw(s) : [0, 1], th = $("smpzthumb"), z = n / (b - a);
+  th.style.left = `${a / n * 100}%`;
+  th.style.width = `${Math.max(1.5, (b - a) / n * 100)}%`;
+  $("smpzx").textContent = z < 9.95 ? `${z.toFixed(z < 1.05 ? 0 : 1)}×` : `${Math.round(z)}×`;
+  $("smpzfit").disabled = $("smpzout").disabled = !s || z < 1.001;
+  $("smpzin").disabled = !s || b - a <= Math.min(SMP_ZMIN, n);
+  $("smpzov").setAttribute("aria-valuenow", String(Math.round(a / n * 100)));
 }
 addEventListener("resize", () => { smpPeaks = null; smpDraw(); });
+$("smpzin").addEventListener("click", () => smpZoom(0.5));
+$("smpzout").addEventListener("click", () => smpZoom(2));
+$("smpzfit").addEventListener("click", () => { smpView = null; smpPeaks = null; smpDraw(); });
+{                                                         // the strip: drag the thumb along, or click to go there
+  const ov = $("smpzov");
+  let grab = null;
+  const posAt = (e) => { const r = ov.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+  ov.addEventListener("pointerdown", (e) => {
+    const s = smp[smpSel];
+    if (!s || e.button !== 0) return;
+    e.preventDefault(); ov.setPointerCapture(e.pointerId);
+    const [a, b] = smpVw(s), n = s.pcm.length, p = posAt(e) * n;
+    grab = { off: p >= a && p <= b ? p - a : (b - a) / 2 };
+    smpViewSet(p - grab.off, p - grab.off + (b - a));
+  });
+  ov.addEventListener("pointermove", (e) => {
+    const s = smp[smpSel];
+    if (!grab || !s) return;
+    const [a, b] = smpVw(s), p = posAt(e) * s.pcm.length;
+    smpViewSet(p - grab.off, p - grab.off + (b - a));
+  });
+  for (const t of ["pointerup", "pointercancel"]) ov.addEventListener(t, () => { grab = null; });
+  ov.addEventListener("keydown", (e) => {
+    const s = smp[smpSel];
+    if (!s) return;
+    const [a, b] = smpVw(s), d = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+    if (d) { e.preventDefault(); e.stopPropagation(); smpViewSet(a + d * (b - a) / 4, b + d * (b - a) / 4); }
+    else if (e.key === "+" || e.key === "=") { e.preventDefault(); e.stopPropagation(); smpZoom(0.5); }
+    else if (e.key === "-") { e.preventDefault(); e.stopPropagation(); smpZoom(2); }
+  });
+}
+$("smpwave").addEventListener("wheel", (e) => {           // Ctrl / ⌘ (a trackpad's pinch sends Ctrl) zooms about the pointer;
+  const s = smp[smpSel];                                  // sideways (or Shift) moves along; the plain wheel scrolls the page
+  if (!s) return;
+  const r = $("smpwave").getBoundingClientRect(), [a, b] = smpVw(s), at = a + (e.clientX - r.left) / r.width * (b - a);
+  const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY, dx = e.deltaMode === 1 ? e.deltaX * 16 : e.deltaX;
+  if (e.ctrlKey || e.metaKey) { e.preventDefault(); smpZoom(Math.exp(Math.max(-1, Math.min(1, dy / 200))), at); }
+  else if ((e.shiftKey && dy) || Math.abs(dx) > Math.abs(dy)) {
+    if (b - a >= s.pcm.length) return;
+    e.preventDefault();
+    const d = (e.shiftKey && !dx ? dy : dx) / r.width * (b - a);
+    smpViewSet(a + d, b + d);
+  }
+}, { passive: false });
 function smpHear(a, b) {
   const s = smp[smpSel];
   if (!s) return;
@@ -3972,7 +4076,7 @@ const SMP_GRAB = 22;
 let smpHover = null;
 function smpHit(e) {
   const s = smp[smpSel], cv = $("smpwave"), r = cv.getBoundingClientRect();
-  const x = e.clientX - r.left, at = Math.round(Math.max(0, Math.min(1, x / r.width)) * s.pcm.length), px = (i) => i / s.pcm.length * r.width;
+  const [va, vb] = smpVw(s), x = e.clientX - r.left, at = Math.round(va + Math.max(0, Math.min(1, x / r.width)) * (vb - va)), px = (i) => (i - va) / (vb - va) * r.width;
   const cands = [];
   if (Math.abs(x - px(s.trim[0])) <= SMP_GRAB / 2) cands.push({ kind: "a", d: Math.abs(x - px(s.trim[0])) });
   if (Math.abs(x - px(s.trim[1])) <= SMP_GRAB / 2) cands.push({ kind: "b", d: Math.abs(x - px(s.trim[1])) });
@@ -3986,7 +4090,25 @@ function smpHit(e) {
   cands.sort((p, q) => p.d - q.d || (p.kind === "e" ? -1 : 1));   // (a start and an end on one spot: the end first)
   return { ...cands[0], at };
 }
+const smpTouch = new Map();                               // (fingers on the wave: two = a pinch, not an edit)
+let smpPinch = null;
+function smpPinchAt() {
+  const [p, q] = [...smpTouch.values()], r = $("smpwave").getBoundingClientRect();
+  return { d: Math.max(8, Math.abs(p.x - q.x)), m: ((p.x + q.x) / 2 - r.left) / r.width };
+}
 $("smpwave").addEventListener("pointerdown", (e) => {
+  if (e.pointerType === "touch") {
+    smpTouch.set(e.pointerId, { x: e.clientX });
+    if (smpTouch.size === 2 && smp[smpSel]) {
+      if (smpDrag && smpDrag.kind === "s" && smpDrag.added) smp[smpSel].chops.splice(smp[smpSel].chops.indexOf(smpDrag.c), 1);   // (the first finger's new chop: it was a pinch)
+      smpDrag = null;
+      const s = smp[smpSel], [a, b] = smpVw(s), at = smpPinchAt();
+      smpPinch = { a, b, d: at.d, at: a + at.m * (b - a) };
+      smpChanged(smpSel);
+      return;
+    }
+  }
+  if (smpPinch) return;
   const s = smp[smpSel];
   if (!s || e.button !== 0) return;
   e.preventDefault();
@@ -3997,7 +4119,7 @@ $("smpwave").addEventListener("pointerdown", (e) => {
     if (s.chops.length >= SPK.NSLICE) { $("smpinfo").textContent = `${SPK.NSLICE} chops at most: remove one (double-click its line) to add another.`; return; }
     const i = smpAddChop(s, h.at);
     if (i < 0) return;
-    smpDrag = { kind: "s", c: s.chops[i] };
+    smpDrag = { kind: "s", c: s.chops[i], added: true };
     smpChanged(smpSel);
   } else if (h.kind === "s" || h.kind === "e") {          // (held where it was grabbed: the line keeps its distance from
     const c = s.chops[h.i];                                 //  the finger, no jump to it)
@@ -4007,6 +4129,14 @@ $("smpwave").addEventListener("pointerdown", (e) => {
 $("smpwave").addEventListener("pointermove", (e) => {
   const s = smp[smpSel];
   if (!s) return;
+  if (smpTouch.has(e.pointerId)) smpTouch.set(e.pointerId, { x: e.clientX });
+  if (smpPinch) {
+    if (smpTouch.size === 2) {
+      const at = smpPinchAt(), w = (smpPinch.b - smpPinch.a) * smpPinch.d / at.d;
+      smpViewSet(smpPinch.at - at.m * w, smpPinch.at - at.m * w + w);
+    }
+    return;
+  }
   const h = smpHit(e);
   $("smpwave").style.cursor = smpDrag ? (smpDrag.kind === "s" || smpDrag.kind === "e" ? "grabbing" : "ew-resize")
     : h.kind === "a" || h.kind === "b" ? "ew-resize" : h.kind === "s" || h.kind === "e" ? "grab" : "crosshair";
@@ -4021,7 +4151,11 @@ $("smpwave").addEventListener("pointermove", (e) => {
   if (c) s.chops.sort((p, q) => p[0] - q[0]);
   smpChanged(smpSel);
 });
-for (const t of ["pointerup", "pointercancel"]) $("smpwave").addEventListener(t, () => { smpDrag = null; smpHover = null; smpDraw(); });
+for (const t of ["pointerup", "pointercancel"]) $("smpwave").addEventListener(t, (e) => {
+  smpTouch.delete(e.pointerId);
+  if (smpPinch) { if (!smpTouch.size) smpPinch = null; return; }
+  smpDrag = null; smpHover = null; smpDraw();
+});
 $("smpwave").addEventListener("pointerleave", () => { if (!smpDrag && smpHover) { smpHover = null; smpDraw(); } });
 function smpRemoveAt(e) {
   const s = smp[smpSel];
@@ -5664,7 +5798,8 @@ const TIPS = {
   "#smpname": "The sample's name (8 letters): the tracks show it.",
   "#smproot": "ROOT: the key where the sample plays at its own pitch, when it's on a track AS A SYNTH.",
   "#smpclear": "CLEAR SLOT: empty this slot. A track that played it goes silent.",
-  "#smpwave": "The sample. Drag an orange edge to trim; click to add a chop; drag a chop's start (the yellow line and its number) or its end (the pink line and its ] tag), grabbing anywhere in the band beside the line; double-click (or right-click) either to remove the chop.",
+  "#smpwave": "The sample. Drag an orange edge to trim; click to add a chop; drag a chop's start (the yellow line and its number) or its end (the pink line and its ] tag), grabbing anywhere in the band beside the line; double-click (or right-click) either to remove the chop. Ctrl / ⌘ + the wheel (or pinch) zooms in.",
+  "#smpzbar": "ZOOM: + and − zoom in and out (about the middle, or the playhead while it plays), FIT shows the whole sample. Ctrl / ⌘ + the mouse wheel or a pinch on the wave zooms about that spot; the wheel sideways (or Shift + the wheel) moves along. The strip shows the part in view: drag it.",
   "#smphits": "AUTO: a chop at each hit (12 at most), each ending where its sound dies away.",
   "[data-eq='4']": "4 equal chops, end to end.", "[data-eq='6']": "6 equal chops.", "[data-eq='8']": "8 equal chops.", "[data-eq='12']": "12 equal chops: every key of a bank.",
   "#smpnone": "NONE: no chops: the whole trimmed sample is one.",
