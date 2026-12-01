@@ -37,7 +37,7 @@ static const char *const PRESET_CAT[NENGINES] = {
     "FFFF",                      /* 11 NOISE: WIND, RAIN, ARCADE, METAL */
     "KUBLPUKU",                  /* 12 FM6: TINE EP, BELL, FM BASS, BRASS, PAD, MARIMBA, ORGAN, PLUCK */
     "DD",                        /* 13 SLICE: CHOP, STUTTER */
-    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",   /* 14 (Spelunkr: + CRATE .. SNES, sampled; Nov 29: + CLUB 909, BREAKS) the NOISE kit (0.9.12: + FM ROCK .. SID BREAKS; 0.9.11: + SIXTEEN BIT .. TIN CAN, on the engines' voices): CAPSULE .. DISCO; 0.9.7: GLITCH HOP CHILLWAVE TAPE DECK WONK (the sets'
+    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",   /* 14 (Spelunkr: + CRATE .. SNES, sampled; Nov 29: + CLUB 909, BREAKS; Nov 30: GM KIT) the NOISE kit (0.9.12: + FM ROCK .. SID BREAKS; 0.9.11: + SIXTEEN BIT .. TIN CAN, on the engines' voices): CAPSULE .. DISCO; 0.9.7: GLITCH HOP CHILLWAVE TAPE DECK WONK (the sets'
                                   * places, synthesized) */
     "PKKPKBBBLLLUBBBBBBBBPPPPPKKKKKUUUULLLLLLLF",
                                  /* 15 FMTONE (RONDO): FM PAD, CHORD EP, STAB, GLASS PAD, ORGAN, FM BASS, SUB BASS,
@@ -71,6 +71,11 @@ static const char *const PRESET_CAT[NENGINES] = {
     "BBBBBBBBKL",                /* 30 ACID (Spelunkr): 303 .. TB BASS, ACID STAB, SCREAM */
     "PKPPLKKKKUBBL",             /* 31 DCO: DCO STRINGS, DCO BRASS, PWM PAD, WARM PAD, HOOVER 6, POLY KEYS, CITY STAB, SOFT KEYS,
                                   * GLASS CHORDS, ARP PLUCK, DCO BASS, SUB SQUARE, DCO LEAD */
+#ifdef GM_PRESET_CATS
+    GM_PRESET_CATS,              /* 32 GM (Nov 30 2026): the 128 General MIDI programs (tools/gen_gm_samples.py) */
+#else
+    "",
+#endif
 };
 static uint32_t preset_cat(uint32_t e, uint32_t k)    /* factory preset k of engine e */
 {

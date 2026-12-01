@@ -1,0 +1,3 @@
+Spelunkr Groovebox GM sounds (tools/gen_gm_samples.py --prepare FluidR3_GM.sf2).
+Fluid (R3) General MIDI SoundFont, Copyright (c) 2000-2002, 2008 Frank Wen, MIT license
+(LICENSES/MIT-FLUIDR3.txt): velocity 100 of each program, at most four zones, 22.05 kHz, loops shortened.

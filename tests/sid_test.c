@@ -266,8 +266,9 @@ static void lists(void)
     }
     check("its presets: a category each, pattern hints among the PHRASES, names that fit", ok && ENG_SID.npresets >= 16u);
     check("the engine tables in line (Phantom Tracker): 13 reserved, the NOISE kit 14, ANALOG 0, SID 17, GENESIS 18, MORPH 20, "
-          "GLORP 28, VULT 29, ACID 30, DCO 31",
-          NENGINES == 32u && ENGINES[ENGI_ACID] == &ENG_ACID && ENGINES[ENGI_DCO] == &ENG_DCO && str_eq(N_ENGNAME[ENGI_ACID], "ACID") &&
+          "GLORP 28, VULT 29, ACID 30, DCO 31, GM 32",
+          NENGINES == 33u && ENGINES[ENGI_GM] == &ENG_GM && str_eq(N_ENGNAME[ENGI_GM], "GM") && MIDI_CC_ENG[ENGI_GM] == 0x50 &&
+          str_len(PRESET_CAT[ENGI_GM]) == ENG_GM.npresets && ENGINES[ENGI_ACID] == &ENG_ACID && ENGINES[ENGI_DCO] == &ENG_DCO && str_eq(N_ENGNAME[ENGI_ACID], "ACID") &&
           str_eq(N_ENGNAME[ENGI_DCO], "DCO") && MIDI_CC_ENG[ENGI_ACID] == 0x23 && MIDI_CC_ENG[ENGI_DCO] == 0x67 &&
           str_len(PRESET_CAT[ENGI_ACID]) == ENG_ACID.npresets && str_len(PRESET_CAT[ENGI_DCO]) == ENG_DCO.npresets && ENGINES[ENGI_VULT] == &ENG_VULT && str_eq(N_ENGNAME[ENGI_VULT], "VULT") &&
           MIDI_CC_ENG[ENGI_VULT] == 0x12 && str_len(PRESET_CAT[ENGI_VULT]) == ENG_VULT.npresets && ENGINES[ENGI_GLORP] == &ENG_GLORP && str_eq(N_ENGNAME[ENGI_GLORP], "GLORP") &&

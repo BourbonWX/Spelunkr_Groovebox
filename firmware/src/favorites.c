@@ -25,6 +25,7 @@ static int32_t fav_row(uint32_t e)
     case ENGI_VULT: return 9;            /* (PHYS's, retired) */
     case ENGI_ACID: return 12;           /* (Spelunkr: FM6's, retired) */
     case ENGI_DCO: return 8;             /* (GRAIN's, retired) */
+    case ENGI_GM: return 14;             /* (Nov 30: a row of its own; 15 keeps the palette) */
     default: return e < 14u ? (int32_t)e : -1;
     }
 }

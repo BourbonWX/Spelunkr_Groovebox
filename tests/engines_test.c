@@ -327,7 +327,9 @@ static void controls(void)
         ok = ENGINE_ORDER[0] == ENGI_CKIT && ENGINE_ORDER[1] == ENGI_SAMPLE && ENGINE_ORDER[2] == ENGI_GENESIS &&
              ENGINE_ORDER[3] == ENGI_SID && ENGINE_ORDER[4] == 0u && ENGINE_ORDER[5] == ENGI_MORPH && ENGINE_ORDER[6] == ENGI_GLORP &&
              ENGINE_ORDER[7] == ENGI_PFM;
-        ok &= NENG_SHOWN == 10u && ENGINE_ORDER[8] == ENGI_ACID && ENGINE_ORDER[9] == ENGI_DCO &&   /* (Nov 29: ACID, DCO) */
+        ok &= NENG_SHOWN == 11u && ENGINE_ORDER[8] == ENGI_ACID && ENGINE_ORDER[9] == ENGI_DCO &&   /* (Nov 29: ACID, DCO) */
+              ENGINE_ORDER[10] == ENGI_GM && !strcmp(ENGINES[ENGI_GM]->name, "GM") &&               /* (Nov 30: GM) */
+              ENG_GM.npresets == 128u && strlen(PRESET_CAT[ENGI_GM]) == ENG_GM.npresets &&
               !strcmp(ENGINES[ENGI_ACID]->name, "ACID") && !strcmp(ENGINES[ENGI_DCO]->name, "DCO") &&
               strlen(PRESET_CAT[ENGI_ACID]) == ENG_ACID.npresets && strlen(PRESET_CAT[ENGI_DCO]) == ENG_DCO.npresets;
         for (k = 0; k < NENG_SHOWN; k++)
@@ -338,7 +340,7 @@ static void controls(void)
               eng_subst(ENGI_VOX) == ENGI_MORPH && eng_subst(ENGI_NUMBERS) == ENGI_MORPH &&
               !strcmp(ENGINES[0]->name, "ANALOG") && !strcmp(ENGINES[ENGI_SID]->name, "SID") &&
               !strcmp(ENGINES[ENGI_GENESIS]->name, "GENESIS") && !strcmp(ENGINES[ENGI_SAMPLE]->name, "SAMPLE");
-        check("Spelunkr: the keys KIT SAMPLE GENESIS SID ANALOG MORPH GLORP FM ACID DCO; DEBRIS -> MORPH, VULT -> ANALOG, FOLDER, "
+        check("Spelunkr: the keys KIT SAMPLE GENESIS SID ANALOG MORPH GLORP FM ACID DCO GM; DEBRIS -> MORPH, VULT -> ANALOG, FOLDER, "
               "GRANULAR, PHASE (once DEBRIS) -> MORPH, VOX and NUMBERS -> MORPH", ok);
     }
 }
@@ -482,6 +484,44 @@ static void acid_dco(void)
     }
     check("ACID, DCO: every sound sounds, none clips", 1);
 }
+/* GM (eng_gm.c, Nov 30 2026): the 128 General MIDI programs (FluidR3 GM) on SAMPLE's voice: each sounds and none
+ * clips; STRINGS (48, looped) still sounds after 3 s held; PATCH changes the sound; the TUNE knob still moves it */
+static void gm(double ref)
+{
+    static const uint8_t CHORD[3] = {57, 60, 64};
+    static float a[FS / 2];
+    double d = 0, r = 0, late, early, w = 0;
+    uint32_t i, k, j, bad = 0, nw = 0;
+    int32_t pk;
+    char what[200];
+    for (k = 0; k < ENG_GM.npresets; k++) {      /* presets()'s measures (it keeps 32 in a mask: GM has 128) */
+        parts_clear(); host_preset(&trk[1], ENGI_GM, k);
+        for (j = 0; j < 3u; j++) trk_note_on(&trk[1], CHORD[j], 100);
+        pk = render_part(1, FS * 6 / 10);
+        if (pk < 2048 || pk >= 32767 * 3) {
+            snprintf(what, sizeof what, "GM %s: a chord sounds, not over (peak %d)", ENG_GM.presets[k].name, pk);
+            check(what, 0);
+            bad++;
+        }
+        if (ENG_GM.presets[k].env[2] > 60) w += rms_of(ENGI_GM, k), nw++;
+    }
+    w /= nw ? nw : 1;
+    snprintf(what, sizeof what, "GM: all %u programs sound, none over; the held ones %.1f dB from MORPH's",
+             (unsigned)ENG_GM.npresets, 20.0 * log10(w / ref));
+    check(what, !bad && fabs(20.0 * log10(w / ref)) < 4.0);
+    parts_clear(); host_preset(&trk[1], ENGI_GM, 48);
+    trk_note_on(&trk[1], 60, 100); render_part(1, FS / 2); early = rms(FS / 4, FS / 2);
+    for (k = 0; k < 6u; k++) render_part(1, FS / 2);
+    late = rms(FS / 4, FS / 2);
+    snprintf(what, sizeof what, "GM STRINGS: a held note loops (3.5 s on: %.3f, at 0.4 s: %.3f)", late, early);
+    check(what, late > early * 0.3);
+    parts_clear(); host_preset(&trk[1], ENGI_GM, 0);
+    trk_note_on(&trk[1], 60, 100); render_part(1, FS / 2); memcpy(a, buf, sizeof a);
+    parts_clear(); host_preset(&trk[1], ENGI_GM, 0); trk[1].p[P_E0] = 80;
+    trk_note_on(&trk[1], 60, 100); render_part(1, FS / 2);
+    for (i = FS / 20; i < FS / 2; i++) d += (double)(buf[i] - a[i]) * (buf[i] - a[i]), r += (double)a[i] * a[i];
+    check("GM: PATCH 80 (SQUARE LEAD) is not GRAND PIANO", d > 0.5 * r);
+}
 /* VULT (eng_vult.c): a held A2 with E values v8: brightness over 0.1..0.5 s, and the render in buf */
 static double vlt_tone(const int16_t *v8, double *rm)
 {
@@ -611,6 +651,7 @@ int main(int argc, char **argv)
     presets(ENGI_GLORP, ref);
     glorp();
     acid_dco();
+    gm(ref);
     presets(ENGI_VULT, ref);
     vult();
     controls();

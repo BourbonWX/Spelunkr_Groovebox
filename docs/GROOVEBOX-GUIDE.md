@@ -145,6 +145,10 @@ is a plain button.
 - **DCO**: the 80s poly synth, after the Juno-60 and 106: strings, brass, PWM pads, the hoover. A saw, a pulse (**PWM**
   makes it shimmer), a **SUB** an octave down, a high-pass (**HPF**: thinner, airier) and the famous **CHORUS** (I, II,
   or both).
+- **GM**: the 128 General MIDI sounds, the set every 90s sound card and keyboard played: GRAND PIANO, TINE EP,
+  SLAP BASS, ORCH HIT, CHOIR AAHS, PAN FLUTE, STEEL DRUMS, SQUARE LEAD, ICE RAIN, all the way to HELICOPTER and
+  GUNSHOT. Its controls: **PATCH** (any of the 128), **CUTOFF**, **WOW** and **AGE** (SAMPLE's tape ones). Its drum kit
+  is the **GM KIT** among the kits. The sounds are from the free Fluid (R3) GM SoundFont by Frank Wen (MIT licence).
 
 ## LEAD: the voice over it all
 
@@ -152,7 +156,7 @@ After the last track there's one more: **LEAD**, a voice you play over everythin
 last track (or click the **LEAD** row under the tracks), then play the keys.
 
 - **Its sound**: **SOUNDS ◀ ▶** picks it. It starts on the theremin-like MORPH waves (it slides from note to note),
-  then FM bells, the SAMPLE instruments (piano, EP, vibes, sax, glass) and the GENESIS chip sounds.
+  then FM bells, the SAMPLE instruments (piano, EP, vibes, sax, glass), the GENESIS chip sounds and the 128 GM ones.
 - **Its knobs**: the sound's own four; **KNOBS 2** (EDIT) swaps them for GLIDE (how far notes slide), VIBRATO, REVERB
   and LEVEL.
 - **Record it**: with LEAD picked, tap **RECORD** and play. What you play is kept in the pattern that's playing and

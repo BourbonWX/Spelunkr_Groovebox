@@ -1,0 +1,5340 @@
+{
+ "sets": [
+  {
+   "prog": 0,
+   "name": "GRAND PIANO",
+   "short": "GRAND",
+   "cat": "K",
+   "env": [
+    29,
+    124,
+    0,
+    84
+   ],
+   "src": "Yamaha Grand Piano",
+   "zones": [
+    {
+     "file": "000/00.wav",
+     "root16": 416,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17562,
+     "looped": true
+    },
+    {
+     "file": "000/01.wav",
+     "root16": 672,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17746,
+     "looped": true
+    },
+    {
+     "file": "000/02.wav",
+     "root16": 928,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17684,
+     "looped": true
+    },
+    {
+     "file": "000/03.wav",
+     "root16": 1120,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17633,
+     "looped": true
+    },
+    {
+     "file": "000/04.wav",
+     "root16": 1440,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17628,
+     "looped": true
+    },
+    {
+     "file": "000/05.wav",
+     "root16": 1728,
+     "rate": 22049.63503649635,
+     "ls": 9246,
+     "le": 9717,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 1,
+   "name": "BRIGHT PIANO",
+   "short": "BRIGHT",
+   "cat": "K",
+   "env": [
+    29,
+    124,
+    0,
+    84
+   ],
+   "src": "Bright Yamaha Grand",
+   "zones": [
+    {
+     "file": "001/00.wav",
+     "root16": 416,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17562,
+     "looped": true
+    },
+    {
+     "file": "001/01.wav",
+     "root16": 672,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17746,
+     "looped": true
+    },
+    {
+     "file": "001/02.wav",
+     "root16": 928,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17684,
+     "looped": true
+    },
+    {
+     "file": "001/03.wav",
+     "root16": 1120,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17633,
+     "looped": true
+    },
+    {
+     "file": "001/04.wav",
+     "root16": 1440,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17628,
+     "looped": true
+    },
+    {
+     "file": "001/05.wav",
+     "root16": 1728,
+     "rate": 22049.63503649635,
+     "ls": 9246,
+     "le": 9717,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 2,
+   "name": "ELEC GRAND",
+   "short": "E.GRAND",
+   "cat": "K",
+   "env": [
+    0,
+    122,
+    0,
+    89
+   ],
+   "src": "Electric Piano",
+   "zones": [
+    {
+     "file": "002/00.wav",
+     "root16": 496,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17721,
+     "looped": true
+    },
+    {
+     "file": "002/01.wav",
+     "root16": 688,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17407,
+     "looped": true
+    },
+    {
+     "file": "002/02.wav",
+     "root16": 880,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17611,
+     "looped": true
+    },
+    {
+     "file": "002/03.wav",
+     "root16": 1152,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17662,
+     "looped": true
+    },
+    {
+     "file": "002/04.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17640,
+     "looped": true
+    },
+    {
+     "file": "002/05.wav",
+     "root16": 1536,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17644,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 3,
+   "name": "HONKY-TONK",
+   "short": "HONKY",
+   "cat": "K",
+   "env": [
+    29,
+    124,
+    0,
+    81
+   ],
+   "src": "Honky Tonk",
+   "zones": [
+    {
+     "file": "003/00.wav",
+     "root16": 416,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17562,
+     "looped": true
+    },
+    {
+     "file": "003/01.wav",
+     "root16": 672,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17746,
+     "looped": true
+    },
+    {
+     "file": "003/02.wav",
+     "root16": 928,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17684,
+     "looped": true
+    },
+    {
+     "file": "003/03.wav",
+     "root16": 1120,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17633,
+     "looped": true
+    },
+    {
+     "file": "003/04.wav",
+     "root16": 1440,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17628,
+     "looped": true
+    },
+    {
+     "file": "003/05.wav",
+     "root16": 1728,
+     "rate": 22049.63503649635,
+     "ls": 9246,
+     "le": 9717,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 4,
+   "name": "TINE EP",
+   "short": "TINE EP",
+   "cat": "K",
+   "env": [
+    0,
+    124,
+    0,
+    62
+   ],
+   "src": "Rhodes EP 1",
+   "zones": [
+    {
+     "file": "004/00.wav",
+     "root16": 384,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 16729,
+     "looped": true
+    },
+    {
+     "file": "004/01.wav",
+     "root16": 576,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17697,
+     "looped": true
+    },
+    {
+     "file": "004/02.wav",
+     "root16": 880,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17599,
+     "looped": true
+    },
+    {
+     "file": "004/03.wav",
+     "root16": 1072,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17561,
+     "looped": true
+    },
+    {
+     "file": "004/04.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17613,
+     "looped": true
+    },
+    {
+     "file": "004/05.wav",
+     "root16": 1536,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17638,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 5,
+   "name": "FM EP",
+   "short": "FM EP",
+   "cat": "K",
+   "env": [
+    0,
+    124,
+    0,
+    84
+   ],
+   "src": "Legend EP 2",
+   "zones": [
+    {
+     "file": "005/00.wav",
+     "root16": 768,
+     "rate": 22050.0,
+     "ls": 33075,
+     "le": 33075,
+     "looped": false
+    },
+    {
+     "file": "005/01.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17621,
+     "looped": true
+    },
+    {
+     "file": "005/02.wav",
+     "root16": 1056,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17667,
+     "looped": true
+    },
+    {
+     "file": "005/03.wav",
+     "root16": 1248,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17636,
+     "looped": true
+    },
+    {
+     "file": "005/04.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17625,
+     "looped": true
+    },
+    {
+     "file": "005/05.wav",
+     "root16": 1536,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17647,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 6,
+   "name": "HARPSICHORD",
+   "short": "HARPSI",
+   "cat": "K",
+   "env": [
+    0,
+    124,
+    0,
+    73
+   ],
+   "src": "Harpsichord",
+   "zones": [
+    {
+     "file": "006/00.wav",
+     "root16": 608,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17274,
+     "looped": true
+    },
+    {
+     "file": "006/01.wav",
+     "root16": 768,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17557,
+     "looped": true
+    },
+    {
+     "file": "006/02.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17663,
+     "looped": true
+    },
+    {
+     "file": "006/03.wav",
+     "root16": 1136,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17608,
+     "looped": true
+    },
+    {
+     "file": "006/04.wav",
+     "root16": 1376,
+     "rate": 21952.0,
+     "ls": 15243,
+     "le": 15354,
+     "looped": true
+    },
+    {
+     "file": "006/05.wav",
+     "root16": 1536,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17648,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 7,
+   "name": "CLAVINET",
+   "short": "CLAV",
+   "cat": "K",
+   "env": [
+    0,
+    124,
+    0,
+    68
+   ],
+   "src": "Clavinet",
+   "zones": [
+    {
+     "file": "007/00.wav",
+     "root16": 496,
+     "rate": 22050.0,
+     "ls": 5121,
+     "le": 5571,
+     "looped": true
+    },
+    {
+     "file": "007/01.wav",
+     "root16": 688,
+     "rate": 22050.0,
+     "ls": 4178,
+     "le": 4402,
+     "looped": true
+    },
+    {
+     "file": "007/02.wav",
+     "root16": 880,
+     "rate": 22050.0,
+     "ls": 4409,
+     "le": 4520,
+     "looped": true
+    },
+    {
+     "file": "007/03.wav",
+     "root16": 1072,
+     "rate": 21952.0,
+     "ls": 3934,
+     "le": 4045,
+     "looped": true
+    },
+    {
+     "file": "007/04.wav",
+     "root16": 1264,
+     "rate": 21952.0,
+     "ls": 4731,
+     "le": 4842,
+     "looped": true
+    },
+    {
+     "file": "007/05.wav",
+     "root16": 1456,
+     "rate": 21962.845849802372,
+     "ls": 4431,
+     "le": 4556,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 8,
+   "name": "CELESTA",
+   "short": "CELESTA",
+   "cat": "U",
+   "env": [
+    0,
+    106,
+    0,
+    98
+   ],
+   "src": "Celesta",
+   "zones": [
+    {
+     "file": "008/00.wav",
+     "root16": 864,
+     "rate": 22026.862539349422,
+     "ls": 13619,
+     "le": 14094,
+     "looped": true
+    },
+    {
+     "file": "008/01.wav",
+     "root16": 1056,
+     "rate": 22003.77358490566,
+     "ls": 12691,
+     "le": 12928,
+     "looped": true
+    },
+    {
+     "file": "008/02.wav",
+     "root16": 1344,
+     "rate": 22002.169197396965,
+     "ls": 10272,
+     "le": 10501,
+     "looped": true
+    },
+    {
+     "file": "008/03.wav",
+     "root16": 1536,
+     "rate": 21000.0,
+     "ls": 5634,
+     "le": 5643,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 9,
+   "name": "GLOCKENSPIEL",
+   "short": "GLOCK",
+   "cat": "U",
+   "env": [
+    0,
+    117,
+    0,
+    98
+   ],
+   "src": "Glockenspiel",
+   "zones": [
+    {
+     "file": "009/00.wav",
+     "root16": 1264,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17664,
+     "looped": true
+    },
+    {
+     "file": "009/01.wav",
+     "root16": 1392,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17636,
+     "looped": true
+    },
+    {
+     "file": "009/02.wav",
+     "root16": 1584,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17630,
+     "looped": true
+    },
+    {
+     "file": "009/03.wav",
+     "root16": 1728,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17636,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 10,
+   "name": "MUSIC BOX",
+   "short": "MUSICBX",
+   "cat": "U",
+   "env": [
+    0,
+    110,
+    0,
+    87
+   ],
+   "src": "Music Box",
+   "zones": [
+    {
+     "file": "010/00.wav",
+     "root16": 704,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17906,
+     "looped": true
+    },
+    {
+     "file": "010/01.wav",
+     "root16": 960,
+     "rate": 22068.702290076337,
+     "ls": 13124,
+     "le": 13713,
+     "looped": true
+    },
+    {
+     "file": "010/02.wav",
+     "root16": 1232,
+     "rate": 22050.0,
+     "ls": 9649,
+     "le": 9932,
+     "looped": true
+    },
+    {
+     "file": "010/03.wav",
+     "root16": 1440,
+     "rate": 22050.0,
+     "ls": 12448,
+     "le": 12581,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 11,
+   "name": "VIBRAPHONE",
+   "short": "VIBES",
+   "cat": "U",
+   "env": [
+    0,
+    109,
+    0,
+    84
+   ],
+   "src": "Vibraphone",
+   "zones": [
+    {
+     "file": "011/00.wav",
+     "root16": 912,
+     "rate": 22057.332889923513,
+     "ls": 10349,
+     "le": 11852,
+     "looped": true
+    },
+    {
+     "file": "011/01.wav",
+     "root16": 1248,
+     "rate": 22235.29411764706,
+     "ls": 3149,
+     "le": 3208,
+     "looped": true
+    },
+    {
+     "file": "011/02.wav",
+     "root16": 1504,
+     "rate": 22050.0,
+     "ls": 2690,
+     "le": 2760,
+     "looped": true
+    },
+    {
+     "file": "011/03.wav",
+     "root16": 1712,
+     "rate": 22248.64864864865,
+     "ls": 3086,
+     "le": 3141,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 12,
+   "name": "MARIMBA",
+   "short": "MARIMBA",
+   "cat": "U",
+   "env": [
+    0,
+    105,
+    0,
+    98
+   ],
+   "src": "Marimba",
+   "zones": [
+    {
+     "file": "012/00.wav",
+     "root16": 768,
+     "rate": 22050.0,
+     "ls": 33075,
+     "le": 33075,
+     "looped": false
+    },
+    {
+     "file": "012/01.wav",
+     "root16": 1056,
+     "rate": 22050.0,
+     "ls": 33075,
+     "le": 33075,
+     "looped": false
+    },
+    {
+     "file": "012/02.wav",
+     "root16": 1152,
+     "rate": 22050.0,
+     "ls": 29312,
+     "le": 29312,
+     "looped": false
+    },
+    {
+     "file": "012/03.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 26368,
+     "le": 26368,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 13,
+   "name": "XYLOPHONE",
+   "short": "XYLO",
+   "cat": "U",
+   "env": [
+    0,
+    106,
+    0,
+    98
+   ],
+   "src": "Xylophone",
+   "zones": [
+    {
+     "file": "013/00.wav",
+     "root16": 864,
+     "rate": 22050.0,
+     "ls": 32085,
+     "le": 32085,
+     "looped": false
+    },
+    {
+     "file": "013/01.wav",
+     "root16": 1152,
+     "rate": 22050.0,
+     "ls": 28320,
+     "le": 28320,
+     "looped": false
+    },
+    {
+     "file": "013/02.wav",
+     "root16": 1440,
+     "rate": 22050.0,
+     "ls": 16768,
+     "le": 16768,
+     "looped": false
+    },
+    {
+     "file": "013/03.wav",
+     "root16": 1728,
+     "rate": 22050.0,
+     "ls": 11520,
+     "le": 11520,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 14,
+   "name": "TUBULAR BELL",
+   "short": "TUBULAR",
+   "cat": "U",
+   "env": [
+    0,
+    115,
+    0,
+    98
+   ],
+   "src": "Tubular Bells",
+   "zones": [
+    {
+     "file": "014/00.wav",
+     "root16": 1347,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17627,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 15,
+   "name": "DULCIMER",
+   "short": "DULCIMR",
+   "cat": "U",
+   "env": [
+    0,
+    114,
+    0,
+    94
+   ],
+   "src": "Dulcimer",
+   "zones": [
+    {
+     "file": "015/00.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17697,
+     "looped": true
+    },
+    {
+     "file": "015/01.wav",
+     "root16": 1152,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17653,
+     "looped": true
+    },
+    {
+     "file": "015/02.wav",
+     "root16": 1264,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17645,
+     "looped": true
+    },
+    {
+     "file": "015/03.wav",
+     "root16": 1536,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17640,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 16,
+   "name": "DRAWBAR ORG",
+   "short": "DRAWBAR",
+   "cat": "K",
+   "env": [
+    30,
+    4,
+    107,
+    63
+   ],
+   "src": "DrawbarOrgan",
+   "zones": [
+    {
+     "file": "016/00.wav",
+     "root16": 1536,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17649,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 17,
+   "name": "PERC ORGAN",
+   "short": "PRC ORG",
+   "cat": "K",
+   "env": [
+    0,
+    127,
+    127,
+    68
+   ],
+   "src": "Percussive Organ",
+   "zones": [
+    {
+     "file": "017/00.wav",
+     "root16": 624,
+     "rate": 22050.0,
+     "ls": 24255,
+     "le": 24255,
+     "looped": false
+    },
+    {
+     "file": "017/01.wav",
+     "root16": 832,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17822,
+     "looped": true
+    },
+    {
+     "file": "017/02.wav",
+     "root16": 1152,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17618,
+     "looped": true
+    },
+    {
+     "file": "017/03.wav",
+     "root16": 1456,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17638,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 18,
+   "name": "ROCK ORGAN",
+   "short": "ROCKORG",
+   "cat": "K",
+   "env": [
+    0,
+    127,
+    127,
+    68
+   ],
+   "src": "Rock Organ",
+   "zones": [
+    {
+     "file": "018/00.wav",
+     "root16": 704,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17700,
+     "looped": true
+    },
+    {
+     "file": "018/01.wav",
+     "root16": 912,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17752,
+     "looped": true
+    },
+    {
+     "file": "018/02.wav",
+     "root16": 1200,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17645,
+     "looped": true
+    },
+    {
+     "file": "018/03.wav",
+     "root16": 1456,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17635,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 19,
+   "name": "CHURCH ORGAN",
+   "short": "CHURCH",
+   "cat": "P",
+   "env": [
+    0,
+    127,
+    127,
+    96
+   ],
+   "src": "Church Organ",
+   "zones": [
+    {
+     "file": "019/00.wav",
+     "root16": 576,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17530,
+     "looped": true
+    },
+    {
+     "file": "019/01.wav",
+     "root16": 912,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17684,
+     "looped": true
+    },
+    {
+     "file": "019/02.wav",
+     "root16": 1200,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17668,
+     "looped": true
+    },
+    {
+     "file": "019/03.wav",
+     "root16": 1536,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17632,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 20,
+   "name": "REED ORGAN",
+   "short": "REEDORG",
+   "cat": "K",
+   "env": [
+    0,
+    127,
+    127,
+    73
+   ],
+   "src": "Reed Organ",
+   "zones": [
+    {
+     "file": "020/00.wav",
+     "root16": 864,
+     "rate": 22021.35231316726,
+     "ls": 3095,
+     "le": 3332,
+     "looped": true
+    },
+    {
+     "file": "020/01.wav",
+     "root16": 1056,
+     "rate": 22058.536585365855,
+     "ls": 1986,
+     "le": 2104,
+     "looped": true
+    },
+    {
+     "file": "020/02.wav",
+     "root16": 1344,
+     "rate": 21960.78431372549,
+     "ls": 877,
+     "le": 981,
+     "looped": true
+    },
+    {
+     "file": "020/03.wav",
+     "root16": 1536,
+     "rate": 21963.302752293577,
+     "ls": 1455,
+     "le": 1580,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 21,
+   "name": "ACCORDION",
+   "short": "ACCORD",
+   "cat": "K",
+   "env": [
+    0,
+    127,
+    127,
+    73
+   ],
+   "src": "Accordian",
+   "zones": [
+    {
+     "file": "021/00.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17576,
+     "looped": true
+    },
+    {
+     "file": "021/01.wav",
+     "root16": 1152,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17642,
+     "looped": true
+    },
+    {
+     "file": "021/02.wav",
+     "root16": 1248,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17663,
+     "looped": true
+    },
+    {
+     "file": "021/03.wav",
+     "root16": 1440,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17625,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 22,
+   "name": "HARMONICA",
+   "short": "HARMNCA",
+   "cat": "L",
+   "env": [
+    0,
+    114,
+    101,
+    61
+   ],
+   "src": "Harmonica",
+   "zones": [
+    {
+     "file": "022/00.wav",
+     "root16": 768,
+     "rate": 22050.0,
+     "ls": 8762,
+     "le": 9098,
+     "looped": true
+    },
+    {
+     "file": "022/01.wav",
+     "root16": 1072,
+     "rate": 22050.0,
+     "ls": 8709,
+     "le": 8989,
+     "looped": true
+    },
+    {
+     "file": "022/02.wav",
+     "root16": 1264,
+     "rate": 21952.0,
+     "ls": 7938,
+     "le": 8049,
+     "looped": true
+    },
+    {
+     "file": "022/03.wav",
+     "root16": 1408,
+     "rate": 22050.0,
+     "ls": 8608,
+     "le": 8841,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 23,
+   "name": "BANDONEON",
+   "short": "BANDNEO",
+   "cat": "K",
+   "env": [
+    0,
+    127,
+    127,
+    73
+   ],
+   "src": "Accordian",
+   "zones": [
+    {
+     "file": "023/00.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17576,
+     "looped": true
+    },
+    {
+     "file": "023/01.wav",
+     "root16": 1152,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17642,
+     "looped": true
+    },
+    {
+     "file": "023/02.wav",
+     "root16": 1248,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17663,
+     "looped": true
+    },
+    {
+     "file": "023/03.wav",
+     "root16": 1440,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17625,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 24,
+   "name": "NYLON GUITAR",
+   "short": "NYLON",
+   "cat": "U",
+   "env": [
+    0,
+    124,
+    0,
+    94
+   ],
+   "src": "Nylon Guitar",
+   "zones": [
+    {
+     "file": "024/00.wav",
+     "root16": 641,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17539,
+     "looped": true
+    },
+    {
+     "file": "024/01.wav",
+     "root16": 878,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17573,
+     "looped": true
+    },
+    {
+     "file": "024/02.wav",
+     "root16": 1105,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17620,
+     "looped": true
+    },
+    {
+     "file": "024/03.wav",
+     "root16": 1346,
+     "rate": 21974.744027303754,
+     "ls": 10021,
+     "le": 10166,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 25,
+   "name": "STEEL GUITAR",
+   "short": "STEEL",
+   "cat": "U",
+   "env": [
+    0,
+    124,
+    0,
+    98
+   ],
+   "src": "Steel String Guitar",
+   "zones": [
+    {
+     "file": "025/00.wav",
+     "root16": 639,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17336,
+     "looped": true
+    },
+    {
+     "file": "025/01.wav",
+     "root16": 881,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17695,
+     "looped": true
+    },
+    {
+     "file": "025/02.wav",
+     "root16": 1104,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17663,
+     "looped": true
+    },
+    {
+     "file": "025/03.wav",
+     "root16": 1346,
+     "rate": 21974.744027303754,
+     "ls": 10021,
+     "le": 10166,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 26,
+   "name": "JAZZ GUITAR",
+   "short": "JAZZ GT",
+   "cat": "U",
+   "env": [
+    0,
+    124,
+    0,
+    52
+   ],
+   "src": "Jazz Guitar",
+   "zones": [
+    {
+     "file": "026/00.wav",
+     "root16": 642,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17536,
+     "looped": true
+    },
+    {
+     "file": "026/01.wav",
+     "root16": 804,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17570,
+     "looped": true
+    },
+    {
+     "file": "026/02.wav",
+     "root16": 948,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17703,
+     "looped": true
+    },
+    {
+     "file": "026/03.wav",
+     "root16": 1271,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17607,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 27,
+   "name": "CLEAN GUITAR",
+   "short": "CLEAN",
+   "cat": "U",
+   "env": [
+    0,
+    124,
+    0,
+    79
+   ],
+   "src": "Clean Guitar",
+   "zones": [
+    {
+     "file": "027/00.wav",
+     "root16": 644,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17451,
+     "looped": true
+    },
+    {
+     "file": "027/01.wav",
+     "root16": 881,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17701,
+     "looped": true
+    },
+    {
+     "file": "027/02.wav",
+     "root16": 1106,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17633,
+     "looped": true
+    },
+    {
+     "file": "027/03.wav",
+     "root16": 1265,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17664,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 28,
+   "name": "MUTED GUITAR",
+   "short": "MUTED",
+   "cat": "U",
+   "env": [
+    0,
+    122,
+    0,
+    75
+   ],
+   "src": "Palm Muted Guitar",
+   "zones": [
+    {
+     "file": "028/00.wav",
+     "root16": 642,
+     "rate": 22050.0,
+     "ls": 9669,
+     "le": 17630,
+     "looped": true
+    },
+    {
+     "file": "028/01.wav",
+     "root16": 773,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17541,
+     "looped": true
+    },
+    {
+     "file": "028/02.wav",
+     "root16": 884,
+     "rate": 22050.0,
+     "ls": 11851,
+     "le": 11851,
+     "looped": false
+    },
+    {
+     "file": "028/03.wav",
+     "root16": 1127,
+     "rate": 22050.0,
+     "ls": 10636,
+     "le": 10636,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 29,
+   "name": "OVERDRIVE GT",
+   "short": "OVERDRV",
+   "cat": "L",
+   "env": [
+    0,
+    124,
+    19,
+    62
+   ],
+   "src": "Overdrive Guitar",
+   "zones": [
+    {
+     "file": "029/00.wav",
+     "root16": 641,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17744,
+     "looped": true
+    },
+    {
+     "file": "029/01.wav",
+     "root16": 879,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17730,
+     "looped": true
+    },
+    {
+     "file": "029/02.wav",
+     "root16": 1102,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17615,
+     "looped": true
+    },
+    {
+     "file": "029/03.wav",
+     "root16": 1261,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17633,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 30,
+   "name": "DIST GUITAR",
+   "short": "DIST GT",
+   "cat": "L",
+   "env": [
+    0,
+    124,
+    1,
+    68
+   ],
+   "src": "Distortion Guitar",
+   "zones": [
+    {
+     "file": "030/00.wav",
+     "root16": 640,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17807,
+     "looped": true
+    },
+    {
+     "file": "030/01.wav",
+     "root16": 880,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17595,
+     "looped": true
+    },
+    {
+     "file": "030/02.wav",
+     "root16": 1104,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17567,
+     "looped": true
+    },
+    {
+     "file": "030/03.wav",
+     "root16": 1262,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17617,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 31,
+   "name": "GT HARMONICS",
+   "short": "GT HARM",
+   "cat": "U",
+   "env": [
+    0,
+    127,
+    127,
+    47
+   ],
+   "src": "Guitar Harmonics",
+   "zones": [
+    {
+     "file": "031/00.wav",
+     "root16": 448,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17128,
+     "looped": true
+    },
+    {
+     "file": "031/01.wav",
+     "root16": 641,
+     "rate": 22050.0,
+     "ls": 13727,
+     "le": 13926,
+     "looped": true
+    },
+    {
+     "file": "031/02.wav",
+     "root16": 804,
+     "rate": 22050.0,
+     "ls": 16008,
+     "le": 16600,
+     "looped": true
+    },
+    {
+     "file": "031/03.wav",
+     "root16": 1032,
+     "rate": 22050.0,
+     "ls": 5343,
+     "le": 5570,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 32,
+   "name": "ACOUSTIC BAS",
+   "short": "AC BASS",
+   "cat": "B",
+   "env": [
+    0,
+    124,
+    0,
+    62
+   ],
+   "src": "Acoustic Bass",
+   "zones": [
+    {
+     "file": "032/00.wav",
+     "root16": 448,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17035,
+     "looped": true
+    },
+    {
+     "file": "032/01.wav",
+     "root16": 656,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17786,
+     "looped": true
+    },
+    {
+     "file": "032/02.wav",
+     "root16": 864,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17595,
+     "looped": true
+    },
+    {
+     "file": "032/03.wav",
+     "root16": 1152,
+     "rate": 22050.0,
+     "ls": 12643,
+     "le": 12937,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 33,
+   "name": "FINGER BASS",
+   "short": "FINGER",
+   "cat": "B",
+   "env": [
+    0,
+    124,
+    0,
+    64
+   ],
+   "src": "Fingered Bass",
+   "zones": [
+    {
+     "file": "033/00.wav",
+     "root16": 448,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17544,
+     "looped": true
+    },
+    {
+     "file": "033/01.wav",
+     "root16": 544,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17766,
+     "looped": true
+    },
+    {
+     "file": "033/02.wav",
+     "root16": 624,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17306,
+     "looped": true
+    },
+    {
+     "file": "033/03.wav",
+     "root16": 768,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17553,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 34,
+   "name": "PICK BASS",
+   "short": "PICK BS",
+   "cat": "B",
+   "env": [
+    0,
+    124,
+    0,
+    64
+   ],
+   "src": "Picked Bass",
+   "zones": [
+    {
+     "file": "034/00.wav",
+     "root16": 449,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17009,
+     "looped": true
+    },
+    {
+     "file": "034/01.wav",
+     "root16": 544,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17398,
+     "looped": true
+    },
+    {
+     "file": "034/02.wav",
+     "root16": 624,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17303,
+     "looped": true
+    },
+    {
+     "file": "034/03.wav",
+     "root16": 768,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17534,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 35,
+   "name": "FRETLESS",
+   "short": "FRETLES",
+   "cat": "B",
+   "env": [
+    0,
+    124,
+    0,
+    64
+   ],
+   "src": "Fretless Bass",
+   "zones": [
+    {
+     "file": "035/00.wav",
+     "root16": 447,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17066,
+     "looped": true
+    },
+    {
+     "file": "035/01.wav",
+     "root16": 544,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17742,
+     "looped": true
+    },
+    {
+     "file": "035/02.wav",
+     "root16": 706,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17432,
+     "looped": true
+    },
+    {
+     "file": "035/03.wav",
+     "root16": 994,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17705,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 36,
+   "name": "SLAP BASS 1",
+   "short": "SLAP 1",
+   "cat": "B",
+   "env": [
+    0,
+    124,
+    0,
+    64
+   ],
+   "src": "Slap Bass",
+   "zones": [
+    {
+     "file": "036/00.wav",
+     "root16": 448,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17578,
+     "looped": true
+    },
+    {
+     "file": "036/01.wav",
+     "root16": 560,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17567,
+     "looped": true
+    },
+    {
+     "file": "036/02.wav",
+     "root16": 624,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17318,
+     "looped": true
+    },
+    {
+     "file": "036/03.wav",
+     "root16": 768,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17544,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 37,
+   "name": "SLAP BASS 2",
+   "short": "SLAP 2",
+   "cat": "B",
+   "env": [
+    0,
+    124,
+    0,
+    64
+   ],
+   "src": "Pop Bass",
+   "zones": [
+    {
+     "file": "037/00.wav",
+     "root16": 448,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17055,
+     "looped": true
+    },
+    {
+     "file": "037/01.wav",
+     "root16": 544,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17382,
+     "looped": true
+    },
+    {
+     "file": "037/02.wav",
+     "root16": 623,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17609,
+     "looped": true
+    },
+    {
+     "file": "037/03.wav",
+     "root16": 768,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17712,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 38,
+   "name": "SYNTH BASS 1",
+   "short": "SYNBS 1",
+   "cat": "B",
+   "env": [
+    0,
+    96,
+    7,
+    79
+   ],
+   "src": "Synth Bass",
+   "zones": [
+    {
+     "file": "038/00.wav",
+     "root16": 720,
+     "rate": 21995.01246882793,
+     "ls": 404,
+     "le": 603,
+     "looped": true
+    },
+    {
+     "file": "038/01.wav",
+     "root16": 912,
+     "rate": 22050.0,
+     "ls": 204,
+     "le": 303,
+     "looped": true
+    },
+    {
+     "file": "038/02.wav",
+     "root16": 1104,
+     "rate": 22050.0,
+     "ls": 105,
+     "le": 154,
+     "looped": true
+    },
+    {
+     "file": "038/03.wav",
+     "root16": 1296,
+     "rate": 22050.0,
+     "ls": 79,
+     "le": 103,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 39,
+   "name": "SYNTH BASS 2",
+   "short": "SYNBS 2",
+   "cat": "B",
+   "env": [
+    0,
+    127,
+    127,
+    47
+   ],
+   "src": "Synth Bass 2",
+   "zones": [
+    {
+     "file": "039/00.wav",
+     "root16": 575,
+     "rate": 22017.429837518463,
+     "ls": 14514,
+     "le": 14851,
+     "looped": true
+    },
+    {
+     "file": "039/01.wav",
+     "root16": 768,
+     "rate": 22050.0,
+     "ls": 6348,
+     "le": 6516,
+     "looped": true
+    },
+    {
+     "file": "039/02.wav",
+     "root16": 961,
+     "rate": 22050.0,
+     "ls": 3032,
+     "le": 3115,
+     "looped": true
+    },
+    {
+     "file": "039/03.wav",
+     "root16": 1153,
+     "rate": 22050.0,
+     "ls": 1531,
+     "le": 1572,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 40,
+   "name": "VIOLIN",
+   "short": "VIOLIN",
+   "cat": "L",
+   "env": [
+    0,
+    127,
+    127,
+    79
+   ],
+   "src": "Violin",
+   "zones": [
+    {
+     "file": "040/00.wav",
+     "root16": 894,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17769,
+     "looped": true
+    },
+    {
+     "file": "040/01.wav",
+     "root16": 1089,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17612,
+     "looped": true
+    },
+    {
+     "file": "040/02.wav",
+     "root16": 1379,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17650,
+     "looped": true
+    },
+    {
+     "file": "040/03.wav",
+     "root16": 1565,
+     "rate": 22047.29812522975,
+     "ls": 20847,
+     "le": 24926,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 41,
+   "name": "VIOLA",
+   "short": "VIOLA",
+   "cat": "L",
+   "env": [
+    1,
+    127,
+    127,
+    75
+   ],
+   "src": "Viola",
+   "zones": [
+    {
+     "file": "041/00.wav",
+     "root16": 782,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17695,
+     "looped": true
+    },
+    {
+     "file": "041/01.wav",
+     "root16": 1024,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17615,
+     "looped": true
+    },
+    {
+     "file": "041/02.wav",
+     "root16": 1217,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17628,
+     "looped": true
+    },
+    {
+     "file": "041/03.wav",
+     "root16": 1461,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17647,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 42,
+   "name": "CELLO",
+   "short": "CELLO",
+   "cat": "L",
+   "env": [
+    1,
+    127,
+    127,
+    82
+   ],
+   "src": "Cello",
+   "zones": [
+    {
+     "file": "042/00.wav",
+     "root16": 594,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17713,
+     "looped": true
+    },
+    {
+     "file": "042/01.wav",
+     "root16": 880,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17658,
+     "looped": true
+    },
+    {
+     "file": "042/02.wav",
+     "root16": 1119,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17612,
+     "looped": true
+    },
+    {
+     "file": "042/03.wav",
+     "root16": 1407,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17645,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 43,
+   "name": "CONTRABASS",
+   "short": "CONTRA",
+   "cat": "B",
+   "env": [
+    0,
+    127,
+    127,
+    68
+   ],
+   "src": "Contrabass",
+   "zones": [
+    {
+     "file": "043/00.wav",
+     "root16": 462,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17605,
+     "looped": true
+    },
+    {
+     "file": "043/01.wav",
+     "root16": 561,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17193,
+     "looped": true
+    },
+    {
+     "file": "043/02.wav",
+     "root16": 702,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17570,
+     "looped": true
+    },
+    {
+     "file": "043/03.wav",
+     "root16": 799,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17580,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 44,
+   "name": "TREM STRINGS",
+   "short": "TREMOLO",
+   "cat": "P",
+   "env": [
+    0,
+    127,
+    127,
+    96
+   ],
+   "src": "Tremolo Strings",
+   "zones": [
+    {
+     "file": "044/00.wav",
+     "root16": 496,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17391,
+     "looped": true
+    },
+    {
+     "file": "044/01.wav",
+     "root16": 752,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17484,
+     "looped": true
+    },
+    {
+     "file": "044/02.wav",
+     "root16": 1072,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17571,
+     "looped": true
+    },
+    {
+     "file": "044/03.wav",
+     "root16": 1328,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17669,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 45,
+   "name": "PIZZICATO",
+   "short": "PIZZ",
+   "cat": "U",
+   "env": [
+    0,
+    127,
+    127,
+    98
+   ],
+   "src": "Pizzicato",
+   "zones": [
+    {
+     "file": "045/00.wav",
+     "root16": 576,
+     "rate": 22050.0,
+     "ls": 33075,
+     "le": 33075,
+     "looped": false
+    },
+    {
+     "file": "045/01.wav",
+     "root16": 832,
+     "rate": 22050.0,
+     "ls": 33075,
+     "le": 33075,
+     "looped": false
+    },
+    {
+     "file": "045/02.wav",
+     "root16": 1120,
+     "rate": 22050.0,
+     "ls": 29547,
+     "le": 29547,
+     "looped": false
+    },
+    {
+     "file": "045/03.wav",
+     "root16": 1408,
+     "rate": 22050.0,
+     "ls": 21168,
+     "le": 21168,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 46,
+   "name": "HARP",
+   "short": "HARP",
+   "cat": "U",
+   "env": [
+    0,
+    116,
+    0,
+    98
+   ],
+   "src": "Orchestral Harp",
+   "zones": [
+    {
+     "file": "046/00.wav",
+     "root16": 544,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17764,
+     "looped": true
+    },
+    {
+     "file": "046/01.wav",
+     "root16": 896,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17501,
+     "looped": true
+    },
+    {
+     "file": "046/02.wav",
+     "root16": 1168,
+     "rate": 22050.0,
+     "ls": 11822,
+     "le": 12020,
+     "looped": true
+    },
+    {
+     "file": "046/03.wav",
+     "root16": 1632,
+     "rate": 22112.11267605634,
+     "ls": 4824,
+     "le": 5001,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 47,
+   "name": "TIMPANI",
+   "short": "TIMPANI",
+   "cat": "O",
+   "env": [
+    29,
+    127,
+    127,
+    98
+   ],
+   "src": "Timpani",
+   "zones": [
+    {
+     "file": "047/00.wav",
+     "root16": 576,
+     "rate": 22050.0,
+     "ls": 33075,
+     "le": 33075,
+     "looped": false
+    },
+    {
+     "file": "047/01.wav",
+     "root16": 608,
+     "rate": 22050.0,
+     "ls": 33075,
+     "le": 33075,
+     "looped": false
+    },
+    {
+     "file": "047/02.wav",
+     "root16": 688,
+     "rate": 22050.0,
+     "ls": 33075,
+     "le": 33075,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 48,
+   "name": "STRINGS",
+   "short": "STRINGS",
+   "cat": "P",
+   "env": [
+    0,
+    97,
+    90,
+    93
+   ],
+   "src": "Strings",
+   "zones": [
+    {
+     "file": "048/00.wav",
+     "root16": 496,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17391,
+     "looped": true
+    },
+    {
+     "file": "048/01.wav",
+     "root16": 752,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17484,
+     "looped": true
+    },
+    {
+     "file": "048/02.wav",
+     "root16": 1072,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17571,
+     "looped": true
+    },
+    {
+     "file": "048/03.wav",
+     "root16": 1328,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17669,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 49,
+   "name": "SLOW STRINGS",
+   "short": "SLOWSTR",
+   "cat": "P",
+   "env": [
+    79,
+    127,
+    127,
+    98
+   ],
+   "src": "Slow Strings",
+   "zones": [
+    {
+     "file": "049/00.wav",
+     "root16": 496,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17391,
+     "looped": true
+    },
+    {
+     "file": "049/01.wav",
+     "root16": 752,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17484,
+     "looped": true
+    },
+    {
+     "file": "049/02.wav",
+     "root16": 1072,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17571,
+     "looped": true
+    },
+    {
+     "file": "049/03.wav",
+     "root16": 1328,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17669,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 50,
+   "name": "SYN STRINGS1",
+   "short": "SYNSTR1",
+   "cat": "P",
+   "env": [
+    51,
+    127,
+    127,
+    98
+   ],
+   "src": "Synth Strings 1",
+   "zones": [
+    {
+     "file": "050/00.wav",
+     "root16": 720,
+     "rate": 21995.01246882793,
+     "ls": 495,
+     "le": 694,
+     "looped": true
+    },
+    {
+     "file": "050/01.wav",
+     "root16": 912,
+     "rate": 21940.298507462685,
+     "ls": 247,
+     "le": 346,
+     "looped": true
+    },
+    {
+     "file": "050/02.wav",
+     "root16": 1296,
+     "rate": 22050.0,
+     "ls": 138,
+     "le": 162,
+     "looped": true
+    },
+    {
+     "file": "050/03.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17617,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 51,
+   "name": "SYN STRINGS2",
+   "short": "SYNSTR2",
+   "cat": "P",
+   "env": [
+    64,
+    127,
+    127,
+    98
+   ],
+   "src": "Synth Strings 2",
+   "zones": [
+    {
+     "file": "051/00.wav",
+     "root16": 720,
+     "rate": 21995.01246882793,
+     "ls": 495,
+     "le": 694,
+     "looped": true
+    },
+    {
+     "file": "051/01.wav",
+     "root16": 912,
+     "rate": 21940.298507462685,
+     "ls": 247,
+     "le": 346,
+     "looped": true
+    },
+    {
+     "file": "051/02.wav",
+     "root16": 1104,
+     "rate": 21831.68316831683,
+     "ls": 104,
+     "le": 153,
+     "looped": true
+    },
+    {
+     "file": "051/03.wav",
+     "root16": 1296,
+     "rate": 22050.0,
+     "ls": 138,
+     "le": 162,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 52,
+   "name": "CHOIR AAHS",
+   "short": "AAHS",
+   "cat": "P",
+   "env": [
+    0,
+    127,
+    127,
+    98
+   ],
+   "src": "Ahh Choir",
+   "zones": [
+    {
+     "file": "052/00.wav",
+     "root16": 624,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17675,
+     "looped": true
+    },
+    {
+     "file": "052/01.wav",
+     "root16": 864,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17685,
+     "looped": true
+    },
+    {
+     "file": "052/02.wav",
+     "root16": 1056,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17626,
+     "looped": true
+    },
+    {
+     "file": "052/03.wav",
+     "root16": 1296,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17625,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 53,
+   "name": "VOICE OOHS",
+   "short": "OOHS",
+   "cat": "P",
+   "env": [
+    0,
+    127,
+    127,
+    86
+   ],
+   "src": "Ohh Voices",
+   "zones": [
+    {
+     "file": "053/00.wav",
+     "root16": 768,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17573,
+     "looped": true
+    },
+    {
+     "file": "053/01.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17636,
+     "looped": true
+    },
+    {
+     "file": "053/02.wav",
+     "root16": 1152,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17590,
+     "looped": true
+    },
+    {
+     "file": "053/03.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17622,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 54,
+   "name": "SYNTH VOICE",
+   "short": "SYNVOX",
+   "cat": "P",
+   "env": [
+    0,
+    127,
+    127,
+    98
+   ],
+   "src": "Synth Voice",
+   "zones": [
+    {
+     "file": "054/00.wav",
+     "root16": 768,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17570,
+     "looped": true
+    },
+    {
+     "file": "054/01.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17606,
+     "looped": true
+    },
+    {
+     "file": "054/02.wav",
+     "root16": 1248,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17667,
+     "looped": true
+    },
+    {
+     "file": "054/03.wav",
+     "root16": 1440,
+     "rate": 22050.511554697,
+     "ls": 24063,
+     "le": 31767,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 55,
+   "name": "ORCH HIT",
+   "short": "ORCHHIT",
+   "cat": "U",
+   "env": [
+    0,
+    127,
+    127,
+    98
+   ],
+   "src": "Orchestra Hit",
+   "zones": [
+    {
+     "file": "055/00.wav",
+     "root16": 1088,
+     "rate": 22050.0,
+     "ls": 18546,
+     "le": 18546,
+     "looped": false
+    },
+    {
+     "file": "055/01.wav",
+     "root16": 1280,
+     "rate": 22050.0,
+     "ls": 11136,
+     "le": 11136,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 56,
+   "name": "TRUMPET",
+   "short": "TRUMPET",
+   "cat": "L",
+   "env": [
+    8,
+    127,
+    127,
+    69
+   ],
+   "src": "Trumpet",
+   "zones": [
+    {
+     "file": "056/00.wav",
+     "root16": 1024,
+     "rate": 22051.9845198452,
+     "ls": 14705,
+     "le": 20260,
+     "looped": true
+    },
+    {
+     "file": "056/01.wav",
+     "root16": 1152,
+     "rate": 22050.0,
+     "ls": 16067,
+     "le": 20532,
+     "looped": true
+    },
+    {
+     "file": "056/02.wav",
+     "root16": 1264,
+     "rate": 22052.388690282743,
+     "ls": 14548,
+     "le": 19163,
+     "looped": true
+    },
+    {
+     "file": "056/03.wav",
+     "root16": 1536,
+     "rate": 22050.0,
+     "ls": 14286,
+     "le": 19116,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 57,
+   "name": "TROMBONE",
+   "short": "TROMBNE",
+   "cat": "L",
+   "env": [
+    0,
+    127,
+    127,
+    69
+   ],
+   "src": "Trombone",
+   "zones": [
+    {
+     "file": "057/00.wav",
+     "root16": 686,
+     "rate": 22001.324503311258,
+     "ls": 14491,
+     "le": 14716,
+     "looped": true
+    },
+    {
+     "file": "057/01.wav",
+     "root16": 849,
+     "rate": 22050.0,
+     "ls": 12029,
+     "le": 12280,
+     "looped": true
+    },
+    {
+     "file": "057/02.wav",
+     "root16": 1040,
+     "rate": 21962.845849802372,
+     "ls": 6431,
+     "le": 6556,
+     "looped": true
+    },
+    {
+     "file": "057/03.wav",
+     "root16": 1204,
+     "rate": 22050.0,
+     "ls": 4991,
+     "le": 5095,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 58,
+   "name": "TUBA",
+   "short": "TUBA",
+   "cat": "B",
+   "env": [
+    0,
+    127,
+    127,
+    72
+   ],
+   "src": "Tuba",
+   "zones": [
+    {
+     "file": "058/00.wav",
+     "root16": 382,
+     "rate": 22050.0,
+     "ls": 9003,
+     "le": 16482,
+     "looped": true
+    },
+    {
+     "file": "058/01.wav",
+     "root16": 542,
+     "rate": 22050.0,
+     "ls": 5764,
+     "le": 6526,
+     "looped": true
+    },
+    {
+     "file": "058/02.wav",
+     "root16": 783,
+     "rate": 22050.0,
+     "ls": 2821,
+     "le": 3140,
+     "looped": true
+    },
+    {
+     "file": "058/03.wav",
+     "root16": 947,
+     "rate": 21925.42372881356,
+     "ls": 3569,
+     "le": 3656,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 59,
+   "name": "MUTED TRUMPT",
+   "short": "MUTE TP",
+   "cat": "L",
+   "env": [
+    4,
+    127,
+    127,
+    69
+   ],
+   "src": "Muted Trumpet",
+   "zones": [
+    {
+     "file": "059/00.wav",
+     "root16": 864,
+     "rate": 22050.0,
+     "ls": 15632,
+     "le": 16466,
+     "looped": true
+    },
+    {
+     "file": "059/01.wav",
+     "root16": 1056,
+     "rate": 22050.0,
+     "ls": 11021,
+     "le": 11616,
+     "looped": true
+    },
+    {
+     "file": "059/02.wav",
+     "root16": 1152,
+     "rate": 22026.143790849674,
+     "ls": 5585,
+     "le": 5921,
+     "looped": true
+    },
+    {
+     "file": "059/03.wav",
+     "root16": 1344,
+     "rate": 22049.180327868853,
+     "ls": 13007,
+     "le": 16234,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 60,
+   "name": "FRENCH HORN",
+   "short": "HORN",
+   "cat": "L",
+   "env": [
+    0,
+    127,
+    127,
+    77
+   ],
+   "src": "French Horns",
+   "zones": [
+    {
+     "file": "060/00.wav",
+     "root16": 624,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17831,
+     "looped": true
+    },
+    {
+     "file": "060/01.wav",
+     "root16": 816,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17552,
+     "looped": true
+    },
+    {
+     "file": "060/02.wav",
+     "root16": 1008,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17625,
+     "looped": true
+    },
+    {
+     "file": "060/03.wav",
+     "root16": 1200,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17672,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 61,
+   "name": "BRASS SECT",
+   "short": "BRASS",
+   "cat": "K",
+   "env": [
+    0,
+    127,
+    127,
+    76
+   ],
+   "src": "Brass Left",
+   "zones": [
+    {
+     "file": "061/00.wav",
+     "root16": 656,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17516,
+     "looped": true
+    },
+    {
+     "file": "061/01.wav",
+     "root16": 928,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17754,
+     "looped": true
+    },
+    {
+     "file": "061/02.wav",
+     "root16": 1104,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17647,
+     "looped": true
+    },
+    {
+     "file": "061/03.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17640,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 62,
+   "name": "SYN BRASS 1",
+   "short": "SYNBR 1",
+   "cat": "K",
+   "env": [
+    0,
+    127,
+    127,
+    76
+   ],
+   "src": "Synth Brass",
+   "zones": [
+    {
+     "file": "062/00.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17581,
+     "looped": true
+    },
+    {
+     "file": "062/01.wav",
+     "root16": 1152,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17611,
+     "looped": true
+    },
+    {
+     "file": "062/02.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17631,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 63,
+   "name": "SYN BRASS 2",
+   "short": "SYNBR 2",
+   "cat": "K",
+   "env": [
+    44,
+    4,
+    90,
+    76
+   ],
+   "src": "Synth Brass 2",
+   "zones": [
+    {
+     "file": "063/00.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17580,
+     "looped": true
+    },
+    {
+     "file": "063/01.wav",
+     "root16": 1152,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17617,
+     "looped": true
+    },
+    {
+     "file": "063/02.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17631,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 64,
+   "name": "SOPRANO SAX",
+   "short": "SOP SAX",
+   "cat": "L",
+   "env": [
+    12,
+    100,
+    101,
+    69
+   ],
+   "src": "Soprano Sax",
+   "zones": [
+    {
+     "file": "064/00.wav",
+     "root16": 912,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17578,
+     "looped": true
+    },
+    {
+     "file": "064/01.wav",
+     "root16": 1024,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17614,
+     "looped": true
+    },
+    {
+     "file": "064/02.wav",
+     "root16": 1200,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17646,
+     "looped": true
+    },
+    {
+     "file": "064/03.wav",
+     "root16": 1360,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17659,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 65,
+   "name": "ALTO SAX",
+   "short": "ALT SAX",
+   "cat": "L",
+   "env": [
+    12,
+    100,
+    101,
+    69
+   ],
+   "src": "Alto Sax",
+   "zones": [
+    {
+     "file": "065/00.wav",
+     "root16": 796,
+     "rate": 22050.87153001937,
+     "ls": 20903,
+     "le": 26239,
+     "looped": true
+    },
+    {
+     "file": "065/01.wav",
+     "root16": 957,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17571,
+     "looped": true
+    },
+    {
+     "file": "065/02.wav",
+     "root16": 1118,
+     "rate": 22050.6510230362,
+     "ls": 16737,
+     "le": 21552,
+     "looped": true
+    },
+    {
+     "file": "065/03.wav",
+     "root16": 1276,
+     "rate": 22049.606775559587,
+     "ls": 20853,
+     "le": 25408,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 66,
+   "name": "TENOR SAX",
+   "short": "TEN SAX",
+   "cat": "L",
+   "env": [
+    12,
+    100,
+    101,
+    69
+   ],
+   "src": "Tenor Sax",
+   "zones": [
+    {
+     "file": "066/00.wav",
+     "root16": 752,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17577,
+     "looped": true
+    },
+    {
+     "file": "066/01.wav",
+     "root16": 897,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17649,
+     "looped": true
+    },
+    {
+     "file": "066/02.wav",
+     "root16": 1041,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17595,
+     "looped": true
+    },
+    {
+     "file": "066/03.wav",
+     "root16": 1200,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17666,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 67,
+   "name": "BARI SAX",
+   "short": "BAR SAX",
+   "cat": "L",
+   "env": [
+    12,
+    100,
+    101,
+    69
+   ],
+   "src": "Baritone",
+   "zones": [
+    {
+     "file": "067/00.wav",
+     "root16": 592,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17183,
+     "looped": true
+    },
+    {
+     "file": "067/01.wav",
+     "root16": 752,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17560,
+     "looped": true
+    },
+    {
+     "file": "067/02.wav",
+     "root16": 913,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17510,
+     "looped": true
+    },
+    {
+     "file": "067/03.wav",
+     "root16": 1088,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17597,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 68,
+   "name": "OBOE",
+   "short": "OBOE",
+   "cat": "L",
+   "env": [
+    0,
+    127,
+    127,
+    72
+   ],
+   "src": "Oboe",
+   "zones": [
+    {
+     "file": "068/00.wav",
+     "root16": 1009,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17619,
+     "looped": true
+    },
+    {
+     "file": "068/01.wav",
+     "root16": 1076,
+     "rate": 22047.381546134664,
+     "ls": 18545,
+     "le": 22754,
+     "looped": true
+    },
+    {
+     "file": "068/02.wav",
+     "root16": 1188,
+     "rate": 22052.78444248011,
+     "ls": 17402,
+     "le": 21361,
+     "looped": true
+    },
+    {
+     "file": "068/03.wav",
+     "root16": 1312,
+     "rate": 22050.0,
+     "ls": 19056,
+     "le": 23647,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 69,
+   "name": "ENGLISH HORN",
+   "short": "ENG HRN",
+   "cat": "L",
+   "env": [
+    0,
+    127,
+    127,
+    67
+   ],
+   "src": "English Horn",
+   "zones": [
+    {
+     "file": "069/00.wav",
+     "root16": 834,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17490,
+     "looped": true
+    },
+    {
+     "file": "069/01.wav",
+     "root16": 945,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17642,
+     "looped": true
+    },
+    {
+     "file": "069/02.wav",
+     "root16": 1076,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17689,
+     "looped": true
+    },
+    {
+     "file": "069/03.wav",
+     "root16": 1190,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17630,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 70,
+   "name": "BASSOON",
+   "short": "BASSOON",
+   "cat": "L",
+   "env": [
+    0,
+    127,
+    127,
+    72
+   ],
+   "src": "Bassoon",
+   "zones": [
+    {
+     "file": "070/00.wav",
+     "root16": 564,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17462,
+     "looped": true
+    },
+    {
+     "file": "070/01.wav",
+     "root16": 738,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17520,
+     "looped": true
+    },
+    {
+     "file": "070/02.wav",
+     "root16": 976,
+     "rate": 22050.0,
+     "ls": 21508,
+     "le": 27069,
+     "looped": true
+    },
+    {
+     "file": "070/03.wav",
+     "root16": 1172,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17660,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 71,
+   "name": "CLARINET",
+   "short": "CLARNET",
+   "cat": "L",
+   "env": [
+    0,
+    4,
+    101,
+    47
+   ],
+   "src": "Clarinet",
+   "zones": [
+    {
+     "file": "071/00.wav",
+     "root16": 833,
+     "rate": 22050.0,
+     "ls": 14096,
+     "le": 14629,
+     "looped": true
+    },
+    {
+     "file": "071/01.wav",
+     "root16": 1043,
+     "rate": 22050.0,
+     "ls": 3988,
+     "le": 4362,
+     "looped": true
+    },
+    {
+     "file": "071/02.wav",
+     "root16": 1219,
+     "rate": 21966.79245283019,
+     "ls": 2851,
+     "le": 2982,
+     "looped": true
+    },
+    {
+     "file": "071/03.wav",
+     "root16": 1343,
+     "rate": 21919.526627218936,
+     "ls": 1973,
+     "le": 2056,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 72,
+   "name": "PICCOLO",
+   "short": "PICCOLO",
+   "cat": "L",
+   "env": [
+    0,
+    127,
+    127,
+    75
+   ],
+   "src": "Piccolo",
+   "zones": [
+    {
+     "file": "072/00.wav",
+     "root16": 1216,
+     "rate": 22052.122845865022,
+     "ls": 21837,
+     "le": 27030,
+     "looped": true
+    },
+    {
+     "file": "072/01.wav",
+     "root16": 1279,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17619,
+     "looped": true
+    },
+    {
+     "file": "072/02.wav",
+     "root16": 1415,
+     "rate": 22047.93713163065,
+     "ls": 21983,
+     "le": 27326,
+     "looped": true
+    },
+    {
+     "file": "072/03.wav",
+     "root16": 1539,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17640,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 73,
+   "name": "FLUTE",
+   "short": "FLUTE",
+   "cat": "L",
+   "env": [
+    0,
+    127,
+    127,
+    75
+   ],
+   "src": "Flute",
+   "zones": [
+    {
+     "file": "073/00.wav",
+     "root16": 976,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17605,
+     "looped": true
+    },
+    {
+     "file": "073/01.wav",
+     "root16": 1136,
+     "rate": 22052.13105247898,
+     "ls": 18744,
+     "le": 23917,
+     "looped": true
+    },
+    {
+     "file": "073/02.wav",
+     "root16": 1250,
+     "rate": 22047.903394504137,
+     "ls": 20233,
+     "le": 25490,
+     "looped": true
+    },
+    {
+     "file": "073/03.wav",
+     "root16": 1445,
+     "rate": 22048.028609745194,
+     "ls": 20567,
+     "le": 26158,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 74,
+   "name": "RECORDER",
+   "short": "RECORDR",
+   "cat": "L",
+   "env": [
+    0,
+    127,
+    127,
+    68
+   ],
+   "src": "Recorder",
+   "zones": [
+    {
+     "file": "074/00.wav",
+     "root16": 1154,
+     "rate": 22050.0,
+     "ls": 17798,
+     "le": 23152,
+     "looped": true
+    },
+    {
+     "file": "074/01.wav",
+     "root16": 1216,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17625,
+     "looped": true
+    },
+    {
+     "file": "074/02.wav",
+     "root16": 1295,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17613,
+     "looped": true
+    },
+    {
+     "file": "074/03.wav",
+     "root16": 1374,
+     "rate": 22048.03982576229,
+     "ls": 19701,
+     "le": 25324,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 75,
+   "name": "PAN FLUTE",
+   "short": "PANFLUT",
+   "cat": "L",
+   "env": [
+    0,
+    4,
+    101,
+    62
+   ],
+   "src": "Pan Flute",
+   "zones": [
+    {
+     "file": "075/00.wav",
+     "root16": 864,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17585,
+     "looped": true
+    },
+    {
+     "file": "075/01.wav",
+     "root16": 1056,
+     "rate": 22047.904191616766,
+     "ls": 15110,
+     "le": 19580,
+     "looped": true
+    },
+    {
+     "file": "075/02.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 15945,
+     "le": 20355,
+     "looped": true
+    },
+    {
+     "file": "075/03.wav",
+     "root16": 1536,
+     "rate": 22052.495755517826,
+     "ls": 12695,
+     "le": 17112,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 76,
+   "name": "BOTTLE BLOW",
+   "short": "BOTTLE",
+   "cat": "L",
+   "env": [
+    0,
+    127,
+    127,
+    79
+   ],
+   "src": "Bottle Chiff",
+   "zones": [
+    {
+     "file": "076/00.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 22230,
+     "le": 31342,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 77,
+   "name": "SHAKUHACHI",
+   "short": "SHAKU",
+   "cat": "L",
+   "env": [
+    0,
+    111,
+    90,
+    73
+   ],
+   "src": "Shakuhachi",
+   "zones": [
+    {
+     "file": "077/00.wav",
+     "root16": 1152,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17666,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 78,
+   "name": "WHISTLE",
+   "short": "WHISTLE",
+   "cat": "L",
+   "env": [
+    0,
+    109,
+    101,
+    79
+   ],
+   "src": "Whistle",
+   "zones": [
+    {
+     "file": "078/00.wav",
+     "root16": 1536,
+     "rate": 22102.625298329356,
+     "ls": 8447,
+     "le": 8656,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 79,
+   "name": "OCARINA",
+   "short": "OCARINA",
+   "cat": "L",
+   "env": [
+    0,
+    127,
+    127,
+    69
+   ],
+   "src": "Ocarina",
+   "zones": [
+    {
+     "file": "079/00.wav",
+     "root16": 832,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17611,
+     "looped": true
+    },
+    {
+     "file": "079/01.wav",
+     "root16": 992,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17629,
+     "looped": true
+    },
+    {
+     "file": "079/02.wav",
+     "root16": 1216,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17647,
+     "looped": true
+    },
+    {
+     "file": "079/03.wav",
+     "root16": 1488,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17645,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 80,
+   "name": "SQUARE LEAD",
+   "short": "SQUARE",
+   "cat": "L",
+   "env": [
+    0,
+    127,
+    127,
+    69
+   ],
+   "src": "Square Lead",
+   "zones": [
+    {
+     "file": "080/00.wav",
+     "root16": 719,
+     "rate": 22050.0,
+     "ls": 500,
+     "le": 699,
+     "looped": true
+    },
+    {
+     "file": "080/01.wav",
+     "root16": 911,
+     "rate": 22050.0,
+     "ls": 249,
+     "le": 348,
+     "looped": true
+    },
+    {
+     "file": "080/02.wav",
+     "root16": 1295,
+     "rate": 22050.0,
+     "ls": 86,
+     "le": 110,
+     "looped": true
+    },
+    {
+     "file": "080/03.wav",
+     "root16": 1487,
+     "rate": 22050.0,
+     "ls": 80,
+     "le": 104,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 81,
+   "name": "SAW LEAD",
+   "short": "SAW",
+   "cat": "L",
+   "env": [
+    25,
+    127,
+    127,
+    69
+   ],
+   "src": "PF Saw Phat",
+   "zones": [
+    {
+     "file": "081/00.wav",
+     "root16": 720,
+     "rate": 21995.01246882793,
+     "ls": 501,
+     "le": 700,
+     "looped": true
+    },
+    {
+     "file": "081/01.wav",
+     "root16": 912,
+     "rate": 22050.0,
+     "ls": 251,
+     "le": 350,
+     "looped": true
+    },
+    {
+     "file": "081/02.wav",
+     "root16": 1296,
+     "rate": 22050.0,
+     "ls": 88,
+     "le": 112,
+     "looped": true
+    },
+    {
+     "file": "081/03.wav",
+     "root16": 1488,
+     "rate": 22050.0,
+     "ls": 82,
+     "le": 106,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 82,
+   "name": "CALLIOPE",
+   "short": "CALIOPE",
+   "cat": "L",
+   "env": [
+    0,
+    127,
+    127,
+    98
+   ],
+   "src": "Calliope Lead",
+   "zones": [
+    {
+     "file": "082/00.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17648,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 83,
+   "name": "CHIFF LEAD",
+   "short": "CHIFF",
+   "cat": "L",
+   "env": [
+    0,
+    81,
+    40,
+    75
+   ],
+   "src": "Chiffer Lead",
+   "zones": [
+    {
+     "file": "083/00.wav",
+     "root16": 1488,
+     "rate": 22344.0,
+     "ls": 5057,
+     "le": 5094,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 84,
+   "name": "CHARANG",
+   "short": "CHARANG",
+   "cat": "L",
+   "env": [
+    29,
+    117,
+    71,
+    67
+   ],
+   "src": "Charang Layer 1",
+   "zones": [
+    {
+     "file": "084/00.wav",
+     "root16": 720,
+     "rate": 21995.01246882793,
+     "ls": 501,
+     "le": 700,
+     "looped": true
+    },
+    {
+     "file": "084/01.wav",
+     "root16": 912,
+     "rate": 22050.0,
+     "ls": 251,
+     "le": 350,
+     "looped": true
+    },
+    {
+     "file": "084/02.wav",
+     "root16": 1296,
+     "rate": 22050.0,
+     "ls": 88,
+     "le": 112,
+     "looped": true
+    },
+    {
+     "file": "084/03.wav",
+     "root16": 1488,
+     "rate": 22050.0,
+     "ls": 82,
+     "le": 106,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 85,
+   "name": "VOICE LEAD",
+   "short": "VOX LD",
+   "cat": "L",
+   "env": [
+    0,
+    127,
+    127,
+    90
+   ],
+   "src": "Solo Vox",
+   "zones": [
+    {
+     "file": "085/00.wav",
+     "root16": 768,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17566,
+     "looped": true
+    },
+    {
+     "file": "085/01.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17552,
+     "looped": true
+    },
+    {
+     "file": "085/02.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 20635,
+     "le": 26846,
+     "looped": true
+    },
+    {
+     "file": "085/03.wav",
+     "root16": 1536,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17632,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 86,
+   "name": "FIFTHS LEAD",
+   "short": "FIFTHS",
+   "cat": "L",
+   "env": [
+    29,
+    4,
+    90,
+    69
+   ],
+   "src": "5th Saw Wave",
+   "zones": [
+    {
+     "file": "086/00.wav",
+     "root16": 720,
+     "rate": 21995.01246882793,
+     "ls": 404,
+     "le": 603,
+     "looped": true
+    },
+    {
+     "file": "086/01.wav",
+     "root16": 912,
+     "rate": 22050.0,
+     "ls": 204,
+     "le": 303,
+     "looped": true
+    },
+    {
+     "file": "086/02.wav",
+     "root16": 1104,
+     "rate": 22050.0,
+     "ls": 105,
+     "le": 154,
+     "looped": true
+    },
+    {
+     "file": "086/03.wav",
+     "root16": 1296,
+     "rate": 22050.0,
+     "ls": 79,
+     "le": 103,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 87,
+   "name": "BASS + LEAD",
+   "short": "BAS+LD",
+   "cat": "L",
+   "env": [
+    0,
+    115,
+    51,
+    47
+   ],
+   "src": "Bass Lead - 1",
+   "zones": [
+    {
+     "file": "087/00.wav",
+     "root16": 720,
+     "rate": 21995.01246882793,
+     "ls": 501,
+     "le": 700,
+     "looped": true
+    },
+    {
+     "file": "087/01.wav",
+     "root16": 912,
+     "rate": 22050.0,
+     "ls": 251,
+     "le": 350,
+     "looped": true
+    },
+    {
+     "file": "087/02.wav",
+     "root16": 1296,
+     "rate": 22050.0,
+     "ls": 88,
+     "le": 112,
+     "looped": true
+    },
+    {
+     "file": "087/03.wav",
+     "root16": 1488,
+     "rate": 22050.0,
+     "ls": 82,
+     "le": 106,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 88,
+   "name": "NEW AGE PAD",
+   "short": "NEW AGE",
+   "cat": "P",
+   "env": [
+    25,
+    119,
+    0,
+    98
+   ],
+   "src": "Fantasia",
+   "zones": [
+    {
+     "file": "088/00.wav",
+     "root16": 720,
+     "rate": 21995.01246882793,
+     "ls": 495,
+     "le": 694,
+     "looped": true
+    },
+    {
+     "file": "088/01.wav",
+     "root16": 912,
+     "rate": 21940.298507462685,
+     "ls": 247,
+     "le": 346,
+     "looped": true
+    },
+    {
+     "file": "088/02.wav",
+     "root16": 1296,
+     "rate": 22050.0,
+     "ls": 138,
+     "le": 162,
+     "looped": true
+    },
+    {
+     "file": "088/03.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17617,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 89,
+   "name": "WARM PAD",
+   "short": "WARM",
+   "cat": "P",
+   "env": [
+    86,
+    127,
+    127,
+    95
+   ],
+   "src": "Warm Pad",
+   "zones": [
+    {
+     "file": "089/00.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17633,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 90,
+   "name": "POLYSYNTH",
+   "short": "POLYSYN",
+   "cat": "P",
+   "env": [
+    0,
+    122,
+    101,
+    98
+   ],
+   "src": "Poly Synth",
+   "zones": [
+    {
+     "file": "090/00.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17616,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 91,
+   "name": "CHOIR PAD",
+   "short": "CHOIR",
+   "cat": "P",
+   "env": [
+    0,
+    127,
+    127,
+    98
+   ],
+   "src": "Space Voice",
+   "zones": [
+    {
+     "file": "091/00.wav",
+     "root16": 768,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17566,
+     "looped": true
+    },
+    {
+     "file": "091/01.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17552,
+     "looped": true
+    },
+    {
+     "file": "091/02.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 20635,
+     "le": 26846,
+     "looped": true
+    },
+    {
+     "file": "091/03.wav",
+     "root16": 1536,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17632,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 92,
+   "name": "BOWED PAD",
+   "short": "BOWED",
+   "cat": "P",
+   "env": [
+    33,
+    127,
+    127,
+    98
+   ],
+   "src": "Bowed Glass",
+   "zones": [
+    {
+     "file": "092/00.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 12627,
+     "le": 12752,
+     "looped": true
+    },
+    {
+     "file": "092/01.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7084,
+     "le": 8728,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 93,
+   "name": "METAL PAD",
+   "short": "METAL",
+   "cat": "P",
+   "env": [
+    85,
+    109,
+    0,
+    98
+   ],
+   "src": "Metal Pad",
+   "zones": [
+    {
+     "file": "093/00.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17638,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 94,
+   "name": "HALO PAD",
+   "short": "HALO",
+   "cat": "P",
+   "env": [
+    0,
+    29,
+    71,
+    98
+   ],
+   "src": "Halo Pad",
+   "zones": [
+    {
+     "file": "094/00.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17617,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 95,
+   "name": "SWEEP PAD",
+   "short": "SWEEP",
+   "cat": "P",
+   "env": [
+    29,
+    124,
+    71,
+    98
+   ],
+   "src": "Sweep Pad",
+   "zones": [
+    {
+     "file": "095/00.wav",
+     "root16": 1345,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17655,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 96,
+   "name": "ICE RAIN",
+   "short": "ICERAIN",
+   "cat": "F",
+   "env": [
+    25,
+    119,
+    0,
+    98
+   ],
+   "src": "Ice Rain",
+   "zones": [
+    {
+     "file": "096/00.wav",
+     "root16": 720,
+     "rate": 21995.01246882793,
+     "ls": 495,
+     "le": 694,
+     "looped": true
+    },
+    {
+     "file": "096/01.wav",
+     "root16": 912,
+     "rate": 21940.298507462685,
+     "ls": 247,
+     "le": 346,
+     "looped": true
+    },
+    {
+     "file": "096/02.wav",
+     "root16": 1296,
+     "rate": 22050.0,
+     "ls": 138,
+     "le": 162,
+     "looped": true
+    },
+    {
+     "file": "096/03.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17616,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 97,
+   "name": "SOUNDTRACK",
+   "short": "SNDTRCK",
+   "cat": "P",
+   "env": [
+    0,
+    127,
+    127,
+    98
+   ],
+   "src": "Soundtrack",
+   "zones": [
+    {
+     "file": "097/00.wav",
+     "root16": 1342,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17655,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 98,
+   "name": "CRYSTAL",
+   "short": "CRYSTAL",
+   "cat": "U",
+   "env": [
+    0,
+    105,
+    0,
+    98
+   ],
+   "src": "Crystal",
+   "zones": [
+    {
+     "file": "098/00.wav",
+     "root16": 720,
+     "rate": 22050.0,
+     "ls": 500,
+     "le": 699,
+     "looped": true
+    },
+    {
+     "file": "098/01.wav",
+     "root16": 912,
+     "rate": 22050.0,
+     "ls": 249,
+     "le": 348,
+     "looped": true
+    },
+    {
+     "file": "098/02.wav",
+     "root16": 1296,
+     "rate": 22050.0,
+     "ls": 86,
+     "le": 110,
+     "looped": true
+    },
+    {
+     "file": "098/03.wav",
+     "root16": 1488,
+     "rate": 22050.0,
+     "ls": 80,
+     "le": 104,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 99,
+   "name": "ATMOSPHERE",
+   "short": "ATMOS",
+   "cat": "P",
+   "env": [
+    0,
+    119,
+    0,
+    98
+   ],
+   "src": "Atmosphere",
+   "zones": [
+    {
+     "file": "099/00.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17634,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 100,
+   "name": "BRIGHTNESS",
+   "short": "BRT PAD",
+   "cat": "P",
+   "env": [
+    0,
+    127,
+    127,
+    98
+   ],
+   "src": "Brightness",
+   "zones": [
+    {
+     "file": "100/00.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17647,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 101,
+   "name": "GOBLINS",
+   "short": "GOBLINS",
+   "cat": "F",
+   "env": [
+    92,
+    127,
+    127,
+    98
+   ],
+   "src": "Goblin",
+   "zones": [
+    {
+     "file": "101/00.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17609,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 102,
+   "name": "ECHO DROPS",
+   "short": "ECHODRP",
+   "cat": "F",
+   "env": [
+    0,
+    122,
+    86,
+    98
+   ],
+   "src": "Echo Drops",
+   "zones": [
+    {
+     "file": "102/00.wav",
+     "root16": 624,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17675,
+     "looped": true
+    },
+    {
+     "file": "102/01.wav",
+     "root16": 864,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17685,
+     "looped": true
+    },
+    {
+     "file": "102/02.wav",
+     "root16": 1056,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17626,
+     "looped": true
+    },
+    {
+     "file": "102/03.wav",
+     "root16": 1296,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17625,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 103,
+   "name": "STAR THEME",
+   "short": "STARTHM",
+   "cat": "P",
+   "env": [
+    56,
+    124,
+    0,
+    95
+   ],
+   "src": "Star Theme",
+   "zones": [
+    {
+     "file": "103/00.wav",
+     "root16": 644,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17451,
+     "looped": true
+    },
+    {
+     "file": "103/01.wav",
+     "root16": 881,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17701,
+     "looped": true
+    },
+    {
+     "file": "103/02.wav",
+     "root16": 1106,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17633,
+     "looped": true
+    },
+    {
+     "file": "103/03.wav",
+     "root16": 1265,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17664,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 104,
+   "name": "SITAR",
+   "short": "SITAR",
+   "cat": "U",
+   "env": [
+    0,
+    117,
+    0,
+    98
+   ],
+   "src": "Sitar",
+   "zones": [
+    {
+     "file": "104/00.wav",
+     "root16": 832,
+     "rate": 22050.0,
+     "ls": 17175,
+     "le": 18512,
+     "looped": true
+    },
+    {
+     "file": "104/01.wav",
+     "root16": 960,
+     "rate": 22046.464646464647,
+     "ls": 17892,
+     "le": 21009,
+     "looped": true
+    },
+    {
+     "file": "104/02.wav",
+     "root16": 1216,
+     "rate": 22050.0,
+     "ls": 7844,
+     "le": 9114,
+     "looped": true
+    },
+    {
+     "file": "104/03.wav",
+     "root16": 1456,
+     "rate": 22030.4,
+     "ls": 4094,
+     "le": 4655,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 105,
+   "name": "BANJO",
+   "short": "BANJO",
+   "cat": "U",
+   "env": [
+    0,
+    122,
+    0,
+    98
+   ],
+   "src": "Banjo",
+   "zones": [
+    {
+     "file": "105/00.wav",
+     "root16": 802,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17667,
+     "looped": true
+    },
+    {
+     "file": "105/01.wav",
+     "root16": 945,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17643,
+     "looped": true
+    },
+    {
+     "file": "105/02.wav",
+     "root16": 995,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17593,
+     "looped": true
+    },
+    {
+     "file": "105/03.wav",
+     "root16": 1187,
+     "rate": 22050.0,
+     "ls": 18288,
+     "le": 18288,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 106,
+   "name": "SHAMISEN",
+   "short": "SHAMISN",
+   "cat": "U",
+   "env": [
+    0,
+    110,
+    0,
+    89
+   ],
+   "src": "Shamisen",
+   "zones": [
+    {
+     "file": "106/00.wav",
+     "root16": 768,
+     "rate": 22053.169734151328,
+     "ls": 4783,
+     "le": 5119,
+     "looped": true
+    },
+    {
+     "file": "106/01.wav",
+     "root16": 960,
+     "rate": 22053.268765133173,
+     "ls": 4140,
+     "le": 4392,
+     "looped": true
+    },
+    {
+     "file": "106/02.wav",
+     "root16": 1248,
+     "rate": 22173.1843575419,
+     "ls": 2879,
+     "le": 2968,
+     "looped": true
+    },
+    {
+     "file": "106/03.wav",
+     "root16": 1440,
+     "rate": 22173.1843575419,
+     "ls": 1507,
+     "le": 1596,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 107,
+   "name": "KOTO",
+   "short": "KOTO",
+   "cat": "U",
+   "env": [
+    0,
+    106,
+    0,
+    98
+   ],
+   "src": "Koto",
+   "zones": [
+    {
+     "file": "107/00.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 8248,
+     "le": 8416,
+     "looped": true
+    },
+    {
+     "file": "107/01.wav",
+     "root16": 1056,
+     "rate": 22003.77358490566,
+     "ls": 7600,
+     "le": 7837,
+     "looped": true
+    },
+    {
+     "file": "107/02.wav",
+     "root16": 1248,
+     "rate": 22142.25941422594,
+     "ls": 4060,
+     "le": 4179,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 108,
+   "name": "KALIMBA",
+   "short": "KALIMBA",
+   "cat": "U",
+   "env": [
+    0,
+    94,
+    0,
+    98
+   ],
+   "src": "Kalimba",
+   "zones": [
+    {
+     "file": "108/00.wav",
+     "root16": 880,
+     "rate": 22030.4,
+     "ls": 8056,
+     "le": 8617,
+     "looped": true
+    },
+    {
+     "file": "108/01.wav",
+     "root16": 1104,
+     "rate": 22027.972027972028,
+     "ls": 7994,
+     "le": 8493,
+     "looped": true
+    },
+    {
+     "file": "108/02.wav",
+     "root16": 1232,
+     "rate": 22071.81008902077,
+     "ls": 8014,
+     "le": 8519,
+     "looped": true
+    },
+    {
+     "file": "108/03.wav",
+     "root16": 1536,
+     "rate": 22071.81008902077,
+     "ls": 8014,
+     "le": 8519,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 109,
+   "name": "BAGPIPE",
+   "short": "BAGPIPE",
+   "cat": "L",
+   "env": [
+    0,
+    127,
+    127,
+    76
+   ],
+   "src": "BagPipe",
+   "zones": [
+    {
+     "file": "109/00.wav",
+     "root16": 913,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17579,
+     "looped": true
+    },
+    {
+     "file": "109/01.wav",
+     "root16": 1152,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17618,
+     "looped": true
+    },
+    {
+     "file": "109/02.wav",
+     "root16": 1200,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17607,
+     "looped": true
+    },
+    {
+     "file": "109/03.wav",
+     "root16": 1376,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17638,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 110,
+   "name": "FIDDLE",
+   "short": "FIDDLE",
+   "cat": "L",
+   "env": [
+    0,
+    127,
+    127,
+    72
+   ],
+   "src": "Violin",
+   "zones": [
+    {
+     "file": "110/00.wav",
+     "root16": 894,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17769,
+     "looped": true
+    },
+    {
+     "file": "110/01.wav",
+     "root16": 1089,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17612,
+     "looped": true
+    },
+    {
+     "file": "110/02.wav",
+     "root16": 1379,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17650,
+     "looped": true
+    },
+    {
+     "file": "110/03.wav",
+     "root16": 1565,
+     "rate": 22047.29812522975,
+     "ls": 20847,
+     "le": 24926,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 111,
+   "name": "SHANAI",
+   "short": "SHANAI",
+   "cat": "L",
+   "env": [
+    0,
+    88,
+    90,
+    66
+   ],
+   "src": "Shenai",
+   "zones": [
+    {
+     "file": "111/00.wav",
+     "root16": 864,
+     "rate": 22050.0,
+     "ls": 2320,
+     "le": 2438,
+     "looped": true
+    },
+    {
+     "file": "111/01.wav",
+     "root16": 1056,
+     "rate": 22050.0,
+     "ls": 2235,
+     "le": 2413,
+     "looped": true
+    },
+    {
+     "file": "111/02.wav",
+     "root16": 1152,
+     "rate": 21997.624703087888,
+     "ls": 1878,
+     "le": 2087,
+     "looped": true
+    },
+    {
+     "file": "111/03.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 1764,
+     "le": 2227,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 112,
+   "name": "TINKLE BELL",
+   "short": "TINKLE",
+   "cat": "U",
+   "env": [
+    0,
+    106,
+    0,
+    98
+   ],
+   "src": "Tinker Bell",
+   "zones": [
+    {
+     "file": "112/00.wav",
+     "root16": 1632,
+     "rate": 22050.0,
+     "ls": 3083,
+     "le": 3083,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 113,
+   "name": "AGOGO",
+   "short": "AGOGO",
+   "cat": "O",
+   "env": [
+    0,
+    90,
+    0,
+    90
+   ],
+   "src": "Agogo",
+   "zones": [
+    {
+     "file": "113/00.wav",
+     "root16": 1248,
+     "rate": 22050.0,
+     "ls": 6198,
+     "le": 6198,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 114,
+   "name": "STEEL DRUMS",
+   "short": "STEELDR",
+   "cat": "U",
+   "env": [
+    0,
+    127,
+    127,
+    98
+   ],
+   "src": "Steel Drum",
+   "zones": [
+    {
+     "file": "114/00.wav",
+     "root16": 1056,
+     "rate": 22050.0,
+     "ls": 13423,
+     "le": 13423,
+     "looped": false
+    },
+    {
+     "file": "114/01.wav",
+     "root16": 1152,
+     "rate": 22050.0,
+     "ls": 9513,
+     "le": 9513,
+     "looped": false
+    },
+    {
+     "file": "114/02.wav",
+     "root16": 1248,
+     "rate": 22050.0,
+     "ls": 6752,
+     "le": 6752,
+     "looped": false
+    },
+    {
+     "file": "114/03.wav",
+     "root16": 1344,
+     "rate": 22050.0,
+     "ls": 4798,
+     "le": 4798,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 115,
+   "name": "WOODBLOCK",
+   "short": "WOODBLK",
+   "cat": "O",
+   "env": [
+    0,
+    127,
+    127,
+    86
+   ],
+   "src": "Woodblock",
+   "zones": [
+    {
+     "file": "115/00.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 6688,
+     "le": 6688,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 116,
+   "name": "TAIKO DRUM",
+   "short": "TAIKO",
+   "cat": "O",
+   "env": [
+    0,
+    122,
+    0,
+    98
+   ],
+   "src": "Taiko Drum",
+   "zones": [
+    {
+     "file": "116/00.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 22400,
+     "le": 22400,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 117,
+   "name": "MELODIC TOM",
+   "short": "MEL TOM",
+   "cat": "O",
+   "env": [
+    0,
+    127,
+    127,
+    98
+   ],
+   "src": "Melodic Tom",
+   "zones": [
+    {
+     "file": "117/00.wav",
+     "root16": 820,
+     "rate": 22050.0,
+     "ls": 22137,
+     "le": 22137,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 118,
+   "name": "SYNTH DRUM",
+   "short": "SYNDRUM",
+   "cat": "O",
+   "env": [
+    29,
+    127,
+    127,
+    76
+   ],
+   "src": "Synth Drum",
+   "zones": [
+    {
+     "file": "118/00.wav",
+     "root16": 656,
+     "rate": 22050.0,
+     "ls": 12197,
+     "le": 12197,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 119,
+   "name": "REVERSE CYM",
+   "short": "REV CYM",
+   "cat": "F",
+   "env": [
+    0,
+    127,
+    127,
+    64
+   ],
+   "src": "Reverse Cymbal",
+   "zones": [
+    {
+     "file": "119/00.wav",
+     "root16": 1264,
+     "rate": 22050.0,
+     "ls": 24255,
+     "le": 24255,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 120,
+   "name": "FRET NOISE",
+   "short": "FRETNSE",
+   "cat": "F",
+   "env": [
+    0,
+    127,
+    127,
+    80
+   ],
+   "src": "Fret Noise",
+   "zones": [
+    {
+     "file": "120/00.wav",
+     "root16": 1008,
+     "rate": 22050.0,
+     "ls": 5835,
+     "le": 5835,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 121,
+   "name": "BREATH",
+   "short": "BREATH",
+   "cat": "F",
+   "env": [
+    0,
+    127,
+    127,
+    98
+   ],
+   "src": "Breath Noise",
+   "zones": [
+    {
+     "file": "121/00.wav",
+     "root16": 1680,
+     "rate": 22050.0,
+     "ls": 4229,
+     "le": 4229,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 122,
+   "name": "SEASHORE",
+   "short": "SEASHOR",
+   "cat": "F",
+   "env": [
+    109,
+    127,
+    127,
+    98
+   ],
+   "src": "Sea Shore",
+   "zones": [
+    {
+     "file": "122/00.wav",
+     "root16": 1280,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17611,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 123,
+   "name": "BIRD TWEET",
+   "short": "BIRDS",
+   "cat": "F",
+   "env": [
+    0,
+    127,
+    127,
+    95
+   ],
+   "src": "Bird Tweet",
+   "zones": [
+    {
+     "file": "123/00.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 24255,
+     "le": 24255,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 124,
+   "name": "TELEPHONE",
+   "short": "PHONE",
+   "cat": "F",
+   "env": [
+    0,
+    127,
+    127,
+    79
+   ],
+   "src": "Telephone",
+   "zones": [
+    {
+     "file": "124/00.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 24255,
+     "le": 24255,
+     "looped": false
+    }
+   ]
+  },
+  {
+   "prog": 125,
+   "name": "HELICOPTER",
+   "short": "HELICOP",
+   "cat": "F",
+   "env": [
+    105,
+    124,
+    0,
+    98
+   ],
+   "src": "Helicopter",
+   "zones": [
+    {
+     "file": "125/00.wav",
+     "root16": 954,
+     "rate": 22049.236693714756,
+     "ls": 24652,
+     "le": 34671,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 126,
+   "name": "APPLAUSE",
+   "short": "APPLAUS",
+   "cat": "F",
+   "env": [
+    90,
+    124,
+    0,
+    98
+   ],
+   "src": "Applause",
+   "zones": [
+    {
+     "file": "126/00.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 7938,
+     "le": 17559,
+     "looped": true
+    }
+   ]
+  },
+  {
+   "prog": 127,
+   "name": "GUNSHOT",
+   "short": "GUNSHOT",
+   "cat": "F",
+   "env": [
+    0,
+    127,
+    127,
+    98
+   ],
+   "src": "Gun",
+   "zones": [
+    {
+     "file": "127/00.wav",
+     "root16": 960,
+     "rate": 22050.0,
+     "ls": 24254,
+     "le": 24254,
+     "looped": false
+    }
+   ]
+  }
+ ]
+}

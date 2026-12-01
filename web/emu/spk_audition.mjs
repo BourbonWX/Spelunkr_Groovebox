@@ -11,7 +11,8 @@ const wasm = fs.readFileSync(wasmPath);
 let fails = 0;
 const check = (ok, what) => { console.log(`${ok ? "ok  " : "FAIL"} ${what}`); if (!ok) fails++; };
 const KIT0 = 40, CKIT = 14, SAMPLE = 4;
-const KITS = ["CRATE", "BEDROOM", "VAPOR 808", "LINN", "GATED", "NES", "GAMEBOY", "SNES", "CLUB 909", "BREAKS"];   // (presets 40..49)
+const KITS = ["CRATE", "BEDROOM", "VAPOR 808", "LINN", "GATED", "NES", "GAMEBOY", "SNES", "CLUB 909", "BREAKS", "GM KIT"];   // (presets 40..50)
+const GM = 32;                                       // (Nov 30) the GM engine: FluidR3 GM's 128 programs
 const ROWS = [["BD", 36], ["SD", 38], ["CP", 39], ["CH", 42], ["OH", 46], ["TM", 45], ["RS", 37], ["CB", 56]];
 const PRESETS = ["LOFI PIANO", "MALL EP", "DREAM VIBES", "SMOOTH SAX", "GLASS PAD", "KALIMBA", "MUSIC BOX", "WORN TAPE",
   "MARIMBA", "UPRIGHT", "FM PIANO", "VIBES", "GLOCK", "NIGHT SAX", "8BIT KEYS", "VHS VIBES",
@@ -82,6 +83,43 @@ for (let k = 0; k < PRESETS.length; k++) {
   check(peak(a) > 0.03 && peak(a) < 0.99, `${PRESETS[k]}: sounds, no clip (peak ${peak(a).toFixed(2)}, rms ${rms(a).toFixed(3)})`);
   if (out) wav(`${out}/sample-${String(k + 1).padStart(2, "0")}-${PRESETS[k].replace(/ /g, "-").toLowerCase()}.wav`, a);
 }
+// the GM engine (Nov 30): every program sounds, none clips, and a held A4 is at 440 Hz (the tuned ones)
+const NOPITCH = new Set([9, 13, 90,   // (the bells and the polysynth fool the detector: their zones checked by spectrum)
+  47, 55, 112, 113, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 14, 98, 102, 96, 99, 101, 103, 31, 45]);
+function hz(x, sr) {                                  // autocorrelation's first strong peak, 60..2000 Hz
+  let best = 0, bl = 0;
+  const n = x.length, ac = (L) => { let s = 0; for (let i = 0; i + L < n; i++) s += x[i] * x[i + L]; return s; };
+  const a0 = ac(0);
+  for (let L = Math.floor(sr / 2000); L < sr / 60; L++) { const v = ac(L) / a0; if (v > best + 1e-9) { best = v; bl = L; } if (best > 0.85 && v < best - 0.2) break; }
+  const y0 = ac(bl - 1), y1 = ac(bl), y2 = ac(bl + 1), d = (y0 - y2) / (2 * (y0 - 2 * y1 + y2) || 1);
+  return sr / (bl + d);
+}
+let gmBad = 0;
+const exg = await device();
+const gmNames = [];
+for (let k = 0; k < 128; k++) {
+  exg.web_test_note(1, GM, k, 0, 0);
+  for (let p = 0; p < 4; p++) play(exg, [], 0.01);
+  const ev = [];
+  [48, 55, 60, 64, 67, 72, 79].forEach((nt, i) => ev.push([i * 0.25, 1, nt, 100], [i * 0.25 + 0.22, 1, nt, 0]));
+  [57, 60, 64, 67].forEach((nt) => ev.push([1.9, 1, nt, 90], [3.2, 1, nt, 0]));
+  const a = play(exg, ev, 3.8);
+  const pk = peak(a);
+  let ok = pk > 0.03 && pk < 0.99 && a.l.every(Number.isFinite), what = `peak ${pk.toFixed(2)}`;
+  if (!NOPITCH.has(k)) {
+    const b = play(exg, [[0, 1, 69, 100], [0.7, 1, 69, 0]], 1.2);
+    const f = hz(b.l.subarray(Math.round(0.25 * 44100), Math.round(0.6 * 44100)), 44100);
+    const c = 1200 * Math.log2(f / 440), oct = Math.round(c / 1200);
+    const off = c - 1200 * oct;
+    what += `, A4 ${f.toFixed(1)} Hz (${off >= 0 ? "+" : ""}${off.toFixed(0)} c${oct ? `, ${oct > 0 ? "+" : ""}${oct} oct` : ""})`;
+    ok &&= Math.abs(off) < 30;
+  }
+  if (!ok) { gmBad++; console.log(`FAIL GM ${k}: ${what}`); }
+  else if (process.env.GM_VERBOSE) console.log(`ok   GM ${k}: ${what}`);
+  if (out) wav(`${out}/gm-${String(k).padStart(3, "0")}.wav`, a);
+  for (let p = 0; p < 40; p++) play(exg, [], 0.05);
+}
+check(!gmBad, `GM: 128 programs sound, none clip, the tuned ones in tune (${gmBad} not)`);
 // VAPOR on the master: SLOWED stretches the pattern, the four together stay clean numbers, a share link keeps them
 {
   const ex = await device();

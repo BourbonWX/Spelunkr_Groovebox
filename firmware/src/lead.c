@@ -39,7 +39,7 @@ static uint8_t lead_held[128];                          /* ISR: a recorded note 
 static uint8_t lead_pl[PH_NKEY - PH_LIVE];              /* ISR: the playback keys' notes + 1 */
 
 /* ---- the sounds */
-static const uint8_t LEAD_ENG[] = {ENGI_PFM, ENGI_SAMPLE, ENGI_GENESIS};
+static const uint8_t LEAD_ENG[] = {ENGI_PFM, ENGI_SAMPLE, ENGI_GENESIS, ENGI_GM};   /* (Nov 30: + GM, after the rest: saved sounds keep their numbers) */
 static uint32_t lead_list_n(uint32_t i) { return ENGINES[LEAD_ENG[i]]->npresets; }
 static uint32_t ph_voice_n(void)
 {

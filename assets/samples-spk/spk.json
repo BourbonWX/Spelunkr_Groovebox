@@ -129,6 +129,19 @@
     "kits/BREAKS/6-RS.wav",
     "kits/BREAKS/7-CB.wav"
    ]
+  },
+  {
+   "name": "GM KIT",
+   "rows": [
+    "kits/GM KIT/0-BD.wav",
+    "kits/GM KIT/1-SD.wav",
+    "kits/GM KIT/2-CP.wav",
+    "kits/GM KIT/3-CH.wav",
+    "kits/GM KIT/4-OH.wav",
+    "kits/GM KIT/5-TM.wav",
+    "kits/GM KIT/6-RS.wav",
+    "kits/GM KIT/7-CB.wav"
+   ]
   }
  ],
  "insts": [

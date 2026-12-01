@@ -1137,7 +1137,8 @@ static const uint16_t ENG_VCOST[NENGINES] = {163, FELUCCA_FM4 ? 181 : 0, 162, 67
                                              140,           /* GLORP (a pulse, a saw, three band-passes: 0.5 x MORPH, host) */
                                              300,           /* VULT (the comb, the ladder four times a sample: host) */
                                              120,           /* ACID (a saw, the ladder: host) */
-                                             220            /* DCO (saw + pulse + sub twice with the chorus, the ladder) */
+                                             220,           /* DCO (saw + pulse + sub twice with the chorus, the ladder) */
+                                             70             /* GM (SAMPLE's playback) */
 };
 #endif
 

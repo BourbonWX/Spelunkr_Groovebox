@@ -854,6 +854,7 @@ static const ck_kit_t CK_KITS[] = {
 #define CK_NEWSET(j) (CKM_N + FK_NOLD + SPK_NU + (j))
     {{{64, 127, 0, 0, 0, 127, CK_NEWSET(0)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(0)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(0)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(0)}}},   /* CLUB 909 */
     {{{64, 127, 0, 0, 0, 127, CK_NEWSET(1)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(1)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(1)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(1)}}},   /* BREAKS */
+    {{{64, 127, 0, 0, 0, 127, CK_NEWSET(2)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(2)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(2)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(2)}}},   /* GM KIT (Nov 30: FluidR3's standard kit) */
 };
 /* the SET a kit plays: the synthesis (0.9.7: the sets' kits synthesized too) */
 static uint32_t ck_kit_set(uint32_t k) { (void)k; return 0u; }
@@ -916,6 +917,7 @@ static const preset_t CK_PRESETS[] = {
     {"SNES", {0, 0, 0, 64, 0, 90, 0, 4}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 14), PAT(12)},
     {"CLUB 909", {0, 0, 0, 64, 0, 90, 0, 4}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 10), PAT(12)},   /* 48 (Nov 29) */
     {"BREAKS", {0, 0, 0, 64, 0, 90, 0, 6}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 12), PAT(12)},     /* 49 */
+    {"GM KIT", {0, 0, 0, 64, 0, 90, 0, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 14), PAT(12)},     /* 50 (Nov 30) */
 };
 typedef char ck_kits_fit[NELEM(CK_KITS) == NELEM(CK_PRESETS) ? 1 : -1];
 
@@ -999,7 +1001,7 @@ static const char *const N_PC_KIT[] = {
     "WONK", "SIXTEEN BIT", "BREADBIN", "RESONATOR", "POND", "GLITCHWAVE", "VAPOR FM", "ARCADE", "FROGBEAT", "FOUNDRY",
     "TIN CAN", "FM ROCK", "FM JAZZ", "FM FUNK", "FM EIGHT", "FM NINE", "SID ROCK", "SID EIGHT", "SID NINE",
     "SID JAZZ", "SID BREAKS", "CRATE", "BEDROOM", "VAPOR 808", "LINN", "GATED", "NES", "GAMEBOY", "SNES", "CLUB 909",
-    "BREAKS", 0};
+    "BREAKS", "GM KIT", 0};
 typedef char pc_kits_named[NELEM(N_PC_KIT) == NELEM(CK_PRESETS) + 1u ? 1 : -1];
 static const char *const N_PC_SND1[PC_NSND + 2u] = {"-", "KICK", "SNARE", "RIM", "CLAP", "CL HAT", "PD HAT", "OP HAT",
                                                     "CRASH", "RIDE", "BELL", "LO TOM", "HI TOM", "COWBELL", "CLAVE",

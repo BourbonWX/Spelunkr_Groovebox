@@ -721,7 +721,7 @@ const NTRK = 5, NBANK = 6;
 const TRK_NAME = ["DRUMS", "SYNTH 1", "SYNTH 2", "SYNTH 3", "PERC"];
 const LANES = ["KICK", "SNARE", "CLAP", "HAT CL", "HAT OP", "TOM", "RIM", "BELL"];
 const LANE_NOTE = [36, 38, 39, 42, 46, 45, 37, 56];
-const SHOWN_ENG = [14, 4, 18, 17, 0, 20, 28, 24, 30, 31];   // (engines.c ENGINE_ORDER: what the main page offers)
+const SHOWN_ENG = [14, 4, 18, 17, 0, 20, 28, 24, 30, 31, 32];   // (engines.c ENGINE_ORDER: what the main page offers)
 const ENG_PLAIN = { 14: "KIT", 10: "KIT" };
 const KIT_ENG = new Set([10, 14]);
 let engNames = [], trk = [], sel = 0;                     // trk[k]: {eng, preset, lv, mute}
@@ -773,9 +773,18 @@ async function readTracks() {
 }
 async function engNamesOf(e) {
   if (names[e]) return names[e];
-  const a = sxReplies(await sx([[ED.NAMES, e]]))[0];
-  if (!a || a.length < 2) return [];
-  return (names[e] = strs(a, 2, a[1])[0]);
+  const out = [];                                        // (pages of 48 from FROM: GM has 128, editor.c ED_NAMES)
+  for (let from = 0, total = 1; from < total && out.length < 256;) {
+    const a = sxReplies(await sx([[ED.NAMES, e, from & 127, from >> 7]]))[0];
+    if (!a || a.length < 2) break;
+    const [nm, i] = strs(a, 2, a[1]), [, j] = strs(a, i, 2);
+    out.push(...nm);
+    total = a.length >= j + 4 ? a[j + 2] | a[j + 3] << 7 : out.length;
+    if (!a[1]) break;
+    from += a[1];
+  }
+  if (!out.length) return [];
+  return (names[e] = out);
 }
 async function info() {
   const a = sxReplies(await sx([[ED.INFO]]))[0];
@@ -1734,6 +1743,10 @@ async function chanShow() {
   ];
   if (isKit(k)) groups.splice(1, 4, ["LANES", "each drum's level", [0, 1, 2, 3, 4, 5, 6, 7].map((l) => P.LN0 + l)]);
   const all = await descs(k, groups.flatMap((g) => g[2]));
+  if (trk[k] && trk[k].eng === 32) {                    // GM's PATCH: DESC names 24 values at most; its 128 = the sounds' names
+    const d0 = all.find((d) => d && d.id === P.E0);
+    if (d0) d0.names = await engNamesOf(32);
+  }
   if (tok !== chanTok) return;
   C.innerHTML = "";
   const t = trk[k], nm = (names[t.eng] || await engNamesOf(t.eng))[t.preset] || "", t2eng = t.eng;

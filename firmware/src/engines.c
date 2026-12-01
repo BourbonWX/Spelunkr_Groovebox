@@ -114,6 +114,7 @@ static const param_desc_t *kit_param_desc(uint32_t e, uint32_t id)
 #include "eng_vult.c"           /* Phantom Tracker 0.9.10: VULT (29), on Vult's DSP (MIT) */
 #include "eng_acid.c"           /* Spelunkr (Nov 29 2026): ACID (30), after the TB-303 */
 #include "eng_dco.c"            /* .. DCO (31), after the Juno-60 / 106 */
+#include "eng_gm.c"             /* Spelunkr (Nov 30 2026): GM (32), FluidR3 GM (MIT) */
 
 /* the editor protocol, user presets and projects store these indices: append, never reorder */
 static const engine_t *const ENGINES[NENGINES] = {
@@ -157,6 +158,7 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_VULT,                   /* 29 (ENGI_VULT): Phantom Tracker 0.9.10, Vult's comb and ladder */
     &ENG_ACID,                   /* 30 (ENGI_ACID): Spelunkr, Nov 29 2026 */
     &ENG_DCO,                    /* 31 (ENGI_DCO): Spelunkr, Nov 29 2026 */
+    &ENG_GM,                     /* 32 (ENGI_GM): Spelunkr, Nov 30 2026 */
 };
 
 /* a track's engine number as an index (the audio paths: a compare, cheaper than % NENGINES; a bad number: 0) */
@@ -212,7 +214,7 @@ static const char *snd_missing(const track_t *t, uint32_t *code)
  * engine indices, never DIGITAL's reserved 1 (with FELUCCA_FM4 it follows FM6). The indices stay as they are (the
  * stores and the protocol hold them); only this table orders them */
 #if DT_RETIRE
-static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {14, 4, 18, 17, 0, 20, 28, 24, 30, 31};   /* Spelunkr (Ed, Nov 18 2026): the
+static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {14, 4, 18, 17, 0, 20, 28, 24, 30, 31, 32};   /* Spelunkr (Ed, Nov 18 2026): the
                                                                       * kits, SAMPLE, GENESIS SID, ANALOG MORPH, GLORP FM; Nov 29:
                                                                       * ACID DCO */
 #else
@@ -228,7 +230,7 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     2, 3, 4, 5, 6, 7, 9,         /* PHASE LOFI SAMPLE VOICE TRIO WHEEL PHYS */
     19, 20, 21,                  /* 1.5: MOD KIT, MORPH (WAVE 32 before), MOD */
     10,                          /* DRUM (RONDO: SLICE, 13, not offered: core.h NENG_SHOWN) */
-    30, 31,                      /* Spelunkr: ACID DCO */
+    30, 31, 32,                  /* Spelunkr: ACID DCO GM */
     8,                           /* GRAIN (1.3: after the 14 on the EDIT layer's keys, with NOISE: PRESETS only) */
 #if !FELUCCA_FM4
     11,                          /* NOISE (1.1: last, after the 14 on the EDIT layer's keys: PRESETS only) */

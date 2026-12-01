@@ -20,6 +20,7 @@ enum { ED_INFO = 1, ED_GET, ED_SET, ED_DUMP, ED_DESC, ED_STEP_GET, ED_STEP_SET, 
        ED_UI_STATE, ED_UI_SET, ED_UI_PALETTES, ED_FAV_GET, ED_FAV_SET,
        ED_MOTION = 64, ED_BACKUP_LIST, ED_BACKUP_GET, ED_BACKUP_PUT };                              /* v6: song chain */
 
+#define ED_NAMES_PAGE 48u                         /* NAMES: 48 names of 12 + 0 and the titles fit ed_out */
 static uint8_t ed_out[664] __attribute__((section(".pool")));   /* (MOTION op 8: 128 records and their kinds, 653 bytes) */
 static uint32_t ed_n;
 
@@ -399,7 +400,9 @@ static int ed_args_ok(uint32_t cmd, const uint8_t *a, uint32_t n)
         return n == 2u || (cmd == ED_TRACK_PARAM && n == 4u);
     case ED_SET:
         return n == 4u;
-    case ED_STEP_GET: case ED_NAMES: case ED_SMP_BEGIN: case ED_SMP_ERASE:
+    case ED_NAMES:
+        return n == 1u || n == 3u;                         /* (Nov 30: + FROM, two bytes) */
+    case ED_STEP_GET: case ED_SMP_BEGIN: case ED_SMP_ERASE:
     case ED_UP_GET: case ED_UP_LOAD: case ED_UP_ERASE: case ED_WATCH: case ED_TRACK_DUMP: case ED_MENU_DESC:
         return n == 1u;
     case ED_MENU_SET:
@@ -601,16 +604,31 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
         ed_b(a[1]);
         ed_b(project_used(a[1]));
         break;
-    case ED_NAMES:                                         /* preset names of an engine */
+    case ED_NAMES: {                                       /* preset names of an engine */
+        /* (Nov 30 2026, GM's 128: a count past 127 doesn't fit a byte, nor 128 names the reply) engine, FROM (two
+         * 7-bit bytes, optional): a page of up to ED_NAMES_PAGE from FROM, its FROM and the engine's count (two bytes
+         * each) after the titles. Without FROM as before (an engine of 128 or more: its first page) */
+        uint32_t n, from = na >= 2u ? a[1] | (na >= 3u ? (uint32_t)a[2] << 7 : 0u) : 0u, cnt;
         if (na < 1u || a[0] >= NENGINES)
             return;
+        n = ENGINES[a[0]]->npresets;
+        cnt = n > from ? n - from : 0u;
+        if ((na >= 2u || n > 127u) && cnt > ED_NAMES_PAGE)
+            cnt = ED_NAMES_PAGE;
         ed_b(a[0]);
-        ed_b(ENGINES[a[0]]->npresets);
-        for (i = 0; i < ENGINES[a[0]]->npresets; i++)
-            ed_str(ENGINES[a[0]]->presets[i].name, 12);
+        ed_b(cnt);
+        for (i = 0; i < cnt; i++)
+            ed_str(ENGINES[a[0]]->presets[from + i].name, 12);
         for (i = 0; i < 2u; i++)                           /* then the two edit-page titles */
             ed_str(ENGINES[a[0]]->page_title[i], 8);
+        if (na >= 2u) {
+            ed_b(from);
+            ed_b(from >> 7);
+            ed_b(n);
+            ed_b(n >> 7);
+        }
         break;
+    }
     case ED_SMP_BEGIN:                                     /* slot -> slot, rc */
     case ED_SMP_ERASE:
         if (na < 1u || a[0] >= SMP_USER_SLOTS || !flash_ok)
