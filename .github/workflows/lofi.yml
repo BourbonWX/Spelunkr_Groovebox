@@ -16,8 +16,8 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Tools
@@ -34,11 +34,11 @@ jobs:
           python reaper/test_tone.py build/lofi/tone.wav
           build/lofi/spelunkr-lofi build/lofi/tone.wav build/lofi/out.wav --tape slow --lo 14 --hi 12 --excite warm
           python reaper/test_tone.py --check build/lofi/out.wav 0.80 0.86
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: spelunkr-lofi-suite-linux
           path: build/lofi/pack-linux
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: spelunkr-lofi-suite-windows
           path: build/lofi/pack-windows
@@ -47,11 +47,11 @@ jobs:
     needs: build
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: spelunkr-lofi-suite-windows
           path: pack

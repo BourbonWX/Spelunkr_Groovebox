@@ -37,13 +37,13 @@ When you press **SHARE**, the song is uploaded so anyone can open it:
 
 ## Copyright and removing a code
 
-If a shared song uses your copyrighted material, or you want a code of yours removed before it expires, [open an issue
-on the project's GitHub](https://github.com/BourbonWX/Spelunkr_Groovebox/issues) with the code (`SPGB_...`). We'll delete
-it. You can say only that you'd like it removed: you don't need to explain more than that publicly.
+If a shared song uses your copyrighted material, or you want a code of yours removed before it expires, email
+[bourbonweather@gmail.com](mailto:bourbonweather@gmail.com) with the code (`SPGB_...`) and we'll delete it. (You can
+also [open an issue on the project's GitHub](https://github.com/BourbonWX/Spelunkr_Groovebox/issues), but that's public.)
 
 **DIG A TAPE** plays clips straight from the Internet Archive's *Attention K-Mart Shoppers* collection (gathered by Mark
 Davis). The tapes are never stored on our servers. If you hold rights to one and want it out of the groovebox's list,
-open an issue the same way.
+email the same address.
 
 ## What your browser talks to
 
@@ -54,6 +54,10 @@ open an issue the same way.
 
 There are no ads, no analytics and no tracking cookies. The page keeps its settings in your browser's own storage.
 MIDI keyboards are used only inside your browser, after your browser asks you.
+
+## Contact
+
+[bourbonweather@gmail.com](mailto:bourbonweather@gmail.com)
 
 ## Changes
 
