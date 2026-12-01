@@ -255,3 +255,68 @@ export function cleanPcm(pcm) {
   for (let i = 0; i < pcm.length; i++) if (!Number.isFinite(pcm[i])) { pcm[i] = 0; bad++; }
   return pcm.length ? bad / pcm.length : 0;
 }
+
+/* DIG A CRATE (Ed, Dec 1 2026: "what we did for the Kmart 'Dig A Tape' only this will be 'Dig a Crate' ... it'll just
+ * pick one file at random and put it in the sample bank"): one break, whole, from a crate of breaks at the Internet
+ * Archive. The list comes from archive.org's metadata (CORS *, cached a week); the file is the original WAV (read
+ * here by readWav: the same samples in every browser, so a code's listener gets the very same sound), its first 30 s
+ * at most (a Range). The slot keeps where it came from: src {k: "crate", id, f, t, n}; never stored on our servers. */
+export const CRATES = [
+  { id: "bag-of-items-all-the-breaks-1-2-3", title: "All The Breaks Vol. 1, 2, 3", by: "Bag of Items" },
+];
+const CRATE_KEY = "spelunkr-groovebox-crates", CRATE_DAYS = 7, CRATE_MAX = 6 << 20;
+const archUrl = (id, f) => `https://archive.org/download/${encodeURIComponent(id)}/${String(f).split("/").map(encodeURIComponent).join("/")}`;
+export const cratePage = (id) => `https://archive.org/details/${encodeURIComponent(id)}`;
+export function crateSrcOk(o) {                    // (a code's or a file's src, checked)
+  if (!o || o.k !== "crate") return null;
+  const id = String(o.id || ""), f = String(o.f || ""), n = Math.floor(+o.n);
+  if (!CRATES.some((c) => c.id === id) || !f || f.length > 300 || /(^|\/)\.\.(\/|$)/.test(f) || !/\.wav$/i.test(f)) return null;
+  if (!(n > 44 && n <= CRATE_MAX)) return null;
+  return { k: "crate", id, f, n, t: String(o.t || f).slice(0, 160) };
+}
+async function crateFiles(id) {
+  try {
+    const c = JSON.parse(localStorage.getItem(CRATE_KEY) || "null");
+    if (c && c[id] && c[id].at > Date.now() - CRATE_DAYS * 864e5 && c[id].files.length) return c[id].files;
+  } catch {}
+  const r = await fetch(`https://archive.org/metadata/${encodeURIComponent(id)}`);
+  if (!r.ok) throw new Error(`archive.org said ${r.status}`);
+  const j = await r.json();
+  const files = (j.files || []).filter((f) => /\.wav$/i.test(f.name) && +f.size > 44)
+    .map((f) => ({ f: f.name, b: +f.size }));
+  if (!files.length) throw new Error("that crate is empty");
+  try { const c = JSON.parse(localStorage.getItem(CRATE_KEY) || "{}") || {}; c[id] = { at: Date.now(), files }; localStorage.setItem(CRATE_KEY, JSON.stringify(c)); } catch {}
+  return files;
+}
+const crateTitle = (f) => String(f).split("/").pop().replace(/\.wav$/i, "");
+/* a crate's break as a src (picked at random) */
+export async function cratePick() {
+  const crate = CRATES[Math.floor(Math.random() * CRATES.length)], files = await crateFiles(crate.id);
+  const x = files[Math.floor(Math.random() * files.length)];
+  return crateSrcOk({ k: "crate", id: crate.id, f: x.f, n: Math.min(x.b, CRATE_MAX), t: crateTitle(x.f) });
+}
+/* a crate src's sound: mono frames at RATE, 30 s at most */
+export async function crateSound(src) {
+  const r = await fetch(archUrl(src.id, src.f), { headers: { Range: `bytes=0-${src.n - 1}` } });
+  if (r.status !== 206 && r.status !== 200) throw new Error(`archive.org said ${r.status}`);
+  let u8 = new Uint8Array(await r.arrayBuffer());
+  if (u8.length > src.n) u8 = u8.subarray(0, src.n);
+  const { rate, frames } = await readWav(new Blob([u8]));
+  const pcm = await resample(frames, rate);
+  if (pcm.length < RATE * 0.25) throw new Error("that break came out too short");
+  return pcm.slice(0, RATE * MAX_SECONDS);
+}
+/* the slot's name (8 letters) from the break's title: "04 The Honeydrippers - Impeach the President" -> IMPEACH */
+export function crateName(t) {
+  const song = String(t).includes(" - ") ? String(t).split(" - ").slice(1).join(" ") : String(t).replace(/^\d+\s*/, "");
+  const w = song.toUpperCase().replace(/\(.*?\)/g, " ").replace(/[^A-Z0-9 ]/g, "").split(/\s+/).filter(Boolean);
+  let s = "";
+  const k = [];
+  for (const x of w) { if (!k.length || [...k, x].join(" ").length <= 8) k.push(x); else break; }
+  while (k.length > 1 && /^(THE|A|AN|OF|TO|IN|ON|AND|MY|YOUR|FROM)$/.test(k[k.length - 1])) k.pop();   // (not "TAKE THE")
+  return (k.join(" ") || "BREAK").slice(0, 8);
+}
+export function crateCredit(src) {                 // -> [title, page, the words after it]
+  const c = CRATES.find((x) => x.id === src.id) || { title: src.id, by: "" };
+  return [src.t, cratePage(src.id), `: from ${c.title}${c.by ? ` (${c.by})` : ""}, a crate of breaks at the Internet Archive. These are other artists' records: chop away, but clear the sample before you release music that uses it. When shared through a code, the listener's browser fetches the same break from the Internet Archive; it's never stored on our servers.`];
+}

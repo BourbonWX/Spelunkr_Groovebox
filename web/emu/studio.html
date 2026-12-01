@@ -570,6 +570,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
         <div class="smpbar">
           <button class="btn" type="button" id="smpload" title="A sound file from your computer: WAV, MP3, OGG, FLAC (its first 30 seconds)">LOAD A FILE</button>
           <button class="btn hot" type="button" id="smpdig" title="A random 30 seconds of Attention K-Mart Shoppers (the Internet Archive), chopped at the hits">📼 DIG A TAPE</button>
+          <button class="btn hot" type="button" id="smpcrate" title="One whole drum break at random from a crate of 300 classic breaks (the Internet Archive), chopped at its hits">📦 DIG A CRATE</button>
           <button class="btn" type="button" id="smphear" title="Hear it (the trimmed part)">▶ HEAR</button>
           <span class="smpsep"></span>
           <label class="smpf">NAME <input id="smpname" maxlength="8" spellcheck="false"></label>
@@ -1166,12 +1167,14 @@ async function browserBuild() {
   // MY SAMPLES: the eight slots (the main page's), a file, a tape
   box.append(el("div", "bsec", "MY SAMPLES"));
   const act = el("div", "bact");
-  const lf = el("button", "btn", "LOAD A FILE"), dg = el("button", "btn hot", "📼 DIG A TAPE"); lf.type = dg.type = "button";
+  const lf = el("button", "btn", "LOAD A FILE"), dg = el("button", "btn hot", "📼 DIG A TAPE"), dc = el("button", "btn hot", "📦 DIG A CRATE"); lf.type = dg.type = dc.type = "button";
+  dc.title = "One whole drum break at random from a crate of 300 classic breaks (the Internet Archive), chopped at its hits, into the next empty slot";
+  dc.onclick = () => { smpPick(smpFree()); setView("smp"); crateDig(); };
   lf.title = "A sound file into the next empty slot (WAV, MP3, OGG, FLAC: its first 30 seconds)";
   dg.title = "A random 30 seconds of Attention K-Mart Shoppers (the Internet Archive), chopped at the hits, into the next empty slot";
   lf.onclick = () => { smpPick(smpFree()); $("smpfile").click(); };
   dg.onclick = () => { smpPick(smpFree()); setView("smp"); tapeDig(); };
-  act.append(lf, dg); box.append(act);
+  act.append(lf, dg, dc); box.append(act);
   const sl = el("div"); sl.id = "bslots"; box.append(sl);
   if (!done()) return;
   slotsShow();
@@ -2293,10 +2296,11 @@ function smpShow() {
   smpVolShow(s);
   document.querySelectorAll("#smpv [data-auto], #smpv [data-use], #smphear, #smpclear").forEach((b) => b.disabled = !s);
   $("smpuse").textContent = "PUT IT ON " + TRK_NAME[sel];
-  if (!s && !$("smpinfo").dataset.busy) $("smpinfo").textContent = "An empty slot: LOAD A FILE or DIG A TAPE.";
+  if (!s && !$("smpinfo").dataset.busy) $("smpinfo").textContent = "An empty slot: LOAD A FILE, DIG A TAPE or DIG A CRATE.";
   else if (s && !$("smpinfo").dataset.keep) $("smpinfo").textContent = `${s.name}: ${secs(s.trim[1] - s.trim[0])}, ${smpChops(s).length} chops.`;
   const p = $("tapesrc"); p.hidden = !(s && s.src);
-  if (s && s.src) { p.textContent = "From "; const a = el("a", "", s.src.t); a.href = `https://archive.org/details/${encodeURIComponent(s.src.id)}`; a.target = "_blank"; a.rel = "noopener"; p.append(a, ": Attention K-Mart Shoppers, collected by Mark Davis, at the Internet Archive. When shared through a code, the listener's browser fetches the same clip from the Internet Archive; the tapes are never stored on our servers."); }
+  if (s && s.src && s.src.k === "crate") { const [t, href, rest] = SPK.crateCredit(s.src); p.textContent = "From "; const a = el("a", "", t); a.href = href; a.target = "_blank"; a.rel = "noopener"; p.append(a, rest); }
+  else if (s && s.src) { p.textContent = "From "; const a = el("a", "", s.src.t); a.href = `https://archive.org/details/${encodeURIComponent(s.src.id)}`; a.target = "_blank"; a.rel = "noopener"; p.append(a, ": Attention K-Mart Shoppers, collected by Mark Davis, at the Internet Archive. When shared through a code, the listener's browser fetches the same clip from the Internet Archive; the tapes are never stored on our servers."); }
   waveDraw();
   cpShow();
 }
@@ -2413,6 +2417,7 @@ document.querySelectorAll("#smpv [data-use]").forEach((b) => b.onclick = async (
 $("smpload").onclick = () => $("smpfile").click();
 $("smpfile").addEventListener("change", () => { const f = $("smpfile").files[0]; $("smpfile").value = ""; if (f) { setView("smp"); smpLoadFile(f); } });
 $("smpdig").onclick = () => tapeDig();
+$("smpcrate").onclick = () => crateDig();
 async function smpDecode(blob) {
   const off = new OfflineAudioContext(1, 1, SPK.RATE), ab = await off.decodeAudioData(await blob.arrayBuffer());
   const n = Math.min(ab.length, SPK.RATE * SPK.MAX_SECONDS), pcm = new Float32Array(n);
@@ -2491,6 +2496,21 @@ async function tapeDig() {
     say2(`${smp[smpSel].name}: ${src.t}. ${smpChops(smp[smpSel]).length} chops at the hits. Dig again for another, or PUT IT ON a channel.`, true);
   } catch (err) { delete $("smpinfo").dataset.busy; say2(`Couldn't dig a tape up: ${err && err.message || err}. Try again in a moment.`, true); }
   finally { tapeBusy = false; $("smpdig").disabled = false; }
+}
+// DIG A CRATE (Ed, Dec 1; the main page's: spk_samples.js cratePick / crateSound): one whole break, chopped at its hits
+async function crateDig() {
+  if (tapeBusy) return; tapeBusy = true; $("smpcrate").disabled = true;
+  setView("smp"); $("smpinfo").dataset.busy = 1; say2("Digging through the crate…");
+  try {
+    const src = await SPK.cratePick();
+    if (!src) throw new Error("the crate's list looks wrong");
+    const pcm = await SPK.crateSound(src);
+    smpTake(pcm, SPK.crateName(src.t));
+    smp[smpSel].name = SPK.crateName(src.t); smp[smpSel].src = src; smpChanged(smpSel, true);
+    delete $("smpinfo").dataset.busy;
+    say2(`${smp[smpSel].name}: ${src.t}. ${smpChops(smp[smpSel]).length} chops found at the hits. Dig again for another, or PUT IT ON a channel.`, true);
+  } catch (err) { delete $("smpinfo").dataset.busy; say2(`Couldn't dig a break up: ${err && err.message || err}. Try again in a moment.`, true); }
+  finally { tapeBusy = false; $("smpcrate").disabled = false; }
 }
 
 // ------------------------------------------------------------------ JAM: the FX pads, pads / keys, the jam lane

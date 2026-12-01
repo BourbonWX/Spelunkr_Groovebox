@@ -9,7 +9,8 @@ says, in plain words, what you can do with it, where your songs are kept, and wh
   with no warranty: keep copies of anything you care about (see below).
 - **Your music is yours.** The built-in sounds are free to use in your music, released or not: the sampled instruments
   and kits are from the Versilian Community Sample Library (public domain, CC0), the GM sounds from the Fluid (R3)
-  SoundFont (MIT licence), and the rest are made by the groovebox's own synths.
+  SoundFont (MIT licence), and the rest are made by the groovebox's own synths. (What DIG A TAPE and DIG A CRATE
+  bring in is different: see below.)
 - Only load and share sounds you have the right to use.
 
 ## Where your songs live
@@ -42,14 +43,18 @@ If a shared song uses your copyrighted material, or you want a code of yours rem
 also [open an issue on the project's GitHub](https://github.com/BourbonWX/Spelunkr_Groovebox/issues), but that's public.)
 
 **DIG A TAPE** plays clips straight from the Internet Archive's *Attention K-Mart Shoppers* collection (gathered by Mark
-Davis). The tapes are never stored on our servers. If you hold rights to one and want it out of the groovebox's list,
-email the same address.
+Davis), and **DIG A CRATE** whole drum breaks from *All The Breaks Vol. 1, 2, 3* there. Neither is ever stored on our
+servers: a shared song only says where its clip came from, and the listener's browser fetches it from the Internet
+Archive. **The breaks are other artists' records**, and the tapes have owners too: they're there to practise and play
+with, and clearing a sample before you release music that uses it is up to you. If you hold rights to one and want it
+out of the groovebox, email the same address.
 
 ## What your browser talks to
 
 - The site itself: GitHub Pages or spgb.app (Cloudflare). Like any web host, they keep standard server logs.
 - **Google Fonts**, for the page's fonts (Google sees your IP address when your browser loads them).
-- **The Internet Archive (archive.org)**, only when you use DIG A TAPE or open a song that uses a tape clip.
+- **The Internet Archive (archive.org)**, only when you use DIG A TAPE or DIG A CRATE, or open a song that uses one of
+  their clips.
 - **Our share service**, only when you share a song or open a code.
 
 There are no ads, no analytics and no tracking cookies. The page keeps its settings in your browser's own storage.

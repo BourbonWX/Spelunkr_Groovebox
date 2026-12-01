@@ -196,6 +196,9 @@ Press **SAMPLES** in the side menu. There are 8 slots.
    That's over 21,000 different sections of audio, and a dig can start at any moment of any tape: every tap is a new
    crate to dig through. It comes in chopped at the hits, ready to play. When shared through a code, the listener's browser fetches the same clip from the
    Internet Archive; the tapes are never stored on our servers.
+   Or tap **📦 DIG A CRATE**: it pulls one whole drum break at random from a crate of 300 classics (*All The Breaks
+   Vol. 1, 2, 3* at the Internet Archive), chopped at its hits: put it on a track AS CHOPS and flip it into a new beat.
+   Shared the same way as the tapes. These are other artists' records: clear a sample before you release music with it.
 2. **Trim**: drag the orange edges. **Chop**: it chops at the hits by itself, each chop ending where its sound dies
    away; **AUTO**, **4**, **6**, **8**, **12** or **NONE** chop it again. Each chop has its own **start** (the yellow
    line and its number) and **end** (the pink line and its **]** tag), with gaps between them if you like: click the

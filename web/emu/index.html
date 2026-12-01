@@ -1857,6 +1857,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
         <div class="sbar">
           <label class="btn orange"><input type="file" id="smpfile" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a,.aif,.aiff" hidden>LOAD A FILE</label>
           <button class="btn" type="button" id="tapedig">📼 DIG A TAPE</button>
+          <button class="btn" type="button" id="cratedig">📦 DIG A CRATE</button>
           <span class="drop">or drop an audio file here</span>
           <label class="fld">NAME <input id="smpname" maxlength="8" spellcheck="false" autocomplete="off"></label>
           <label class="fld">ROOT <select id="smproot" title="The note the sample plays at its own pitch (as a synth)"></select></label>
@@ -3864,7 +3865,7 @@ const unstored = (o) => {
     s.chops = st.map((a, i) => [a, i + 1 < st.length ? st[i + 1] : s.trim[1]]).slice(0, SPK.NSLICE);
   }
   delete s.starts;
-  if (o.src && typeof o.src === "object") s.src = tapeSrcOk(o.src);
+  if (o.src && typeof o.src === "object") s.src = o.src.k === "crate" ? SPK.crateSrcOk(o.src) : tapeSrcOk(o.src);
   return s;
 };
 // CHOPS (Nov 27 2026, Ed: end marks, 12 a sample): each its own start and end, gaps between them allowed, in order of
@@ -4419,6 +4420,28 @@ async function tapeDig() {
   } finally { tapeBusy = false; btn.disabled = false; }
 }
 $("tapedig").addEventListener("click", tapeDig);
+// DIG A CRATE (Ed, Dec 1): one whole break at random (spk_samples.js cratePick / crateSound), chopped at its hits
+async function crateDig() {
+  if (tapeBusy) return;
+  tapeBusy = true;
+  smpStop();
+  const btn = $("cratedig");
+  btn.disabled = true;
+  $("smpinfo").textContent = "Digging through the crate…";
+  try {
+    const src = await SPK.cratePick();
+    if (!src) throw new Error("the crate's list looks wrong");
+    const pcm = await SPK.crateSound(src);
+    smpTake(pcm, SPK.crateName(src.t), false);
+    smp[smpSel].name = SPK.crateName(src.t);
+    smp[smpSel].src = src;
+    smpChanged(smpSel, true);
+    $("smpinfo").textContent = `${smp[smpSel].name}: ${src.t}. ${smpChops(smp[smpSel]).length} chops found at the hits. Dig again for another, or put it on a track.`;
+  } catch (err) {
+    $("smpinfo").textContent = `Couldn't dig a break up: ${err && err.message || err}. Try again in a moment.`;
+  } finally { tapeBusy = false; btn.disabled = false; }
+}
+$("cratedig").addEventListener("click", crateDig);
 function tapeShow() {                                     // (the selected slot's tape, credited and linked)
   const s = smp[smpSel], p = $("tapesrc");
   p.hidden = !(s && s.src);
@@ -4426,7 +4449,9 @@ function tapeShow() {                                     // (the selected slot'
   p.textContent = "";
   p.append("From ");
   const a = document.createElement("a");
-  a.href = tapePage(s.src.id); a.target = "_blank"; a.rel = "noopener"; a.textContent = s.src.t;
+  a.target = "_blank"; a.rel = "noopener";
+  if (s.src.k === "crate") { const [t, href, rest] = SPK.crateCredit(s.src); a.href = href; a.textContent = t; p.append(a, rest); return; }
+  a.href = tapePage(s.src.id); a.textContent = s.src.t;
   p.append(a, `, ${tapeAt(s.src.sec)} in: Attention K-Mart Shoppers, collected by Mark Davis, at the Internet Archive. When shared through a code, the listener's browser fetches the same clip from the Internet Archive; the tapes are never stored on our servers.`);
 }
 // a stored sample (a code's, the playlist's): its sound from pcm16, or dug up again from its tape
@@ -4435,9 +4460,9 @@ async function sampleOf(o) {
     const u8 = SPK.u8of(o.pcm16);
     return unstored({ ...o, pcm16: new Int16Array(u8.buffer, 0, u8.length >> 1) });
   }
-  const src = o.src && tapeSrcOk(o.src);
+  const src = o.src && (o.src.k === "crate" ? SPK.crateSrcOk(o.src) : tapeSrcOk(o.src));
   if (!src) return null;
-  const pcm = await tapeSound(src);
+  const pcm = src.k === "crate" ? await SPK.crateSound(src) : await tapeSound(src);
   let pk = 0;
   for (const v of pcm) pk = Math.max(pk, Math.abs(v));
   if (pk > 0) for (let i = 0; i < pcm.length; i++) pcm[i] *= 0.9 / pk;   // (as smpTake did)
@@ -5860,6 +5885,7 @@ const TIPS = {
   "#vapclean": "OFF: takes all of VAPOR off (DIGITAL VAPOR's knobs to zero, ANALOG VAPOR out).",
   "#smpfile": "",
   "#smplimits": "What samples can and can't do here.",
+  "#cratedig": "DIG A CRATE pulls one whole drum break at random from a crate of 300 classic breaks (All The Breaks Vol. 1, 2, 3, at the Internet Archive), chopped at its hits, ready to flip into a new beat. They're other artists' records: clear a sample before you release music with it.",
   "#tapedig": "DIG A TAPE pulls a random 30 second clip from Attention K-Mart Shoppers: about 175 hours of real in-store tapes from the 70s to the 90s, saved by a former Kmart employee and kept at the Internet Archive. That's over 21,000 different sections of audio, and a dig can start at any moment of any tape. Every tap is a new crate to dig through.",
   "label:has(#smpfile)": "LOAD A FILE: a WAV, MP3, OGG or FLAC into this slot. A longer one keeps its first 30 seconds, however big the file. You can also drop a file on the panel.",
   "#smpstop": "STOP: stop hearing it (Esc too, or the same button again).",
@@ -6190,7 +6216,7 @@ const TIPKEY = "spelunkr-groovebox-tipsseen", TIPOFFKEY = "spelunkr-groovebox-po
 const POPTIPS = {
   vapor: { t: "VAPOR", el: ".vapor", x: () => "Makes the whole song sound like old gear. <b>DIGITAL VAPOR</b>: slow the record, warp the tape, add crackle and crunch "
       + "(<kbd>VAPORIZE</kbd> rolls new amounts). <b>ANALOG VAPOR</b>: a real Fostex cassette deck, at REAL SPEED, SLOW or SLOWER. <kbd>OFF</kbd> takes it off." },
-  samples: { t: "SAMPLES", el: "#tapedig", x: () => "Your own sounds. <kbd>LOAD A FILE</kbd>, or <kbd>📼 DIG A TAPE</kbd> for 30 random seconds of an old Kmart in-store tape. "
+  samples: { t: "SAMPLES", el: "#tapedig", x: () => "Your own sounds. <kbd>LOAD A FILE</kbd>, <kbd>📼 DIG A TAPE</kbd> for 30 random seconds of an old Kmart in-store tape, or <kbd>📦 DIG A CRATE</kbd> for a classic drum break. "
       + "It comes in chopped at the hits: drag the yellow and pink lines, click the wave to add a chop, <kbd>ZOOM</kbd> to work closer. "
       + "Then put it on a track: as a synth, as chops on the keys, or as a drum kit." },
   polish: { t: "POLISH", el: "#polish .pmods", x: () => "Finishing touches for the whole mix. <b>COMPRESSOR</b> tightens a track (the kick, to start), "
