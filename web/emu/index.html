@@ -6210,7 +6210,8 @@ function tourShow(i, tip) {                               // (tip: a POPTIPS car
   }
   const st = tip || TOUR[i];
   $("tour").hidden = false;
-  $("tour").classList.toggle("tip", !!tip);
+  $("tour").classList.toggle("poptip", !!tip);           // (not "tip": .tip is the hover help's box, pointer-events none:
+                                                         //  a pop-up tip's GOT IT took no clicks, Dec 1)
   $("tourtitle").textContent = st.t;
   $("tourstep").textContent = tip ? "TIP" : `${i + 1} of ${TOUR.length}`;
   $("tourtext").innerHTML = st.x();
@@ -6295,6 +6296,8 @@ $("popbtn").addEventListener("click", () => {
   studioSay(tipsOn2 ? "Pop-up tips are on: each one shows again the next time you open its part." : "Pop-up tips are off.");
 });
 popShowState();
+window.__tour = { show: (i, id) => tourShow(i, id ? { ...POPTIPS[id], id } : undefined), ids: () => Object.keys(POPTIPS), n: TOUR.length,
+  at: () => tourAt, tip: () => tipNow && tipNow.id, pane: (p) => setPane(p, true), pads: () => { try { padShow(true); } catch {} } };   // (tests)
 // ------------------------------------------------------------------ the top menus: click opens one (hovering another
 // while one is open moves to it), an item or a click outside closes it, arrows and Esc from the keyboard
 function ddClose(except) {
