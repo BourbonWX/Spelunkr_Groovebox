@@ -211,13 +211,17 @@ Press **SAMPLES** in the side menu. There are 8 slots.
    - **AS A DRUM KIT**: chops 1 to 8 on the drum rows (kick, snare, clap, hat, open hat, tom, rim, cowbell).
 4. **PADS**: on a track that plays chops, **▦ PADS** on the screen opens its chops as 12 pads (numbered like an
    MPC's: 1 bottom left, 12 top right), with **A** and **B** for the banks. Tap a pad to play it; with **RECORD** on,
-   your taps go into the pattern. The pads light whenever their chop plays, from the steps or the keys too. **✕**
-   puts the screen back.
+   your taps go into the pattern. The pads light whenever their chop plays, from the steps or the keys too. **CUT**
+   (on to start with) makes each pad stop the chop that's still playing, like an MPC, so 1 2 1 2 3 4 plays one chop at a
+   time; turn it off to let chops ring over each other. **✕** puts the screen back.
 5. **The bank's effects**, under the pads, on every chop of the bank on show (each bank keeps its own, saved and
    shared with the song): **PITCH** −12 to +12 semitones, and the speed goes with it, like an SP-303 (lower is slower
    and longer, higher faster and shorter); **REV** plays every chop backwards (a sample whose chops run past about
    20 seconds has no room to reverse: trim it); **CRUSH** fewer bits and a lower sample rate; **SAT** drives it into a
    warm distortion.
+
+**VOLUME** (beside NAME and ROOT) turns a sample up or down, −24 to +12 dB: handy for a tape that's too loud. The wave
+shows the new level (red where it would clip); it's kept with the sample, in project files and in song codes.
 
 Your samples stay in this browser, and **FILE ▸ SAVE PROJECT** puts them in the project file. **SHARE** sends the ones your song
 plays along with its code.
@@ -329,7 +333,7 @@ every sound. PAT / SONG next to PLAY says whether PLAY loops the pattern or play
 F6 F7 F9 F10 open the windows, Ctrl Z undoes your edits there. Your THEME and SKIN come with you (VIEW menu).
 
 The browser also holds **MY SAMPLES** (your eight slots: LOAD A FILE, 📼 DIG A TAPE; click one to open the
-**SAMPLER**: trim, chops, then PUT IT ON a channel as a synth, as chops (bank A or B) or as a drum kit; its twelve pads PLAY THE CHOPS: on the channel that has them they play in the song, anywhere else they preview); FILE ▸ Accompaniment makes a backing
+**SAMPLER**: trim, chops, then PUT IT ON a channel as a synth, as chops (bank A or B) or as a drum kit; its twelve pads PLAY THE CHOPS: on the channel that has them they play in the song, anywhere else they preview; VOLUME and CUT as on the main page); **FILE ▸ Share this song…** gives it a code and a link (the same as the main page's SHARE), **FILE ▸ Open a song code…** opens one on the main page; FILE ▸ Accompaniment makes a backing
 track, and there you can pick each part's sound first (DRUMS, PERCUSSION, CHORDS, BASS, YOUR TUNE) or leave it to the genre. The effects sit in the **mixer** like a studio's insert slots: COMP (POLISH's compressor) and
 DUCK (the sidechain) on each channel, EQ, EXCITE and VAPOR on the master; the mixer is a row a
 channel (MASTER on top), each level sliding left to right. Click a slot to open POLISH: the compressor, sidechain, EQ and exciter side by side in the

@@ -5,7 +5,7 @@
 //   node web/emu/spk_user_test.mjs [build/emu/felucca.wasm]
 import fs from "fs";
 import { WASI_STUB } from "./worklet.js";
-import { RATE, buildSlot, putSlot, sliceEqual, sliceTransients, rootFromName, chopHits, chopEqual, chopsOfStarts } from "./spk_samples.js";
+import { RATE, volGain, volOf, toStored, fromStored, buildSlot, putSlot, sliceEqual, sliceTransients, rootFromName, chopHits, chopEqual, chopsOfStarts } from "./spk_samples.js";
 
 const wasm = fs.readFileSync(process.argv[2] || new URL("../../build/emu/felucca.wasm", import.meta.url).pathname);
 let fails = 0;
@@ -200,6 +200,36 @@ ex.web_spk_use(0, 0); for (let i = 0; i < 200; i++) ex.web_render(128);
 check(hz(hear(ex, 1, 57)) === 0, "cleared: the synth silent too (a shared song without the sample: no placeholder tone)");
 const big = buildSlot(new Float32Array(RATE * 70).fill(0.1), [0], 60);
 check(putSlot(ex, 1, big, "big") === 1 && ex.web_spk_used(1) === 0, "70 s: refused, the slot stays empty");
+
+// CUT (Ed, Dec 1: "when I hit a pad while another pad is playing, the first sample stops") and VOLUME
+{
+  const L = RATE, two = new Float32Array(2 * L);                 // two chops, a second each, steady: 330 Hz, then 1320 Hz
+  for (let i = 0; i < L; i++) { two[i] = 0.6 * Math.sin(2 * Math.PI * 330 * i / RATE); two[L + i] = 0.6 * Math.sin(2 * Math.PI * 1320 * i / RATE); }
+  const goertzel = (x, f) => { const w = 2 * Math.PI * f / 44100, c = 2 * Math.cos(w); let a = 0, b = 0; for (const v of x) { const t = v + c * a - b; b = a; a = t; } return Math.sqrt(a * a + b * b - c * a * b) / x.length; };
+  const take = (ex, secs) => { const out = new Float32Array(Math.round(secs * 44100)); for (let o = 0; o < out.length; o += 128) { ex.web_render(128); out.set(new Float32Array(ex.memory.buffer, ex.web_out_l(), Math.min(128, out.length - o)), o); } return out; };
+  const pads = (ex) => {                                          // chop 1, then chop 2 0.15 s later: how much 330 Hz is left
+    ex.web_test_note(1, 255, 0, 48, 110); take(ex, 0.15);
+    ex.web_test_note(1, 255, 0, 49, 110); const after = take(ex, 0.3);
+    ex.web_test_note(1, 255, 0, 48, 0); ex.web_test_note(1, 255, 0, 49, 0); take(ex, 2.5);
+    return goertzel(after.subarray(Math.round(0.02 * 44100)), 330) / (goertzel(after.subarray(Math.round(0.02 * 44100)), 1320) || 1e-9);
+  };
+  const e2 = await device();
+  check(putSlot(e2, 2, buildSlot(two, [[0, L], [L, 2 * L]], 60), "two") === 0, "slot 3 takes two chops");
+  e2.web_track(1); e2.web_spk_use(2, 1); take(e2, 0.3);
+  const cut = pads(e2);
+  e2.web_chop_fx(0, 4, 0); take(e2, 0.1);
+  const ring = pads(e2);
+  check(cut < 0.1 * ring && ring > 0.3, `CUT on (the default): the second pad stops the first (330 Hz left ${cut.toFixed(3)} of the 1320: the reverb's tail); off: both ring (${ring.toFixed(2)})`);
+  e2.web_chop_fx(0, 4, 1);
+  const loud = goertzel(((e) => { e.web_test_note(1, 255, 0, 48, 110); const x = take(e, 0.2); e.web_test_note(1, 255, 0, 48, 0); take(e, 2.5); return x; })(e2), 330);
+  check(putSlot(e2, 2, buildSlot(two, [[0, L], [L, 2 * L]], 60, undefined, volGain(-12)), "two") === 0, "VOLUME -12 dB: built again");
+  e2.web_spk_use(2, 1); take(e2, 0.3);
+  const soft = goertzel(((e) => { e.web_test_note(1, 255, 0, 48, 110); const x = take(e, 0.2); e.web_test_note(1, 255, 0, 48, 0); take(e, 2.5); return x; })(e2), 330);
+  const db = 20 * Math.log10(soft / loud);
+  check(Math.abs(db + 12) < 1, `VOLUME -12 dB plays 12 dB quieter (${db.toFixed(1)} dB)`);
+  const st = toStored({ name: "X", root: 60, vol: -7, chops: [[0, 10]], pcm: new Float32Array(10) });
+  check(fromStored(st).vol === -7 && volOf(99) === 12 && volOf("x") === 0 && fromStored({ pcm16: new Int16Array(4) }).vol === 0, "VOLUME kept by toStored / fromStored, clamped, 0 when missing");
+}
 
 check(sliceTransients(pcm, 8).length === 4, `transients: the four hits found (${sliceTransients(pcm, 8).join(" ")})`);
 check(rootFromName("piano_C4.wav") === 60 && rootFromName("Bass F#2") === 42 && rootFromName("loop") === 60, "a root from a file name");

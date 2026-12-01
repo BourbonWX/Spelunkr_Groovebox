@@ -578,6 +578,9 @@ dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top
 .smplimits { margin: 6px 0 0; color: var(--soft); font-size: 17px; line-height: 1.35; border-top: 2px solid var(--rule); padding-top: 8px; }
 .smplimits b { font: 18px var(--head); font-weight: normal; color: var(--yellow); margin-right: 6px; }
 .sbar .fld { display: inline-flex; align-items: center; gap: 6px; font: 21px var(--head); color: var(--yellow); }
+.sbar .svol button { min-width: 30px; padding: 2px 6px; }
+.sbar .svol i { font: 20px var(--mono, VT323, monospace); font-style: normal; color: var(--text); min-width: 58px; text-align: center; }
+.sbar .svol i.clip { color: var(--rec, #ff5a5a); }
 .sbar input, .sbar select { font: 21px var(--mono); background: var(--night); color: #fff; border: 2px solid var(--rule2); padding: 3px 6px; }
 .sbar input { width: 7.5em; text-transform: uppercase; }
 .sbar.use { border-top: 2px solid var(--rule); padding-top: 10px; }
@@ -1714,6 +1717,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
               <div class="padfx" id="padfx" role="group" aria-label="The bank's effects">
                 <span class="pfx" data-id="0"><b>PITCH</b><button type="button" data-d="-1" aria-label="Pitch down">&#8722;</button><i>0</i><button type="button" data-d="1" aria-label="Pitch up">+</button></span>
                 <button type="button" class="pfxrev" id="padrev" aria-pressed="false">REV</button>
+                <button type="button" class="pfxrev" id="padcut" aria-pressed="true">CUT</button>
                 <span class="pfx" data-id="2"><b>CRUSH</b><button type="button" data-d="-1" aria-label="Less crush">&#8722;</button><i>0</i><button type="button" data-d="1" aria-label="More crush">+</button></span>
                 <span class="pfx" data-id="3"><b>SAT</b><button type="button" data-d="-1" aria-label="Less saturation">&#8722;</button><i>0</i><button type="button" data-d="1" aria-label="More saturation">+</button></span>
               </div>
@@ -1856,6 +1860,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
           <span class="drop">or drop an audio file here</span>
           <label class="fld">NAME <input id="smpname" maxlength="8" spellcheck="false" autocomplete="off"></label>
           <label class="fld">ROOT <select id="smproot" title="The note the sample plays at its own pitch (as a synth)"></select></label>
+          <span class="fld svol" id="smpvolbox">VOLUME <button type="button" class="btn quiet" id="smpvoldn" aria-label="Quieter">&#8722;</button><i id="smpvol">0 dB</i><button type="button" class="btn quiet" id="smpvolup" aria-label="Louder">+</button></span>
           <button class="btn quiet" type="button" id="smpclear">CLEAR SLOT</button>
         </div>
         <div class="wavewrap"><canvas id="smpwave" height="160" aria-label="The waveform: drag the orange edges to trim, click to add a chop, drag a chop's start (yellow) or end (pink) to move it, double-click either to remove the chop"></canvas>
@@ -3871,7 +3876,24 @@ const smpChops = (s) => {
 };
 function smpBuilt(s) {
   const [a, b] = s.trim;
-  return SPK.buildSlot(s.pcm.subarray(a, b), smpChops(s).map(([x, y]) => [x - a, y - a]), s.root);
+  return SPK.buildSlot(s.pcm.subarray(a, b), smpChops(s).map(([x, y]) => [x - a, y - a]), s.root, undefined, SPK.volGain(s.vol));
+}
+// VOLUME (Ed, Dec 1: "the KMart sample ... is way to loud"): the slot's level, -24..+12 dB, 1 dB a step; the wave shows it
+function smpVolPeak(s) {                                 // the trimmed part's loudest, at its VOLUME (above 1: it clips)
+  let pk = 0; const [a, b] = s.trim;
+  for (let i = a; i < b; i++) { const v = Math.abs(s.pcm[i]); if (v > pk) pk = v; }
+  return pk * SPK.volGain(s.vol);
+}
+function smpVolShow(s) {
+  const e = $("smpvol"), v = s ? SPK.volOf(s.vol) : 0, clip = !!s && v > 0 && smpVolPeak(s) > 1;
+  e.textContent = (v > 0 ? "+" : "") + v + " dB";
+  e.classList.toggle("clip", clip);
+  e.title = clip ? "It clips at this level: turn it down, or the loud parts flatten" : "";
+  $("smpvoldn").disabled = !s || v <= SPK.VOL_MIN; $("smpvolup").disabled = !s || v >= SPK.VOL_MAX;
+}
+function smpVolSet(v) {
+  const s = smp[smpSel]; if (!s) return;
+  s.vol = SPK.volOf(v); smpPeaks = null; smpChanged(smpSel);
 }
 // a chop added at `at`: inside one, it splits it there (the first ends at `at`, the new one keeps its end); in a gap,
 // it runs to the next chop's start or the trim's end. Its index, -1 if full or outside the trim
@@ -3928,6 +3950,7 @@ function smpShow() {
   $("smpname").value = s ? s.name : "";
   $("smpname").disabled = $("smproot").disabled = $("smpclear").disabled = !s;
   if (s) $("smproot").value = s.root;
+  smpVolShow(s);
   const chips = $("smpchips");
   chips.innerHTML = "";
   {                                                       // (▶ ALL and STOP always there, greyed when they've nothing to do: Ed, Nov 30
@@ -3982,7 +4005,9 @@ function smpDraw() {
   });
   for (let x = 0; x < w; x++) {
     g.fillStyle = x >= xa && x <= xb ? C("--dim") : C("--keydim2");
-    g.fillRect(x, mid - smpPeaks.mx[x] * mid * 0.92, 1, Math.max(1, (smpPeaks.mx[x] - smpPeaks.mn[x]) * mid * 0.92));
+    const vg = SPK.volGain(s.vol), hi = Math.min(1, smpPeaks.mx[x] * vg), lo = Math.max(-1, smpPeaks.mn[x] * vg);   // (at its VOLUME)
+    if (vg > 1 && (smpPeaks.mx[x] * vg > 1 || smpPeaks.mn[x] * vg < -1) && x >= xa && x <= xb) g.fillStyle = C("--rec") || "#ff5a5a";
+    g.fillRect(x, mid - hi * mid * 0.92, 1, Math.max(1, (hi - lo) * mid * 0.92));
   }
   g.fillStyle = C("--night"); g.globalAlpha = .55;
   if (xa > 0) g.fillRect(0, 0, Math.min(w, xa), h);
@@ -4079,7 +4104,8 @@ function smpHear(a, b) {
   if (!ac) ac = new AudioContext({ sampleRate: 44100, latencyHint: audioHint() });
   ac.resume();
   smpStop();
-  const seg = s.pcm.subarray(a, b), buf = ac.createBuffer(1, Math.max(1, seg.length), SPK.RATE);
+  const seg = s.pcm.slice(a, b), buf = ac.createBuffer(1, Math.max(1, seg.length), SPK.RATE), vg = SPK.volGain(s.vol);
+  if (vg !== 1) for (let i = 0; i < seg.length; i++) seg[i] = Math.max(-1, Math.min(1, seg[i] * vg));   // (at its VOLUME)
   buf.copyToChannel(seg, 0);
   const src = ac.createBufferSource();
   src.buffer = buf; src.connect(ac.destination); src.start();
@@ -4217,6 +4243,10 @@ $("smpname").addEventListener("input", () => {
   smpChanged(smpSel);
 });
 $("smproot").addEventListener("change", () => { const s = smp[smpSel]; if (s) { s.root = +$("smproot").value; smpChanged(smpSel); } });
+$("smpvoldn").addEventListener("click", () => { const s = smp[smpSel]; if (s) smpVolSet(SPK.volOf(s.vol) - 1); });
+$("smpvolup").addEventListener("click", () => { const s = smp[smpSel]; if (s) smpVolSet(SPK.volOf(s.vol) + 1); });
+$("smpvolbox").addEventListener("wheel", (e) => { const s = smp[smpSel]; if (!s) return; e.preventDefault(); smpVolSet(SPK.volOf(s.vol) + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
+$("smpvol").addEventListener("dblclick", () => smpVolSet(0));
 $("smpclear").addEventListener("click", () => {
   if (!smp[smpSel]) return;
   smpStop();
@@ -5737,12 +5767,12 @@ function sharePackageSamples(mask) {
   smp.forEach((s, k) => {
     if (!s || !((mask >>> k) & 1)) return;
     if (s.src) {                                          // (a tape's: where it came from, not the sound)
-      out.push({ k, name: s.name, root: s.root, chops: smpChops(s).map((c) => c.slice()), trim: s.trim.slice(), src: { ...s.src } });
+      out.push({ k, name: s.name, root: s.root, vol: SPK.volOf(s.vol), chops: smpChops(s).map((c) => c.slice()), trim: s.trim.slice(), src: { ...s.src } });
       return;
     }
     const [a, b] = s.trim, cut = { name: s.name, root: s.root, chops: smpChops(s).map(([x, y]) => [x - a, y - a]), pcm: s.pcm.subarray(a, b) };
     const st = SPK.toStored(cut);
-    out.push({ k, name: st.name, root: st.root, chops: st.chops, starts: st.starts, trim: [0, b - a], pcm16: SPK.b64of(new Uint8Array(st.pcm16.buffer)) });
+    out.push({ k, name: st.name, root: st.root, vol: SPK.volOf(s.vol), chops: st.chops, starts: st.starts, trim: [0, b - a], pcm16: SPK.b64of(new Uint8Array(st.pcm16.buffer)) });
   });
   return out;
 }
@@ -5835,6 +5865,7 @@ const TIPS = {
   "#smpstop": "STOP: stop hearing it (Esc too, or the same button again).",
   "#smpname": "The sample's name (8 letters): the tracks show it.",
   "#smproot": "ROOT: the key where the sample plays at its own pitch, when it's on a track AS A SYNTH.",
+  "#smpvolbox": "VOLUME: this sample's level, from -24 dB to +12 dB (the wave shows it). Turn a loud tape down here. Double-click the number for 0. It's kept with the song, in files and in codes.",
   "#smpclear": "CLEAR SLOT: empty this slot. A track that played it goes silent.",
   "#smpwave": "The sample. Drag an orange edge to trim; click to add a chop; drag a chop's start (the yellow line and its number) or its end (the pink line and its ] tag), grabbing anywhere in the band beside the line; double-click (or right-click) either to remove the chop. Ctrl / ⌘ + the wheel (or pinch) zooms in.",
   "#smpzbar": "ZOOM: + and − zoom in and out (about the middle, or the playhead while it plays), FIT shows the whole sample. Ctrl / ⌘ + the mouse wheel or a pinch on the wave zooms about that spot; the wheel sideways (or Shift + the wheel) moves along. The strip shows the part in view: drag it.",
@@ -5853,6 +5884,7 @@ const TIPS = {
   "#padbka": "BANK A: the chops on C3 to B3.", "#padbkb": "BANK B: the second sample's chops, on C4 to B4.",
   "#padsx": "Close the pads: the screen again.",
   "#padrev": "REVERSE: every chop of the bank on show plays backwards.",
+  "#padcut": "CUT: a pad stops the chop that's still playing (on both banks), so 1 2 1 2 3 4 plays one chop at a time, like an MPC. Off: chops ring over each other.",
   "#padfx": "The bank's effects, on all its chops: PITCH changes the speed with it, like an old sampler (lower is slower); CRUSH fewer bits and a lower rate; SAT drives it into warm distortion.",
   "[data-use='0']": "AS A SYNTH: the whole sample on the selected track, played at the pitch of each key.",
   "[data-use='1']": "AS CHOPS · BANK A: a chop on each key from C3 to B3, on the selected track. Each plays to its end mark, however short the tap (one-shot).",
@@ -6867,8 +6899,9 @@ function padSync(g) {                                     // (showGuide) the tra
   const sig = `${g.sel}:${b.a}:${b.b}:${smpSigOf(b.a)}:${smpSigOf(b.b)}`;
   padBanks = b;
   if (b.fx && performance.now() - padFxT > 600) {         // (the device's, unless a tap here is on its way)
-    const same = b.fx.every((v, i) => v === padFx[i]);
+    const same = b.fx.every((v, i) => v === padFx[i]) && (b.cut == null || !!b.cut === padCut);
     padFx = b.fx.slice();
+    if (b.cut != null) padCut = !!b.cut;
     if (!same && padOpen) { pfxShow(); padDraw(); }
   }
   if (sig !== padSig) {
@@ -6893,7 +6926,7 @@ $("padbkb").addEventListener("click", () => { if (padBanks.b) { padBank = 1; pad
 // the bank's effects (Ed, Nov 27 2026: "adjust the pitch, reverse, bit crush and saturate all the chops in that bank
 // ... pitch effects time 1:1 ... just like an old sp-303"): PITCH -12..+12 semitones (the rate: lower is slower),
 // REV, CRUSH and SAT 0..120 (shown 0..100 %), on the bank on show; the device keeps them in the track's sound
-let padFx = [0, 0, 0, 0, 0, 0, 0, 0], padFxT = 0;
+let padFx = [0, 0, 0, 0, 0, 0, 0, 0], padFxT = 0, padCut = true;   // (CUT, Dec 1: the track's, both banks)
 const PFX_STEP = [1, 1, 12, 12], PFX_MIN = [-12, 0, 0, 0], PFX_MAX = [12, 1, 120, 120];
 const pfxShow = () => {
   const o = padBank * 4;
@@ -6905,6 +6938,7 @@ const pfxShow = () => {
   $("padrev").setAttribute("aria-pressed", String(!!padFx[o + 1]));
   $("padrev").disabled = !rv && !padFx[o + 1];
   $("padrev").title = rv ? "REVERSE: every chop of this bank plays backwards" : "This sample is too long to reverse: trim it (or its chops) under about 20 seconds";
+  $("padcut").setAttribute("aria-pressed", String(padCut));
 };
 function pfxSet(id, v) {
   const o = padBank * 4;
@@ -6921,6 +6955,7 @@ for (const el of document.querySelectorAll("#padfx .pfx")) {
   el.addEventListener("wheel", (e) => { e.preventDefault(); pfxSet(id, padFx[padBank * 4 + id] + PFX_STEP[id] * (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
 }
 $("padrev").addEventListener("click", () => pfxSet(1, padFx[padBank * 4 + 1] ? 0 : 1));
+$("padcut").addEventListener("click", () => { padCut = !padCut; padFxT = performance.now(); send({ type: "chopfx", bank: 0, id: 4, v: padCut ? 1 : 0 }); pfxShow(); });
 
 // the PADS' colours: the screen's palette (screenPalIndex: the SCREEN picker, or the THEME's match), in the firmware's
 // roles and mixes (tools/gen_ui_palettes.py's UI_PALETTES, src/gfx.c palette_set: MID 70 %, DIM 42, LINE 18, RAISE 12)

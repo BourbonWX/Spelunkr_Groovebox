@@ -60,7 +60,13 @@ export function chopsClean(chops, len) {
 /* a sample: pcm (Float32 at RATE, already trimmed), its chops ([start, end] sample indexes into pcm; plain starts, as
  * before end marks, run each to the next), root (MIDI note) -> {data, meta} for web_spk_* */
 export const SLOT_CAP = 704 * 1024;                // (felucca_web.c SPK_CAP: a slot's bytes)
-export function buildSlot(pcm, chops, root, cap = SLOT_CAP) {
+/* VOLUME (Ed, Dec 1 2026: "a simple volume editor in the sample section"): a slot's level in dB, kept with the sample
+ * (toStored / fromStored: IndexedDB, SAVE PROJECT, share codes) and put in when it's built: the PCM itself stays as it was */
+export const VOL_MIN = -24, VOL_MAX = 12;
+export const volOf = (v) => (Number.isFinite(+v) ? Math.max(VOL_MIN, Math.min(VOL_MAX, Math.round(+v))) : 0);
+export const volGain = (v) => Math.pow(10, volOf(v) / 20);
+export function buildSlot(pcm, chops, root, cap = SLOT_CAP, gain = 1) {
+  if (gain !== 1) { const g = pcm.slice(); for (let i = 0; i < g.length; i++) g[i] *= gain; pcm = g; }   // (toInt16 clips)
   const c = chopsClean(chops.length && typeof chops[0] === "number" ? chopsOfStarts(chops, pcm.length) : chops, pcm.length);
   const blocks = [imaEncode(toInt16(pcm, 64))], meta = [pcm.length, Math.round(root * 16), c.length, 0];
   let off = blocks[0].length + (blocks[0].length & 1);
@@ -160,12 +166,12 @@ export function rootFromName(name) {
 /* the stored form (IndexedDB, the project file): {name, root, chops, starts (the chops' starts, for a page before end
  * marks), pcm (Int16 at RATE, base64 in JSON)}; read back: chops null in one stored before end marks (the page makes them) */
 export function toStored(s) {
-  return { name: s.name, root: s.root, chops: s.chops.map((c) => c.slice()), starts: s.chops.map((c) => c[0]), pcm16: toInt16(s.pcm, 0) };
+  return { name: s.name, root: s.root, vol: volOf(s.vol), chops: s.chops.map((c) => c.slice()), starts: s.chops.map((c) => c[0]), pcm16: toInt16(s.pcm, 0) };
 }
 export function fromStored(o) {
   const p16 = o.pcm16 instanceof Int16Array ? o.pcm16 : new Int16Array(o.pcm16), pcm = new Float32Array(p16.length);
   for (let i = 0; i < p16.length; i++) pcm[i] = p16[i] / 32768;
-  return { name: String(o.name || ""), root: o.root ?? 60, starts: Array.isArray(o.starts) ? o.starts.slice() : [0],
+  return { name: String(o.name || ""), root: o.root ?? 60, vol: volOf(o.vol), starts: Array.isArray(o.starts) ? o.starts.slice() : [0],
            chops: Array.isArray(o.chops) ? o.chops.filter((c) => Array.isArray(c) && c.length === 2).map((c) => [+c[0], +c[1]]) : null, pcm };
 }
 export function b64of(u8) { let s = ""; for (let i = 0; i < u8.length; i += 4096) s += String.fromCharCode.apply(null, u8.subarray(i, i + 4096)); return btoa(s); }

@@ -276,6 +276,17 @@ static void sample_note_on(track_t *t, voice_t *v)
 #if SPK_NU
         if (zi != 0xFFFFu && k >= SPK_NU && t >= trk && t < trk + NTRK)
             spk_struck[t - trk] |= 1u << ((zi & 31u) + (bank ? SPK_BANK : 0u));
+        if (zi != 0xFFFFu && k >= SPK_NU && t->p[P_LN1] != 0)   /* CUT (Ed, Dec 1 2026: "when I hit a pad while another
+                                                     * pad is playing, the first sample stops"): the track's other chops
+                                                     * (either bank, this side) fade out over a control block. P_LN1 (a DRUM
+                                                     * lane's level, unused here): 0 off, else on (127, the default) */
+            for (i = 0; i < NVOICE; i++) {
+                voice_t *w = &t->v[i];
+                uint32_t wz = (uint32_t)w->s[4];
+                if (w != v && w->active && !w->s[6] && (wz & 0x8000u) && ((wz >> 5) & 31u) >= SPK_NU &&
+                    (w->pfix >> 1) == (v->pfix >> 1))
+                    w->s[6] = 3;                     /* 3: cut (smp_amp: to 0 this block, 4), 4: the block's last, then 1 */
+            }
 #endif
     }
     v->ph[0] = 0;
@@ -335,7 +346,7 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
         smp_sine(out, n, m, p[P_E1] * 16, lp, &v->ph[0], &v->s[7]);
         return;
     }
-    if (v->s[6] || !z->n) {
+    if ((v->s[6] && v->s[6] < 3) || !z->n) {          /* (3 / 4: being cut, still sounding this block) */
         v->active = 0;
         return;
     }
@@ -375,9 +386,11 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
         }
         v->s[7] += mulq15(s - v->s[7], lp);           /* gentle tone control (CUT) */
         out[i] += voice_amp(v->s[7], m, i) << 1;
-        if (v->s[6])
+        if (v->s[6] == 1)
             break;
     }
+    if (v->s[6] >= 3)                                 /* (cut: this block faded it to 0) */
+        v->s[6] = 1;
     v->ph[1] = frac;
     v->s[5] = (int32_t)((uint32_t)(held & 0xFFFF) << 16 | (hc & 255u));
 }
@@ -408,6 +421,10 @@ static int32_t smp_amp(track_t *t, voice_t *v, int32_t adsr)
         return 0;
     if (!((uint32_t)v->s[4] & 0x8000u) || (((uint32_t)v->s[4] >> 5) & 31u) < SPK_NU)
         return adsr;
+    if (v->s[6] == 3) {                               /* CUT by a newer chop: down to 0 over this block (voice_amp's ramp) */
+        v->s[6] = 4;
+        return 0;
+    }
     v->env = 1 << 24;                                 /* (the release never fades it) */
     return 32767;
 }

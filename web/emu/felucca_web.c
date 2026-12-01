@@ -1532,8 +1532,13 @@ EXPORT void web_chop_fx(uint32_t bank, uint32_t id, int32_t v)
 {
     track_t *t = TSEL;
     static const uint8_t A[4] = {P_E1, P_LN0, P_E2, P_E6}, B[4] = {P_LN4, P_LN5, P_LN6, P_LN7};
-    if (t->eng_req % NENGINES != ENGI_SAMPLE || !smp_is_chop(t) || id > 3u || (bank && smp_bank_b(t) >= SPK_NU))
+    if (t->eng_req % NENGINES != ENGI_SAMPLE || !smp_is_chop(t) || id > 4u || (bank && id < 4u && smp_bank_b(t) >= SPK_NU))
         return;
+    if (id == 4u) {                                  /* (Dec 1) CUT: a chop stops the one before (both banks): P_LN1 */
+        t->p[P_LN1] = (int16_t)(v ? 127 : 0);
+        ui.force = 1;
+        return;
+    }
     v = id == 0u ? clamp(v, -12, 12) : id == 1u ? (v ? 1 : 0) : clamp(v, 0, 120);
     t->p[(bank ? B : A)[id]] = (int16_t)(id == 0u && bank ? v + 64 : v);
     ui.force = 1;
@@ -2620,9 +2625,9 @@ EXPORT const char *web_guide(void)
         smp_fx_t fa, fb;
         smp_fx(TSEL, 0, &fa);
         smp_fx(TSEL, 1, &fb);
-        wj(",\"banks\":{\"a\":%u,\"b\":%u,\"on\":%u,\"fx\":[%d,%d,%d,%d,%d,%d,%d,%d],\"rv\":[%u,%u]}", bk & 255u, bk >> 8, web_chops_on(),
+        wj(",\"banks\":{\"a\":%u,\"b\":%u,\"on\":%u,\"fx\":[%d,%d,%d,%d,%d,%d,%d,%d],\"rv\":[%u,%u],\"cut\":%u}", bk & 255u, bk >> 8, web_chops_on(),
            (int)fa.pitch, (int)fa.rev, (int)fa.crush, (int)fa.sat, (int)fb.pitch, (int)fb.rev, (int)fb.crush, (int)fb.sat,
-           (bk & 255u) ? (unsigned)usr_rnz[((bk & 255u) - 1u) % SPK_NU] : 0u, (bk >> 8) ? (unsigned)usr_rnz[((bk >> 8) - 1u) % SPK_NU] : 0u);
+           (bk & 255u) ? (unsigned)usr_rnz[((bk & 255u) - 1u) % SPK_NU] : 0u, (bk >> 8) ? (unsigned)usr_rnz[((bk >> 8) - 1u) % SPK_NU] : 0u, TSEL->p[P_LN1] != 0 ? 1u : 0u);
     }
     wj(",\"pal\":%u", (unsigned)palette_cur());
     wj(",\"polgr\":%d", (int)(pc_grmin * -10.0f));   /* POLISH: the compressor's deepest since the last (dB x 10) */

@@ -329,6 +329,9 @@ div.mname { cursor: default; }
 .smpsep { width: 2px; align-self: stretch; background: var(--rule); margin: 0 2px; }
 .smpl { font: 15px var(--head); color: var(--dim); }
 .smpf { font: 15px var(--head); color: var(--dim); display: flex; gap: 4px; align-items: center; }
+.svol button { min-width: 26px; padding: 1px 6px; }
+.svol i { font: 18px var(--mono); font-style: normal; color: var(--ink); min-width: 52px; text-align: center; }
+.svol i.clip { color: var(--rec); }
 .smpf input { width: 110px; background: var(--night); border: 2px solid var(--rule); color: var(--ink); font: 18px var(--mono); padding: 2px 6px; text-transform: uppercase; }
 .wave { background: var(--night); border: 2px solid var(--rule); height: 200px; position: relative; margin-top: 29px; }
 .wave canvas { width: 100%; height: 100%; display: block; cursor: crosshair; touch-action: none; }
@@ -406,6 +409,10 @@ div.mname { cursor: default; }
 .toast.on { opacity: 1; }
 dialog { background: var(--panel); color: var(--ink); border: 4px solid var(--rule); max-width: 620px; box-shadow: 10px 10px 0 rgba(0,0,0,.5); }
 dialog::backdrop { background: rgba(0,0,0,.55); }
+.sharecode { font: 56px var(--head); color: var(--yellow); margin: 4px 0 8px; letter-spacing: .02em; user-select: all; }
+.sharelink { width: 100%; box-sizing: border-box; background: var(--night); color: var(--ink); border: 2px solid var(--rule); font: 18px var(--mono); padding: 6px 8px; }
+.shareexp { margin: 10px 0; padding: 6px 10px; border-left: 4px solid var(--yellow); color: var(--yellow); font-size: 19px; line-height: 1.25; }
+.shareinfo { color: var(--soft); font-size: 16px; margin: 6px 0; } .shareinfo a { color: inherit; }
 dialog h2 { margin: 0 0 8px; font: 30px var(--head); color: var(--yellow); }
 dialog table { border-collapse: collapse; width: 100%; }
 dialog td { padding: 3px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
@@ -466,6 +473,9 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
         <button type="button" role="menuitem" data-act="new">New song (empty)</button>
         <button type="button" role="menuitem" data-act="random">Random song</button>
         <button type="button" role="menuitem" data-act="accomp">Accompaniment…</button>
+        <hr>
+        <button type="button" role="menuitem" data-act="share" id="sharebtn">Share this song…</button>
+        <button type="button" role="menuitem" data-act="code">Open a song code…</button>
       </div></div>
     <div class="dd"><button class="btn" type="button" aria-haspopup="true" aria-expanded="false">EDIT</button>
       <div class="ddm" role="menu" hidden>
@@ -564,6 +574,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
           <span class="smpsep"></span>
           <label class="smpf">NAME <input id="smpname" maxlength="8" spellcheck="false"></label>
           <label class="smpf">ROOT <select id="smproot"></select></label>
+          <span class="smpf svol" id="smpvolbox" title="VOLUME: this sample's level, -24 dB to +12 dB (the wave shows it). Double-click the number for 0. Kept with the song, in files and codes.">VOLUME <button type="button" class="btn" id="smpvoldn" aria-label="Quieter">&#8722;</button><i id="smpvol">0 dB</i><button type="button" class="btn" id="smpvolup" aria-label="Louder">+</button></span>
           <span class="smpsep"></span>
           <span class="smpl">CHOPS</span>
           <button class="btn dim" type="button" data-auto="hits" title="A chop at each hit">AT THE HITS</button>
@@ -576,7 +587,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
         <div class="smpmid">
         <div class="wave"><canvas id="wave" aria-label="The sample: drag its orange ends to trim it; click to add a chop; right-click a chop to remove it; double-click a chop to hear it"></canvas></div>
         <div class="cpads">
-          <div class="cphead"><b>PLAY THE CHOPS</b><span id="cpwhat"></span></div>
+          <div class="cphead"><b>PLAY THE CHOPS</b><span id="cpwhat"></span><button type="button" class="btn on" id="cpcut" style="margin-left:auto;padding:2px 10px" aria-pressed="true" hidden title="CUT: a pad stops the chop that's still playing, so 1 2 1 2 3 4 plays one at a time (like an MPC). Off: they ring over each other.">CUT</button></div>
           <div class="cpgrid" id="cpgrid"></div>
         </div>
         </div>
@@ -642,6 +653,26 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
   <form method="dialog" style="text-align:right;margin-top:10px"><button class="btn">OK</button></form>
 </dialog>
 
+<dialog id="sharedlg">
+  <h2>SHARE THIS SONG</h2>
+  <div id="sharecodebox" hidden>
+    <p>Your song's code: anyone can type it into <b>SHARE ▸ OPEN A CODE</b> in their groovebox.</p>
+    <p class="sharecode" id="sharecode"></p>
+  </div>
+  <p id="sharelead"></p>
+  <input id="sharelink" class="sharelink" readonly aria-label="The link">
+  <p id="shareexp" class="shareexp" hidden></p>
+  <p id="shareinfo" class="shareinfo"></p>
+  <p class="shareinfo">Anyone with the code or the link can open the song. <a href="../terms.html" target="_blank" rel="noopener">What's stored, and how to remove a code</a>.</p>
+  <form method="dialog" class="genrow" style="justify-content:flex-end"><button class="btn" value="">CLOSE</button><button class="btn" type="button" id="sharecopycode">COPY CODE</button><button class="btn hot" type="button" id="sharecopy">COPY LINK</button></form>
+</dialog>
+<dialog id="codedlg">
+  <h2>OPEN A SONG CODE</h2>
+  <p>A code (SPGB_ and 7 letters or numbers) or a share link. It opens on the main page, which asks before it replaces your song; this one is saved first.</p>
+  <input id="codein" class="sharelink" spellcheck="false" autocomplete="off" placeholder="SPGB_…" aria-label="The code or link">
+  <p id="codeinfo" class="shareinfo"></p>
+  <form method="dialog" class="genrow" style="justify-content:flex-end"><button class="btn" value="">CANCEL</button><button class="btn hot" type="button" id="codego">OPEN IT</button></form>
+</dialog>
 <dialog id="gendlg">
   <h2>ACCOMPANIMENT</h2>
   <p>Inspired by the Yamaha QY-70: a backing track to play over. Pick a genre and a key, then the parts you want; SYNTH 3 and LEAD stay empty for your own tune.</p>
@@ -654,6 +685,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
 </dialog>
 <script type="module">
 import * as SPK from "../spk_samples.js";
+import { packSong } from "../worklet.js";
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -910,6 +942,8 @@ function menuAct(a) {
   if (a === "new") { if (confirm("Start a new, empty song? (UNDO brings this one back.)")) { send({ type: "newsong", random: 0 }); devUndo("NEW SONG"); [0, 1, 2, 3].forEach((j) => send({ type: "vapor", k: j, v: 0 })); send({ type: "vaporkind", m: 0 }); polAllOff(); afterBig(); } }
   else if (a === "random") { send({ type: "newsong", random: 1, genre: -1 }); devUndo("RANDOM SONG"); polAllOff(); afterBig(); }
   else if (a === "accomp") genOpen();
+  else if (a === "share") shareSong();
+  else if (a === "code") { $("codein").value = ""; $("codeinfo").textContent = SHARE_API ? "" : "Song codes aren't set up on this copy of the groovebox: share links still work."; $("codedlg").showModal(); $("codein").focus(); }
   else if (a === "undo") undoRedo(undo, redo, "UNDO");
   else if (a === "redo") undoRedo(redo, undo, "REDO");
   else if (["beat", "rnd", "vary", "clear"].includes(a)) { devUndo(a.toUpperCase()); send({ type: "tool", k: sel, which: ["beat", "rnd", "vary", "clear"].indexOf(a) }); setTimeout(() => readSteps([sel]), 250); }
@@ -920,14 +954,84 @@ function menuAct(a) {
   else if (a === "ref") open("../spelunkr-reference.pdf", "_blank", "noopener");
   else if (a === "terms") open("../terms.html", "_blank", "noopener");
 }
-async function leave() {                                  // (to the main page: the song saved first, so it opens there as it is now)
-  if (node) {
+async function leave(hash = "") {                         // (to the main page: the song saved first, so it opens there as it is now;
+  if (node) {                                            //  a code's hash: the main page opens it, asking first)
     if (G && (G.play || G.song.running)) stop();
     const m = await new Promise((res) => { const id = ++sxId; pend.set("s" + id, res); node.port.postMessage({ type: "save", id: "s" + id }); setTimeout(() => res({}), 2500); });
     if (m.sectors) saveFlash(m.sectors);
   }
-  location.href = "../";
+  location.href = "../" + hash;
 }
+// ------------------------------------------------------------------ SHARE (Ed, Dec 1: "I don't see a share option in the
+// studio"): the main page's package, word for word (index.html shareUpload / sharePackageSamples): the song (worklet
+// "share" -> packSong), the samples it plays (each cut to its trim; a tape's: where it came from), the locked FX pads
+// (the main page keeps them in PADKEY), POLISH. A code or link opens on the main page (it owns opening songs)
+const CODE_RE = /^SPGB_[2-9A-HJ-NP-Z]{7}$/;
+const gz = async (u8, how) => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(how)).arrayBuffer());
+function codeOf(text) { const m = /SPGB_[2-9A-HJ-NP-Z]{7}/i.exec(text || ""); return m ? m[0].toUpperCase() : null; }
+function sharePackageSamples(mask) {
+  const out = [];
+  smp.forEach((s, k) => {
+    if (!s || !((mask >>> k) & 1)) return;
+    if (s.src) { out.push({ k, name: s.name, root: s.root, vol: SPK.volOf(s.vol), chops: smpChops(s).map((c) => c.slice()), trim: s.trim.slice(), src: { ...s.src } }); return; }
+    const [a, b] = s.trim, st = SPK.toStored({ name: s.name, root: s.root, vol: s.vol, chops: smpChops(s).map(([x, y]) => [x - a, y - a]), pcm: s.pcm.subarray(a, b) });
+    out.push({ k, name: st.name, root: st.root, vol: st.vol, chops: st.chops, starts: st.starts, trim: [0, b - a], pcm16: SPK.b64of(new Uint8Array(st.pcm16.buffer)) });
+  });
+  return out;
+}
+function padsStateStored() { try { return JSON.parse(localStorage.getItem("spelunkr-groovebox-pads") || "null"); } catch { return null; } }
+const polStateNow = () => (pol.c.on || pol.e.on || pol.x.on || pol.s.on ? structuredClone(pol) : null);
+async function shareUpload(packed, samples) {
+  const body = await gz(new TextEncoder().encode(JSON.stringify({ format: "spgb-share", v: 1, app: "spelunkr-groovebox", firmware: "@VERSION@", song: packed, samples, pads: padsStateStored(), polish: polStateNow() })),
+                        new CompressionStream("gzip"));
+  const r = await fetch(`${SHARE_API}/s`, { method: "POST", headers: { "Content-Type": "application/gzip" }, body });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !CODE_RE.test(j.code || "")) throw new Error(j.error || `the song store said ${r.status}`);
+  return { code: j.code, bytes: body.length, days: j.days | 0 };
+}
+async function shareSong() {
+  if (!node) return;
+  if (G && (G.play || G.song.running)) stop();
+  const m = await new Promise((res) => { const id = ++sxId; pend.set("h" + id, res); node.port.postMessage({ type: "share", id: "h" + id }); setTimeout(() => res({ rc: 2 }), 4000); });
+  if (m.rc === 1) { toast("Stop playback first, then SHARE"); return; }
+  if (m.rc || !m.song) { toast("Couldn't make the link"); return; }
+  const packed = await packSong(m.song), samples = sharePackageSamples(m.spk || 0);
+  const home = new URL("../", location.href).href, longUrl = `${home}#song=${packed}`;
+  let code = null, why = "";
+  if (SHARE_API) {
+    $("sharebtn").disabled = true;
+    toast(samples.length ? `Sharing the song and ${samples.length} sample${samples.length > 1 ? "s" : ""}…` : "Sharing…");
+    try { code = await shareUpload(packed, samples); }
+    catch (err) { why = err instanceof TypeError ? "it couldn't be reached" : String(err && err.message || err); }
+    finally { $("sharebtn").disabled = false; }
+  }
+  $("sharecodebox").hidden = $("sharecopycode").hidden = $("shareexp").hidden = !code;
+  if (code) {
+    $("sharecode").textContent = code.code;
+    $("sharelink").value = `${home}#${code.code}`;
+    $("sharelead").textContent = "Or send the link: it opens the song straight away.";
+    $("shareinfo").textContent = samples.length ? `It carries the song and the ${samples.length} sample${samples.length > 1 ? "s" : ""} it plays (${code.bytes < 1048576 ? Math.max(1, Math.round(code.bytes / 1024)) + " KB" : (code.bytes / 1048576).toFixed(1) + " MB"}).`
+      : "It carries the song: the tracks and their sounds, patterns A–F and the song's parts.";
+    const days = code.days || 30, ends = new Date(Date.now() + days * 864e5);
+    $("shareexp").textContent = `This code expires on ${ends.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}, ${days} days from now. To keep the song for good, use SAVE PROJECT (FILE on the main page).`;
+  } else {
+    $("sharelink").value = longUrl;
+    $("sharelead").textContent = "Anyone who opens this link hears your song in their own groovebox, and can carry on from it.";
+    $("shareinfo").textContent = (why ? `The song store couldn't take it (${why}), so here's the long link. ` : "") +
+      `${longUrl.length.toLocaleString()} characters. It holds the song: the tracks and their sounds, patterns A–F and the song's parts.` +
+      (samples.length ? " Your own samples don't fit in a link: a track playing one is silent for whoever opens it. SAVE PROJECT (main page) makes a file that has them." : "");
+  }
+  $("sharedlg").showModal();
+  $("sharelink").select();
+}
+$("sharecopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("sharelink").value); } catch {} $("sharecopy").textContent = "COPIED"; setTimeout(() => { $("sharecopy").textContent = "COPY LINK"; }, 1500); });
+$("sharecopycode").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("sharecode").textContent); } catch {} $("sharecopycode").textContent = "COPIED"; setTimeout(() => { $("sharecopycode").textContent = "COPY CODE"; }, 1500); });
+$("codego").addEventListener("click", () => {
+  const text = $("codein").value.trim(), code = codeOf(text), link = /#song=[A-Za-z0-9_-]+/.exec(text);
+  if (!code && !link) { $("codeinfo").textContent = "That isn't a song code: it looks like SPGB_ and 7 letters or numbers."; return; }
+  $("codedlg").close(); leave(code ? "#" + code : link[0]);
+});
+$("codein").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("codego").click(); } e.stopPropagation(); });
 document.querySelector(".logo").addEventListener("click", (e) => { if (node) { e.preventDefault(); leave(); } });
 $("classicbtn").addEventListener("click", (e) => { if (node && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); leave(); } });
 function afterBig() { const last = undo.length && undo[undo.length - 1].dev ? undo[undo.length - 1] : null; undo.length = redo.length = 0; if (last) undo.push(last); setTimeout(async () => { await readTracks(); await readSteps(); drawAll(); chanShow(); }, 400); }
@@ -2129,10 +2233,24 @@ function unstored(o) {
 function smpSend(k) {
   const s = smp[k];
   if (!s) { send({ type: "spk", k, data: null }); return; }
-  const [a, b] = s.trim, bu = SPK.buildSlot(s.pcm.subarray(a, b), smpChops(s).map(([x, y]) => [x - a, y - a]), s.root);
+  const [a, b] = s.trim, bu = SPK.buildSlot(s.pcm.subarray(a, b), smpChops(s).map(([x, y]) => [x - a, y - a]), s.root, undefined, SPK.volGain(s.vol));
   send({ type: "spk", k, data: bu.data, meta: bu.meta, name: s.name });
 }
 let smpT = 0, smpS = 0;
+// VOLUME (Ed, Dec 1): the slot's level, -24..+12 dB (spk_samples.js volOf / volGain; the classic page's the same)
+function smpVolShow(s) {
+  const e = $("smpvol"), v = s ? SPK.volOf(s.vol) : 0;
+  let clip = false;
+  if (s && v > 0) { const g = SPK.volGain(v), [a, b] = s.trim; for (let i = a; i < b && !clip; i++) clip = Math.abs(s.pcm[i]) * g > 1; }
+  e.textContent = (v > 0 ? "+" : "") + v + " dB"; e.classList.toggle("clip", clip);
+  e.title = clip ? "It clips at this level: turn it down, or the loud parts flatten" : "";
+  $("smpvoldn").disabled = !s || v <= SPK.VOL_MIN; $("smpvolup").disabled = !s || v >= SPK.VOL_MAX;
+}
+const smpVolSet = (v) => { const s = smp[smpSel]; if (s) { s.vol = SPK.volOf(v); smpChanged(smpSel); } };
+$("smpvoldn").addEventListener("click", () => { const s = smp[smpSel]; if (s) smpVolSet(SPK.volOf(s.vol) - 1); });
+$("smpvolup").addEventListener("click", () => { const s = smp[smpSel]; if (s) smpVolSet(SPK.volOf(s.vol) + 1); });
+$("smpvolbox").addEventListener("wheel", (e) => { const s = smp[smpSel]; if (!s) return; e.preventDefault(); smpVolSet(SPK.volOf(s.vol) + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
+$("smpvol").addEventListener("dblclick", () => smpVolSet(0));
 function smpChanged(k, now) {
   smpShow();
   clearTimeout(smpT); clearTimeout(smpS);
@@ -2172,6 +2290,7 @@ function smpShow() {
   const s = smp[smpSel];
   $("smpname").value = s ? s.name : ""; $("smpname").disabled = !s;
   $("smproot").value = s ? s.root : 60; $("smproot").disabled = !s;
+  smpVolShow(s);
   document.querySelectorAll("#smpv [data-auto], #smpv [data-use], #smphear, #smpclear").forEach((b) => b.disabled = !s);
   $("smpuse").textContent = "PUT IT ON " + TRK_NAME[sel];
   if (!s && !$("smpinfo").dataset.busy) $("smpinfo").textContent = "An empty slot: LOAD A FILE or DIG A TAPE.";
@@ -2187,9 +2306,21 @@ function smpShow() {
 const CP_ORDER = [8, 9, 10, 11, 4, 5, 6, 7, 0, 1, 2, 3];
 let cpSig = "";
 const cpBank = () => G && G.banks ? (G.banks.a === smpSel + 1 ? 0 : G.banks.b === smpSel + 1 ? 1 : -1) : -1;
+let cpCutT = 0;
+function cpCutShow() {                                   // (Dec 1: CUT, the track's, both banks: G.banks.cut)
+  const b = $("cpcut"); if (!b) return;
+  b.hidden = cpBank() < 0;
+  if (G && G.banks && G.banks.cut != null && performance.now() - cpCutT > 600) { b.classList.toggle("on", !!G.banks.cut); b.setAttribute("aria-pressed", String(!!G.banks.cut)); }
+}
+$("cpcut").addEventListener("click", () => {
+  const on = !$("cpcut").classList.contains("on"); cpCutT = performance.now();
+  $("cpcut").classList.toggle("on", on); $("cpcut").setAttribute("aria-pressed", String(on));
+  send({ type: "chopfx", bank: 0, id: 4, v: on ? 1 : 0 });
+});
 function cpShow() {
   const grid = $("cpgrid"), s = smp[smpSel]; if (!grid) return;
   const bank = cpBank(), n = s ? smpChops(s).length : 0;
+  cpCutShow();
   const sig = [smpSel, n, bank, sel].join("|"); if (sig === cpSig) return; cpSig = sig;
   $("cpwhat").textContent = !s ? "" : bank >= 0 ? `on ${TRK_NAME[sel]}, bank ${"AB"[bank]}: they play in the song (JAM keeps them)` : `a preview: PUT IT ON ${TRK_NAME[sel]} AS CHOPS to play them in the song`;
   grid.innerHTML = "";
@@ -2217,8 +2348,8 @@ function waveDraw() {
   if (!s) { x.fillStyle = col("--faint"); x.font = "18px VT323, monospace"; x.fillText("empty", 10, 24); return; }
   const n = s.pcm.length, px = (i) => i / n * w;
   smpChops(s).forEach(([a, b], i) => { x.fillStyle = i % 2 ? col("--row") : col("--rowhot"); x.fillRect(px(a), 0, px(b) - px(a), h); x.fillStyle = col("--yellow"); x.font = "15px VT323, monospace"; x.fillText(String(i + 1), px(a) + 3, 14); });
-  x.fillStyle = col("--soft");
-  for (let i = 0; i < w; i++) { const a = Math.floor(i / w * n), b = Math.floor((i + 1) / w * n); let lo = 0, hi = 0; for (let j = a; j < b; j += Math.max(1, (b - a) >> 6)) { const v = s.pcm[j]; if (v < lo) lo = v; if (v > hi) hi = v; } x.fillRect(i, h / 2 - hi * h / 2, 1, Math.max(1, (hi - lo) * h / 2)); }
+  x.fillStyle = col("--soft"); const vg = SPK.volGain(s.vol);   // (drawn at its VOLUME)
+  for (let i = 0; i < w; i++) { const a = Math.floor(i / w * n), b = Math.floor((i + 1) / w * n); let lo = 0, hi = 0; for (let j = a; j < b; j += Math.max(1, (b - a) >> 6)) { const v = s.pcm[j]; if (v < lo) lo = v; if (v > hi) hi = v; } hi = Math.min(1, hi * vg); lo = Math.max(-1, lo * vg); x.fillRect(i, h / 2 - hi * h / 2, 1, Math.max(1, (hi - lo) * h / 2)); }
   x.fillStyle = "rgba(0,0,0,.55)"; x.fillRect(0, 0, px(s.trim[0]), h); x.fillRect(px(s.trim[1]), 0, w - px(s.trim[1]), h);
   x.fillStyle = col("--orange"); x.fillRect(px(s.trim[0]) - 2, 0, 4, h); x.fillRect(px(s.trim[1]) - 2, 0, 4, h);
   if (smpPlay) { x.fillStyle = col("--yellow"); x.fillRect(px(smpPlay.at()), 0, 2, h); }
@@ -2251,7 +2382,9 @@ let smpPlay = null;
 function smpHear(a, b) {
   const s = smp[smpSel]; if (!s || !ac) return;
   if (smpPlay) { try { smpPlay.src.stop(); } catch {} smpPlay = null; }
-  const buf = ac.createBuffer(1, b - a, SPK.RATE); buf.copyToChannel(s.pcm.slice(a, b), 0);
+  const seg = s.pcm.slice(a, b), vg = SPK.volGain(s.vol);
+  if (vg !== 1) for (let i = 0; i < seg.length; i++) seg[i] = Math.max(-1, Math.min(1, seg[i] * vg));   // (at its VOLUME)
+  const buf = ac.createBuffer(1, b - a, SPK.RATE); buf.copyToChannel(seg, 0);
   const src = ac.createBufferSource(); src.buffer = buf; src.connect(ac.destination); src.start();
   const t0 = ac.currentTime; smpPlay = { src, at: () => a + (ac.currentTime - t0) * SPK.RATE };
   src.onended = () => { smpPlay = null; waveDraw(); $("smphear").textContent = "▶ HEAR"; };
@@ -2589,6 +2722,7 @@ async function switchOn() {
         else if (m.type === "gen") genReply(m);
         else if (m.type === "jamkept") toast(m.n ? `KEPT: ${m.n} moves` : "NOTHING TO KEEP");
         else if (m.type === "saved") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
+        else if (m.type === "share") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
       };
       n.port.postMessage({ type: "load", wasm, sectors: loadFlash(), master: masterV, plain: 1, chime: true });
     });
