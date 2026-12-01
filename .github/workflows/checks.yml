@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Checks on every push and pull request: the engine and firmware tests (the host suite), the emulator's tests in
+# node, and the pages in a real browser (web/emu/page_checks.mjs: every tour card and pop-up tip in every skin, the
+# Studio). Separate from Pages (pages.yml deploys either way); a red X here, and GitHub's e-mail, say something broke.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      WASI_SYSROOT: ${{ github.workspace }}/../wasi/wasi-sysroot-25.0
+      WASI_RT: ${{ github.workspace }}/../wasi/libclang_rt.builtins-wasm32-wasi-25.0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld libfribidi0
+          pip install numpy scipy pillow markdown fonttools
+          mkdir -p ../wasi && cd ../wasi
+          base=https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-25
+          curl -sSfL "$base/wasi-sysroot-25.0.tar.gz" | tar xz
+          curl -sSfL "$base/libclang_rt.builtins-wasm32-wasi-25.0.tar.gz" | tar xz
+      - name: Generate
+        run: python -c "import sys; sys.path.insert(0, 'tools'); import build; build.generate()"
+      - name: Host tests (engines, sequencer, songs)
+        run: NOCOST=1 sh tests/run_rondo.sh
+      - name: Emulator
+        run: sh tools/build_emu_clang.sh
+      - name: Emulator tests (node)
+        run: |
+          for t in emu_test studio_test studio_page_test lead_test gen_test jam_test polish_test bank_undo_test spk_user_test spk_audition; do
+            echo "::group::$t"; node web/emu/$t.mjs build/emu/felucca.wasm; echo "::endgroup::"
+          done
+          node web/test_web.mjs
+      - name: Pages in a browser
+        run: |
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+          (cd build/emu && python -m http.server 8097 >/dev/null 2>&1 &)
+          sleep 1
+          node web/emu/page_checks.mjs http://127.0.0.1:8097/

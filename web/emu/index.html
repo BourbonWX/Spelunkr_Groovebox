@@ -604,6 +604,9 @@ dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top
 .tip[hidden] { display: none; }
 
 /* first-run help: a card above the keys, the thing it talks about outlined */
+.shareexp { margin: 8px 0; padding: 6px 10px; border-left: 4px solid var(--yellow); color: var(--yellow); font-size: 20px; line-height: 1.2; }
+.shareterms { display: block; margin-top: 6px; color: var(--dim); }
+.shareterms a { color: inherit; }
 .tour { position: fixed; z-index: 40; left: 50%; bottom: 168px; transform: translateX(-50%); width: min(460px, calc(100vw - 24px));
         background: var(--panel); border: 4px solid var(--yellow); box-shadow: 0 0 0 3px var(--night), 0 10px 40px rgba(0, 0, 0, .55); }
 .tour[hidden] { display: none; }
@@ -1662,6 +1665,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
         <a class="btn ddi" id="refbtn" href="spelunkr-reference.pdf" target="_blank" rel="noopener" role="menuitem" title="Everything, explained: a searchable PDF, in a new tab">REFERENCE<small>everything, explained (PDF)</small></a>
         <a class="btn ddi" id="guidebtn" href="guide.html" target="_blank" rel="noopener" role="menuitem" title="The guide, in a new tab">GUIDE<small>the written guide, new tab</small></a>
         <a class="btn ddi" id="manualbtn" href="manual.html" target="_blank" rel="noopener" role="menuitem" title="The manual: the device under the hood">MANUAL<small>every page and setting</small></a>
+        <a class="btn ddi" id="termsbtn" href="terms.html" target="_blank" rel="noopener" role="menuitem" title="What you can do with it, where your songs are kept, what a shared song sends">TERMS &amp; PRIVACY<small>in plain words, new tab</small></a>
         <button class="btn ddi" id="tipsbtn" type="button" role="menuitemcheckbox" aria-checked="true" title="Turn the pop-up help you get when you point at something on or off">HOVER TIPS: ON<small>the help when you point at things</small></button>
         <button class="btn ddi" id="popbtn" type="button" role="menuitemcheckbox" aria-checked="true" title="The short tips that pop up the first time you open something new">POP-UP TIPS: ON<small>a tip the first time you open something</small></button>
       </div>
@@ -1907,6 +1911,8 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
     a Felucca fork: built on Phantom Tracker, Dungeon Tracker by Bourbon Weather and Felucca by Leo Kuroshita (Hügelton Instruments) ·
     free software, <a href="https://www.gnu.org/licenses/gpl-3.0.html" title="The licence: free to use, change and share, as long as the source stays open.">GPL-3.0</a>: <a href="@SOURCE@" title="The source code of this groovebox.">the source</a> · VT323, Jersey 10, Barlow Condensed and Russo One fonts, SIL OFL ·
     sampled instruments and kits from the <a href="https://github.com/sgossner/VCSL" title="Where the sampled instruments and drum kits come from (free, public domain).">Versilian Community Sample Library</a> (CC0) ·
+    GM sounds from the Fluid (R3) SoundFont by Frank Wen (<a href="licenses/MIT-FLUIDR3.txt" title="The GM sounds' licence">MIT</a>) ·
+    <a href="terms.html" target="_blank" rel="noopener" title="What you can do with it, where your songs are kept, what a shared song sends.">terms &amp; privacy</a> ·
     M-VAVE and FM-1 are their owners' trademarks; this is not affiliated with them.</span>
 </footer>
 </div>
@@ -1983,7 +1989,9 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
       <div id="sharecode"></div></div>
     <p style="margin:0 0 8px" id="sharelead">Anyone who opens this link hears your song in their own groovebox, and can carry on from it.</p>
     <input id="sharelink" readonly>
+    <p id="shareexp" class="shareexp" hidden></p>
     <small id="shareinfo"></small>
+    <small class="shareterms">Anyone with the code or the link can open the song. <a href="terms.html" target="_blank" rel="noopener">What's stored, and how to remove a code</a>.</small>
     <div class="buttons"><button class="btn" value="close">CLOSE</button><button class="btn" value="copycode" id="sharecopycode" hidden>COPY CODE</button><button class="btn orange" value="copy" id="sharecopy">COPY LINK</button></div>
   </form>
 </dialog>
@@ -6139,7 +6147,9 @@ const TOUR = [
   { t: "5 · SHARE IT", el: "#share", x: () => "Your song saves in this browser by itself. <kbd>SHARE</kbd> gives you a code anyone can open; "
       + "<kbd>AUDIO</kbd> ▸ <kbd>EXPORT WAV</kbd> makes a file." },
   { t: "6 · THERE'S MORE", el: "#helpbtn", x: () => "The first time you open something new (SAMPLES, POLISH, JAM PADS, the LEAD and more), a short tip explains it. "
-      + "<kbd>HELP</kbd>" + (phOn ? " (in <kbd>☰</kbd>)" : "") + " has this tour, the guide and the full reference. Have fun!" },
+      + "<kbd>HELP</kbd>" + (phOn ? " (in <kbd>☰</kbd>)" : "") + " has this tour, the guide and the full reference. "
+      + "<b>One thing to know:</b> everything you make lives in this browser, on this device. Clearing the browser's data can erase it, so "
+      + "<kbd>FILE</kbd> ▸ <kbd>SAVE PROJECT</kbd> keeps a copy as a file. Have fun!" },
 ];
 // POPTIPS: one card the first time someone gets to a feature (Ed, Nov 30: "pop-up tips when people go to that feature"),
 // never during the tour, one at a time; seen ones kept in localStorage; HELP ▸ POP-UP POPTIPS turns them off (on again:
@@ -6375,7 +6385,7 @@ $("share").addEventListener("click", async () => {
     catch (err) { why = err instanceof TypeError ? "it couldn't be reached" : String(err && err.message || err); studioSay(""); }
     finally { $("share").disabled = false; }
   }
-  $("sharecodebox").hidden = $("sharecopycode").hidden = !code;
+  $("sharecodebox").hidden = $("sharecopycode").hidden = $("shareexp").hidden = !code;
   if (code) {
     const url = `${location.origin}${location.pathname}#${code.code}`;
     $("sharecode").textContent = code.code;
@@ -6383,7 +6393,8 @@ $("share").addEventListener("click", async () => {
     $("sharelead").textContent = "Or send the link: it opens the song straight away.";
     $("shareinfo").textContent = samples.length ? `It carries the song and the ${samples.length} sample${samples.length > 1 ? "s" : ""} it plays (${code.bytes < 1048576 ? Math.max(1, Math.round(code.bytes / 1024)) + " KB" : (code.bytes / 1048576).toFixed(1) + " MB"}).`
       : "It carries the song: the tracks and their sounds, patterns A–F and the song's parts.";
-    if (code.days) $("shareinfo").textContent += ` The code works for ${code.days === 30 ? "a month (30 days from now)" : code.days + " days"}; SAVE keeps the song for good.`;
+    const days = code.days || 30, ends = new Date(Date.now() + days * 864e5);   // (Ed, Dec 1: the 30 days where the code is made)
+    $("shareexp").textContent = `This code expires on ${ends.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}, ${days} days from now. To keep the song for good, use FILE ▸ SAVE PROJECT.`;
   } else {
     $("sharelink").value = longUrl;
     $("sharelead").textContent = "Anyone who opens this link hears your song in their own groovebox, and can carry on from it.";

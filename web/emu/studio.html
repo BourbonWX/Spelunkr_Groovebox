@@ -494,6 +494,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
       <div class="ddm" role="menu" hidden>
         <button type="button" role="menuitem" data-act="keys">Keys and mouse</button>
         <button type="button" role="menuitem" data-act="ref">Reference (PDF)</button>
+        <button type="button" role="menuitem" data-act="terms">Terms &amp; privacy</button>
       </div></div>
   </nav>
   <div class="transport" role="group" aria-label="Transport">
@@ -917,6 +918,7 @@ function menuAct(a) {
   else if (a === "playlist") plSize();
   else if (a === "keys") $("keysdlg").showModal();
   else if (a === "ref") open("../spelunkr-reference.pdf", "_blank", "noopener");
+  else if (a === "terms") open("../terms.html", "_blank", "noopener");
 }
 async function leave() {                                  // (to the main page: the song saved first, so it opens there as it is now)
   if (node) {

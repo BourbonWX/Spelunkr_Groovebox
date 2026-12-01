@@ -55,6 +55,7 @@ links = {"(../PHANTOM-COSMONAUT.md)": "(manual.html)", "(PHANTOM-COSMONAUT.md)":
          "(docs/DUNGEON-TRACKER-1.5.md)": "(https://github.com/BourbonWX/Dungeon-Tracker)",
          "(docs/QUICKSTART.md)": "(guide.html)", "(QUICKSTART.md)": "(guide.html)"}
 page("docs/GROOVEBOX-GUIDE.md", "guide.html", "Spelunkr Groovebox guide", links)   # (the beginner's: the page's own words)
+page("docs/TERMS-AND-PRIVACY.md", "terms.html", "Spelunkr Groovebox: terms and privacy", links)   # (Dec 1: footer, HELP, the share box)
 page("PHANTOM-COSMONAUT.md", "manual.html", "The device under the hood: Phantom Tracker's manual", links)   # (POWER USER's)
 EOF
 
