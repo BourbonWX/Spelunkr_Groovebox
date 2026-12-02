@@ -166,13 +166,20 @@ export function rootFromName(name) {
 /* the stored form (IndexedDB, the project file): {name, root, chops, starts (the chops' starts, for a page before end
  * marks), pcm (Int16 at RATE, base64 in JSON)}; read back: chops null in one stored before end marks (the page makes them) */
 export function toStored(s) {
-  return { name: s.name, root: s.root, vol: volOf(s.vol), chops: s.chops.map((c) => c.slice()), starts: s.chops.map((c) => c[0]), pcm16: toInt16(s.pcm, 0) };
+  return { name: s.name, root: s.root, vol: volOf(s.vol), chops: s.chops.map((c) => c.slice()), starts: s.chops.map((c) => c[0]), pcm16: toInt16(s.pcm, 0),
+           ...(padsOf(s.pads) ? { pads: s.pads.slice() } : {}) };
+}
+/* the pads' order (Ed, Dec 2: /studio's ARRANGE): pads[p] = the chop pad p plays, a shuffle of 0..NSLICE-1; null: in order */
+export function padsOf(a) {
+  if (!Array.isArray(a) || a.length !== NSLICE) return null;
+  const seen = new Set(a.map((x) => x | 0)); return seen.size === NSLICE && a.every((x) => (x | 0) === x && x >= 0 && x < NSLICE) ? a : null;
 }
 export function fromStored(o) {
   const p16 = o.pcm16 instanceof Int16Array ? o.pcm16 : new Int16Array(o.pcm16), pcm = new Float32Array(p16.length);
   for (let i = 0; i < p16.length; i++) pcm[i] = p16[i] / 32768;
   return { name: String(o.name || ""), root: o.root ?? 60, vol: volOf(o.vol), starts: Array.isArray(o.starts) ? o.starts.slice() : [0],
-           chops: Array.isArray(o.chops) ? o.chops.filter((c) => Array.isArray(c) && c.length === 2).map((c) => [+c[0], +c[1]]) : null, pcm };
+           chops: Array.isArray(o.chops) ? o.chops.filter((c) => Array.isArray(c) && c.length === 2).map((c) => [+c[0], +c[1]]) : null, pcm,
+           ...(padsOf(o.pads) ? { pads: o.pads.slice() } : {}) };
 }
 export function b64of(u8) { let s = ""; for (let i = 0; i < u8.length; i += 4096) s += String.fromCharCode.apply(null, u8.subarray(i, i + 4096)); return btoa(s); }
 export function u8of(b64) { return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); }

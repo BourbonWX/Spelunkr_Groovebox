@@ -158,6 +158,16 @@ header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; backg
 
 /* the dock: CHANNEL RACK, PIANO ROLL, MIXER, CHANNEL (FL's windows as tabs) */
 .tabs { display: flex; gap: 2px; align-items: stretch; }
+/* ARRANGE (Ed, Dec 2): the tabs and the chop pads wobble and drag; nothing plays or switches while it's on */
+#arrbar { position: fixed; left: 10px; right: 10px; margin: 0 auto; width: fit-content; bottom: 14px; z-index: 60; display: flex; gap: 12px; align-items: center; background: var(--yellow); color: var(--indigo); border: 3px solid var(--night); padding: 6px 8px 6px 14px; font: 19px var(--head); box-shadow: 0 6px 0 rgba(0,0,0,.4); max-width: calc(100vw - 20px); }
+#arrbar[hidden] { display: none; }
+#arrbar .btn { min-height: 40px; }
+body.arranging .tab, body.arranging .cpad:not(.empty) { cursor: grab; touch-action: none; animation: wob .28s ease-in-out infinite alternate; outline: 2px dashed var(--yellow); outline-offset: -3px; }
+body.arranging .tab:nth-child(2n), body.arranging .cpad:nth-child(2n) { animation-delay: -.14s; }
+body.arranging .dragging { animation: none !important; opacity: .55; cursor: grabbing; }
+body.arranging .dropon { box-shadow: inset 0 0 0 4px var(--orange); }
+@keyframes wob { from { transform: rotate(-1.2deg); } to { transform: rotate(1.2deg); } }
+@media (prefers-reduced-motion: reduce) { body.arranging .tab, body.arranging .cpad { animation: none; } }
 .tab { background: var(--btndim); color: var(--soft); border: 0; padding: 4px 12px; cursor: pointer; font: 19px var(--head); letter-spacing: .03em; display: flex; gap: 6px; align-items: center; }
 .tab kbd { font: 14px var(--mono); color: var(--faint); }
 .tab[aria-selected="true"] { background: var(--yellow); color: var(--indigo); }
@@ -505,6 +515,8 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
         <hr>
         <button type="button" role="menuitem" data-act="browser">Browser on / off <kbd>F8</kbd></button>
         <button type="button" role="menuitem" data-act="playlist">Playlist bigger / smaller <kbd>F5</kbd></button>
+        <button type="button" role="menuitem" data-act="arrange">Arrange: drag tabs and pads</button>
+        <button type="button" role="menuitem" data-act="layreset">Put the tabs back in order</button>
         <hr>
         <label class="ddsel">THEME <select id="theme"></select></label>
         <label class="ddsel">SKIN <select id="skin"></select></label>
@@ -965,6 +977,8 @@ function menuAct(a) {
   else if (a.startsWith("v-")) setView(a.slice(2));
   else if (a === "browser") toggleBrowser();
   else if (a === "playlist") plSize();
+  else if (a === "arrange") arrange(true);
+  else if (a === "layreset") tabsReset();
   else if (a === "keys") $("keysdlg").showModal();
   else if (a === "ref") open("../spelunkr-reference.pdf", "_blank", "noopener");
   else if (a === "terms") open("../terms.html", "_blank", "noopener");
@@ -1085,7 +1099,41 @@ function setView(v) {
   fxLock(v === "jam");
   slotsShow(); slotsLight();
 }
-document.querySelectorAll(".tab").forEach((t) => t.onclick = () => setView(t.dataset.v));
+document.querySelectorAll(".tab").forEach((t) => t.onclick = () => { if (!arranging) setView(t.dataset.v); });
+// ARRANGE (Ed, Dec 2): VIEW > Arrange: the window tabs drag into any order (kept with the layout); a chop pad dragged onto
+// another swaps which chops they play (kept with the sample: SPK pads). Off, everything plays and switches as before.
+let arranging = false;
+const TAB_ORDER = [...document.querySelectorAll(".tabs .tab")].map((t) => t.dataset.v);
+function tabsApply() {
+  const row = document.querySelector(".tabs"), want = Array.isArray(lay.tabs) ? lay.tabs.filter((v) => TAB_ORDER.includes(v)) : [];
+  for (const v of TAB_ORDER) if (!want.includes(v)) want.push(v);
+  for (const v of want) row.append(row.querySelector(`.tab[data-v="${v}"]`));
+}
+function tabsReset() { delete lay.tabs; laySave(); tabsApply(); }
+tabsApply();
+function arrange(on) {
+  arranging = on; document.body.classList.toggle("arranging", on); $("arrbar").hidden = !on;
+  if (on) ddClose();
+}
+$("arrdone").onclick = () => arrange(false);
+addEventListener("keydown", (e) => { if (arranging && e.key === "Escape") { e.preventDefault(); arrange(false); } });
+// one drag for both: the thing under the finger is the drop target (pointer captured on the one picked up)
+function dragArr(src, e, targets, drop) {
+  e.preventDefault(); src.setPointerCapture(e.pointerId); src.classList.add("dragging");
+  let over = null;
+  const under = (f) => targets().find((t) => { if (t === src) return false; const r = t.getBoundingClientRect(); return f.clientX >= r.left && f.clientX < r.right && f.clientY >= r.top && f.clientY < r.bottom; }) || null;
+  const mv = (f) => { const t = under(f); if (t !== over) { over && over.classList.remove("dropon"); over = t; over && over.classList.add("dropon"); } };
+  const up = (f) => { src.removeEventListener("pointermove", mv); src.classList.remove("dragging"); over && over.classList.remove("dropon"); if (f.type === "pointerup" && over) drop(over, f); };
+  src.addEventListener("pointermove", mv); src.addEventListener("pointerup", up, { once: true }); src.addEventListener("pointercancel", up, { once: true });
+}
+document.querySelectorAll(".tabs .tab").forEach((t) => t.addEventListener("pointerdown", (e) => {
+  if (!arranging) return;
+  dragArr(t, e, () => [...document.querySelectorAll(".tabs .tab")],
+    (o, f) => {                                          // (let go on a tab's left half: before it; its right half: after it)
+      const r = o.getBoundingClientRect(); o.parentElement.insertBefore(t, f.clientX < r.left + r.width / 2 ? o : o.nextSibling);
+      lay.tabs = [...document.querySelectorAll(".tabs .tab")].map((x) => x.dataset.v); laySave();
+    });
+}));
 // LEAD (Ed, Nov 30: "the Lead line isn't in the studio"): picked like a channel (sel stays the track before; leadOn says
 // LEAD is the one: the device's focus, lead.c), its own piano roll of the recorded lane (felucca_web.c web_lead_*)
 let leadOn = false;
@@ -2339,12 +2387,23 @@ function cpShow() {
   const grid = $("cpgrid"), s = smp[smpSel]; if (!grid) return;
   const bank = cpBank(), n = s ? smpChops(s).length : 0;
   cpCutShow();
-  const sig = [smpSel, n, bank, sel].join("|"); if (sig === cpSig) return; cpSig = sig;
+  const sig = [smpSel, n, bank, sel, s && s.pads].join("|"); if (sig === cpSig) return; cpSig = sig;
   $("cpwhat").textContent = !s ? "" : bank >= 0 ? `on ${TRK_NAME[sel]}, bank ${"AB"[bank]}: they play in the song (JAM keeps them)` : `a preview: PUT IT ON ${TRK_NAME[sel]} AS CHOPS to play them in the song`;
   grid.innerHTML = "";
-  for (const c of CP_ORDER) {
-    const d = el("div", "cpad" + (c >= n ? " empty" : bank < 0 ? " pre" : "")); d.append(el("small", "", c + 1), c < n ? "CHOP " + (c + 1) : "—");
+  const map = SPK.padsOf(s && s.pads) || [...Array(SPK.NSLICE).keys()];   // (map[p]: the chop pad p plays; ARRANGE swaps them)
+  for (const p of CP_ORDER) {
+    const c = map[p];
+    const d = el("div", "cpad" + (c >= n ? " empty" : bank < 0 ? " pre" : "")); d.dataset.p = p; d.append(el("small", "", p + 1), c < n ? "CHOP " + (c + 1) : "—");
     if (c < n) d.addEventListener("pointerdown", (e) => {
+      if (arranging) {
+        dragArr(d, e, () => [...$("cpgrid").children], (o) => {
+          const m = (SPK.padsOf(s.pads) || [...Array(SPK.NSLICE).keys()]).slice(), q = +o.dataset.p;
+          [m[p], m[q]] = [m[q], m[p]];
+          s.pads = m.every((x, i) => x === i) ? undefined : m; if (!s.pads) delete s.pads;
+          cpSig = ""; cpShow(); clearTimeout(smpS); smpS = setTimeout(() => idbPut(smpSel, stored(s)), 300);
+        });
+        return;
+      }
       e.preventDefault(); d.classList.add("down");
       const b = cpBank();
       if (b >= 0) { const note = SPK.CHOP_KEY + 12 * b + c; send({ type: "choppad", note, vel: 110 }); const up = () => { d.classList.remove("down"); send({ type: "choppad", note, vel: 0 }); }; d.addEventListener("pointerup", up, { once: true }); d.addEventListener("pointerleave", up, { once: true }); }
@@ -2794,5 +2853,6 @@ document.addEventListener("visibilitychange", () => send({ type: "visible", on: 
 addEventListener("resize", () => drawAll());
 window.__studio = { get G() { return G; }, get node() { return node; }, steps, sx, sxReplies, trk: () => trk, sel: () => sel, smp };   // (tests)
 </script>
+<div id="arrbar" role="status" hidden><span>ARRANGING: drag a tab along the row, or a chop pad onto another to swap them</span><button class="btn hot" type="button" id="arrdone">DONE</button></div>
 </body>
 </html>

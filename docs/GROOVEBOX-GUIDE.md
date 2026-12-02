@@ -335,7 +335,10 @@ device screen: a **playlist** for the song (sections across, channels down: clic
 channels (click a note in, drag it, drag its right edge to lengthen it, right-click to delete it; ADD A CHORD puts a
 chord in the song's key), a **mixer**, the **channel** settings (every knob of the picked sound) and a **browser** of
 every sound. PAT / SONG next to PLAY says whether PLAY loops the pattern or plays the playlist; Space plays and stops,
-F6 F7 F9 F10 open the windows, Ctrl Z undoes your edits there. Your THEME and SKIN come with you (VIEW menu).
+F6 F7 F9 F10 open the windows, Ctrl Z undoes your edits there. Your THEME and SKIN come with you (VIEW menu). **VIEW ▸ Arrange** makes the window tabs and the
+sampler's chop pads wobble: drag a tab along the row to put the windows in your order, or drag a chop pad onto another
+to swap which chops they play (kept with the sample, so your fingers learn it; what you've recorded still plays the same
+chops). DONE (or Esc) ends it; VIEW ▸ Put the tabs back in order undoes the tabs.
 
 The browser also holds **MY SAMPLES** (your eight slots: LOAD A FILE, 📼 DIG A TAPE; click one to open the
 **SAMPLER**: trim, chops, then PUT IT ON a channel as a synth, as chops (bank A or B) or as a drum kit; its twelve pads PLAY THE CHOPS: on the channel that has them they play in the song, anywhere else they preview; VOLUME and CUT as on the main page); **FILE ▸ Share this song…** gives it a code and a link (the same as the main page's SHARE), **FILE ▸ Open a song code…** opens one on the main page; FILE ▸ Accompaniment makes a backing
