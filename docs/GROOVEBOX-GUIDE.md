@@ -49,6 +49,8 @@ is a plain button.
   sections below (A intro, B main A, C main B, D bridge, E ending, F a build into main B) arranged into a song, with
   **SYNTH 3** and **LEAD** left empty for your own tune; SYNTH 3 is picked and *keys stay in key* is on, so whatever you
   play over it fits. Jam away! Instruments you don't light come out empty (with a sound of the genre's ready on the track).
+  Below the parts, each one's **sound**: leave it on *the genre's pick*, or pick your own (any kit for DRUMS and PERC,
+  any sound for CHORDS, BASS and your tune) before the song is made.
   Open it again with the **same genre and key** and only the parts you light are made again, in every section: the
   others stay as they are, your changes too, and so do the tempo and the arrangement. Like the chords but not the drums?
   Light only DRUMS. New chords? Light CHORDS and BASS together, so the bass follows them. Tick *Start a new song

@@ -93,6 +93,7 @@ async function dialogControls(p, tag, id) {
   for (const el of await p.$$(`#${id} button, #${id} input, #${id} select`)) {
     if (!(await el.isVisible())) continue;
     checked++;
+    await el.scrollIntoViewIfNeeded().catch(() => {});   // (a tall pop-up scrolls on a phone)
     const h = await hitOf(p, el);
     if (h !== "ok") fail(`${tag}: ${id} › ${await desc(p, el)} ${h}`);
   }

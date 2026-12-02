@@ -519,10 +519,13 @@ dialog fieldset { border: 0; padding: 0; margin: 0 0 10px; display: grid; gap: 6
 .genparts .btn { min-height: 50px; font: 22px/1 var(--head); }
 .genparts .btn[aria-pressed="true"] { background: var(--orange); box-shadow: inset 0 0 0 3px var(--yellow); }
 .genparts .btn[aria-pressed="false"] { opacity: .75; }
+.geninst { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; align-items: center; margin: 0 0 10px; }
+.geninst label { font: 17px var(--head); color: var(--dim); }
+.geninst select { width: 100%; min-height: 36px; font: 17px var(--mono); background: var(--panel); color: var(--text); border: 2px solid var(--rule); border-radius: 6px; }
 .genfresh { display: flex; gap: 8px; align-items: center; margin: 0 0 8px; font-size: 18px; }
 .genfresh[hidden] { display: none; }
 .genwhat { margin: 0 0 8px; min-height: 3.6em; color: var(--ink); font-size: 18px; line-height: 1.35; }
-@media (max-width: 560px) { #gendlg p { font-size: 17px; line-height: 1.35; } #gendlg .pmore { display: none; } .genrow { grid-template-columns: 1fr; }
+@media (max-width: 560px) { #gendlg p { font-size: 17px; line-height: 1.35; } #gendlg .pmore { display: none; } .genrow { grid-template-columns: 1fr; } .geninst { grid-template-columns: 1fr; gap: 2px; } .geninst select { margin-bottom: 6px; min-height: 44px; }
   .genparts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 dialog input[type=number] { width: 4em; font: inherit; background: var(--night); color: #fff; border: 2px solid var(--rule2); }
 dialog small { color: var(--soft); }
@@ -1982,6 +1985,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
       <button class="btn" type="button" data-part="4" aria-pressed="true">CHORDS</button>
       <button class="btn" type="button" data-part="8" aria-pressed="true">BASS</button>
     </div>
+    <div class="geninst" id="geninst"></div>
     <label class="genfresh" id="genfreshrow" hidden><input type="checkbox" id="genfresh"> Start a new song instead (a new tempo, chords and arrangement)</label>
     <p class="genwhat" id="genwhat" aria-live="polite"></p>
     <small>Changed your mind afterwards? UNDO brings it back (and again puts it back).</small>
@@ -3711,6 +3715,7 @@ const REC_MAX = 44100 * 60 * 30;
 let rec = null;
 function recPort(m) {
   if (m.type === "gen") return genReply(m);       // (GENERATE's reply, and UNDO's: which kind it undid)
+  if (m.type === "sx") { const f = genSxPend.get(m.id); genSxPend.delete(m.id); if (f) f(m.out); return; }
   if (m.type === "undone") return genUndone(m);
   if (m.type === "jamkept") return jamKept(m);
   if (m.type !== "rec" || !rec) return;
@@ -5817,6 +5822,7 @@ const TIPS = {
   "#randsong": "RANDOM: roll a whole song in any genre, the dice pick (vaporwave, chillwave, lo-fi, city pop, future funk, chiptune, electro): sounds, beat, chords, bass, tune, and six parts (intro, A, B, bridge, outro, build). It asks first.",
   "#gengenre": "The genre: its tempos, drum grooves, bass lines, chords and sounds. ANY lets the dice pick.",
   "#genkey": "The song's key: the chords and bass are written in it, and the keys stay in it. ANY lets the dice pick.",
+  "#geninst": "Each part's sound: leave it on the genre's pick, or pick your own before the song is made.",
   "#genparts": "The instruments to make. Lit = made; for the song ACCOMPANIMENT made last (same genre and key), the ones not lit are kept as they are.",
   "#genfresh": "Tick to start over with a new song (new tempo, chords and arrangement) instead of rolling only the parts you picked.",
   "#generate": "ACCOMPANIMENT: inspired by the Yamaha QY-70, a backing track for you to play over. Pick a genre (31 of them) and a key, then the instruments: drums, percussion, chords, bass. SYNTH 3 and LEAD stay empty for your own tune, and keys stay in key. Same genre and key again: only the instruments you tick are made again, the rest kept.",
@@ -6080,10 +6086,65 @@ function genFill() {
   for (const b of $("genparts").querySelectorAll(".btn"))
     b.addEventListener("click", () => { b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true")); genWhat(); });
 }
+// each part's sound, or the genre's pick (Ed, Dec 2: the Studio's pickers here too): the sound lists come over the
+// editor protocol (felucca_web.c web_sysex, EDITOR_PROTOCOL.md INFO and NAMES), sent with "gen" (web_gen_force)
+const GEN_INST = [[0, "DRUMS", true], [4, "PERC", true], [1, "CHORDS · SYNTH 1", false], [2, "BASS · SYNTH 2", false], [3, "YOUR TUNE · SYNTH 3", false]];
+const GEN_ENG = [14, 4, 18, 17, 0, 20, 28, 24, 30, 31, 32], GEN_KIT = new Set([10, 14]);   // (as /studio SHOWN_ENG, KIT_ENG)
+const genSxPend = new Map(); let genSxId = 0, genEngNames = null; const genNames = {};
+function genSx(frames) {                              // [[cmd, ...args]] -> each frame's reply arguments
+  if (!node) return Promise.resolve(frames.map(() => []));
+  return new Promise((res) => {
+    const id = ++genSxId; genSxPend.set(id, res);
+    setTimeout(() => { if (genSxPend.delete(id)) res(frames.map(() => new Uint8Array(0))); }, 3000);
+    node.port.postMessage({ type: "sx", id, frames: frames.map(([cmd, ...a]) => Uint8Array.from([0x7D, 0x46, 0x4C, cmd, ...a.map((x) => x & 127)])) });
+  }).then((out) => out.map((u) => { const j = u.indexOf(0xF7); return j < 0 ? [] : Array.from(u.subarray(5, j)); }));
+}
+function genStrs(a, i, n) { const out = []; while (out.length < n && i < a.length) { let t = ""; while (i < a.length && a[i]) t += String.fromCharCode(a[i++]); i++; out.push(t); } return [out, i]; }
+async function genEngName(e) {
+  if (GEN_KIT.has(e)) return "KIT";
+  if (!genEngNames) {
+    const a = (await genSx([[1]]))[0];               // (INFO: the firmware's name, then the engines')
+    if (a && a.length) { let i = 0; while (a[i]) i++; genEngNames = genStrs(a, i + 7, a[i + 1])[0]; }
+  }
+  return (genEngNames && genEngNames[e]) || "?";
+}
+async function genNamesOf(e) {                        // (NAMES, in pages of 48 from FROM: GM has 128)
+  if (genNames[e]) return genNames[e];
+  const out = [];
+  for (let from = 0, total = 1; from < total && out.length < 256;) {
+    const a = (await genSx([[10, e, from & 127, from >> 7]]))[0];
+    if (!a || a.length < 2) break;
+    const [nm, i] = genStrs(a, 2, a[1]), [, j] = genStrs(a, i, 2);
+    out.push(...nm);
+    total = a.length >= j + 4 ? a[j + 2] | a[j + 3] << 7 : out.length;
+    if (!a[1]) break;
+    from += a[1];
+  }
+  return out.length ? (genNames[e] = out) : [];
+}
+async function genInstFill(pick) {
+  const box = $("geninst"); box.replaceChildren();
+  for (const [k, lab, kit] of GEN_INST) {
+    const sl = document.createElement("select"); sl.id = "geninst" + k; sl.setAttribute("aria-label", lab + "'s sound");
+    sl.append(new Option("the genre's pick", "0"));
+    for (const e of GEN_ENG) {
+      if (kit !== GEN_KIT.has(e)) continue;
+      const nm = await genNamesOf(e); if (!nm.length) continue;
+      const og = document.createElement("optgroup"); og.label = await genEngName(e);
+      nm.forEach((n, i) => og.append(new Option(n, String((e << 8 | i) + 1))));
+      sl.append(og);
+    }
+    sl.value = String((pick.snd && pick.snd[k]) || 0); if (sl.value === "") sl.value = "0";
+    sl.addEventListener("change", genWhat);
+    const l = document.createElement("label"); l.htmlFor = sl.id; l.textContent = lab;
+    box.append(l, sl);
+  }
+}
+const genInst = () => Object.fromEntries(GEN_INST.map(([k]) => [k, +(($("geninst" + k) || {}).value || 0)]));
 function genRead() {
   let parts = 0;
   for (const b of $("genparts").querySelectorAll(".btn")) if (b.getAttribute("aria-pressed") === "true") parts |= +b.dataset.part;
-  return { g: +$("gengenre").value, key: +$("genkey").value, parts };
+  return { g: +$("gengenre").value, key: +$("genkey").value, parts, snd: genInst() };
 }
 const genCanKeep = (p) => !!(genSong && genSong.g === p.g && genSong.key === p.key);
 function genWhat() {
@@ -6103,12 +6164,15 @@ function genWhat() {
       + (off.length ? `; its ${listAnd(off)} left empty for you.` : ".")
       + " It replaces the song you have now.";
   }
+  const picked = GEN_INST.filter(([k]) => p.snd[k]).map(([, lab]) => lab.split(" · ")[0].toLowerCase());
+  if (p.parts) t += picked.length ? ` Your sounds for the ${listAnd(picked)}; the genre picks the rest.` : keep ? "" : " The genre picks the sounds.";
   $("genwhat").textContent = t;
 }
 const genDice = () => Array.from(crypto.getRandomValues(new Uint32Array(6)), (x) => x | 1);
-function genOpen() {
+async function genOpen() {
   if (!node) { studioSay("Switch the groovebox on first."); return; }
   genFill();
+  await genInstFill(genPick);
   $("gengenre").value = genPick.g; $("genkey").value = genPick.key;
   if ($("gengenre").value === "") $("gengenre").value = GEN_ANY;
   if ($("genkey").value === "") $("genkey").value = KEY_ANY;
@@ -6127,7 +6191,7 @@ function genOpen() {
     const fresh = genDice(), seeds = keep ? genSong.seeds.slice() : fresh;
     if (keep) GEN_PARTS.forEach(([b], i) => { if (p.parts & b) seeds[1 + i] = fresh[1 + i]; });
     genPending = { g: p.g, key: p.key, seeds, keep, parts: p.parts, before: genSong };
-    node.port.postMessage({ type: "gen", g: p.g, key: p.key, parts: p.parts, fresh: !keep, seeds });
+    node.port.postMessage({ type: "gen", g: p.g, key: p.key, parts: p.parts, fresh: !keep, seeds, force: [0, 1, 2, 3, 4].map((k) => p.snd[k] || 0) });
     if (!keep) {
       firstSongOn = false;
       padsApply(null);
