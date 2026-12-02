@@ -344,7 +344,7 @@ DUCK (the sidechain) on each channel, EQ, EXCITE and VAPOR on the master; the mi
 channel (MASTER on top), each level sliding left to right. Click a slot to open POLISH: the compressor, sidechain, EQ and exciter side by side in the
 order the sound goes through them (VAPOR has its own window: DIGITAL or ANALOG, one at a time); Shift-click switches it on or off. CHANNEL shows the sound on the left and one page of
 its controls on the right: ◀ ▶ cycle from the engine's own page to ENVELOPE, WOBBLE, ARPEGGIO, PLAYING and EFFECTS. **JAM** has the two FX pads, pads or keys for the picked channel and the jam lane
-(JAM REC, KEEP THAT), four GLITCH pads (STUTTER, TUNNEL, JUMP, CRUSH: hold one, higher is more), twelve FX KEYS (rolls, freeze, echo, filters, verb, STOP, octaves: hold one, the song glitches) and a two-octave keyboard for the picked channel (a kit: its drums from C2).
+(JAM REC, KEEP THAT), four GLITCH pads (STUTTER, TUNNEL, JUMP, CRUSH: hold one, higher is more), **LATCH X/Y** and **LATCH GLITCH** under the X/Y pads (lit, a pad you let go of keeps its effect, so you can record a lead or play the FX KEYS over it; turn it off to let go), twelve FX KEYS (rolls, freeze, echo, filters, verb, STOP, octaves: hold one, the song glitches) and a two-octave keyboard for the picked channel (a kit: its drums from C2).
 
 It's the same groovebox underneath: the song you make in one view is in the other (each saves before switching), and
 so are your samples and POLISH. **LEAD** is the channel rack's last row: pick it and your keys play it (REC records each pattern's LEAD line), double-click it for its own piano roll, and the browser lists its sounds. Keep just one of them open at a time. Song codes, export and recording are on the main

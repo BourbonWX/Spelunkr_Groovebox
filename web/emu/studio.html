@@ -71,7 +71,7 @@ header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; backg
 #recb.on { background: var(--rec); color: var(--night); }
 .mode { display: flex; border: 2px solid var(--rule); }
 .mode .btn { min-width: 0; padding: 0 8px; font-size: 16px; min-height: 32px; }
-.lcd { background: var(--night); border: 2px solid var(--rule); padding: 2px 8px; min-width: 92px; color: var(--yellow); font: 24px/1.2 var(--mono); text-align: center; }
+.lcd { background: var(--night); border: 2px solid var(--rule); padding: 2px 8px; min-width: 92px; font-variant-numeric: tabular-nums; color: var(--yellow); font: 24px/1.2 var(--mono); text-align: center; }
 .val { display: flex; align-items: center; gap: 2px; background: var(--night); border: 2px solid var(--rule); padding: 0 2px 0 8px; }
 .val label { font: 15px var(--head); color: var(--dim); margin-right: 4px; }
 .val output { font: 22px var(--mono); color: var(--yellow); min-width: 36px; text-align: right; cursor: ns-resize; user-select: none; }
@@ -350,7 +350,7 @@ div.mname { cursor: default; }
 .tapesrc { margin: 0; color: var(--dim); font-size: 16px; }
 /* JAM */
 .jamv { padding: 8px; display: flex; flex-direction: column; gap: 10px; }
-.jtop { display: grid; grid-template-columns: 220px 220px minmax(320px, 1fr) 240px; gap: 10px; align-items: start; }
+.jtop { display: grid; grid-template-columns: 450px minmax(320px, 1fr) 240px; gap: 10px; align-items: start; }
 .fxk { display: grid; gap: 6px; align-content: start; }
 .fxk b { font: 18px var(--head); color: var(--yellow); }
 .fxk p { margin: 0; color: var(--dim); font-size: 16px; }
@@ -370,7 +370,13 @@ div.mname { cursor: default; }
 .kb2 .b { position: absolute; top: 0; height: 60%; background: var(--keyink); color: var(--keyw); border-radius: 0 0 4px 4px; z-index: 2; font: 12px var(--head); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 4px; cursor: pointer; text-align: center; }
 .kb2 .down { background: var(--yellow) !important; color: var(--night) !important; }
 .kb2 .w small, .kb2 .b small { font: 11px var(--mono); opacity: .75; }
+#pos { min-width: calc(11ch + 20px); box-sizing: border-box; white-space: nowrap; }   /* (Ed, Dec 2: "12 · 4 · 16" at most; one width from 1 to 16) */
 .xyb { display: grid; gap: 4px; justify-items: center; }
+.xyrow { display: grid; grid-template-columns: 220px 220px; gap: 10px; align-content: start; }
+.latches { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.latches .btn { min-height: 44px; font-size: 18px; }
+.latches .btn[aria-pressed="true"] { background: var(--orange); color: var(--night); box-shadow: inset 0 0 0 3px var(--yellow); }
+.xy.held, .gpad.held { border-color: var(--orange); }
 .xyb b { font: 17px var(--head); color: var(--yellow); }
 .xy { width: 210px; height: 210px; background: radial-gradient(circle at 50% 50%, var(--row), var(--night)); border: 3px solid var(--rule); position: relative; touch-action: none; cursor: crosshair; }
 .xy.on { border-color: var(--yellow); }
@@ -395,7 +401,8 @@ div.mname { cursor: default; }
 .genrow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
 .genrow label { font: 16px var(--head); color: var(--dim); display: flex; gap: 6px; align-items: center; }
 #genparts .btn[aria-pressed="false"] { background: var(--btndim); color: var(--soft); }
-@media (max-width: 1300px) { .jtop { grid-template-columns: 220px 220px minmax(220px, 1fr); } .jlane { grid-column: 1 / -1; } }
+@media (max-width: 500px) { .xyrow { grid-template-columns: 220px; } }
+@media (max-width: 1300px) { .jtop { grid-template-columns: 450px minmax(220px, 1fr); } .jlane { grid-column: 1 / -1; } }
 @media (max-width: 900px) { .jtop { grid-template-columns: minmax(0, 1fr); justify-items: center; } .fxk, .jlane { width: 100%; } .kb2 { height: 120px; } }
 /* switching on */
 .start { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; background: color-mix(in srgb, var(--night) 82%, transparent); }
@@ -606,8 +613,13 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
       </div></div></div>
       <div class="view" data-v="jam"><div class="scroll"><div class="jamv" id="jamv">
         <div class="jtop">
+          <div class="xyrow">
           <div class="xyb"><div class="xy" id="xy0" role="slider" tabindex="0" aria-label="FILTER and GATE"><span class="dot"></span><span class="l t">CHOP FAST</span><span class="l b">CHOP SLOW</span><span class="l lf">DARK</span><span class="l r">THIN</span></div><b>FILTER · GATE</b></div>
           <div class="xyb"><div class="xy" id="xy1" role="slider" tabindex="0" aria-label="ECHO and FLANGE"><span class="dot"></span><span class="l t">JET</span><span class="l b">HOLLOW</span><span class="l lf">ECHO</span><span class="l r">PING</span></div><b>ECHO · FLANGE</b></div>
+          <div class="latches">
+            <button class="btn" type="button" id="latchxy" aria-pressed="false" title="LATCH X/Y: let go of an X/Y pad and its effect stays where you left it, so you can play or record over it. Turn it off to let go">LATCH X/Y</button>
+            <button class="btn" type="button" id="latchgl" aria-pressed="false" title="LATCH GLITCH: let go of a GLITCH pad and it keeps glitching, so you can play or record over it. Turn it off to let go">LATCH GLITCH</button>
+          </div></div>
           <div class="fxk"><b>GLITCH</b><div class="glitch" id="glitch"></div><b>FX KEYS</b><div class="fxkeys" id="fxkeys"></div><p>Hold one: the whole song glitches while you do. On the GLITCH pads, higher is more.</p></div>
           <div class="jlane">
             <b>THE JAM LANE</b>
@@ -2516,15 +2528,20 @@ async function crateDig() {
 }
 
 // ------------------------------------------------------------------ JAM: the FX pads, pads / keys, the jam lane
-const xyAt = [null, null];
+// LATCH X/Y and LATCH GLITCH (Ed, Dec 2: hold the effects, then record a lead or play the FX keys over them): latched,
+// letting go sends no release; turning the latch off lets go of what it held
+const xyAt = [null, null], xyK = [0, 0];               // (xyK: the channel a pad was set on, released there)
+let latchXY = false, latchGl = false;
+const xyLet = (j) => { const pad = $("xy" + j), dot = pad.querySelector(".dot"); pad.classList.remove("on", "held"); xyAt[j] = null; dot.style.left = dot.style.top = "50%"; send({ type: "xy", j, x: 64, y: 64, on: 0, k: xyK[j] }); };
 document.querySelectorAll(".xy").forEach((pad, j) => {
   const dot = pad.querySelector(".dot");
   const put = (e) => { const r = pad.getBoundingClientRect(), x = clamp((e.clientX - r.left) / r.width, 0, 1), y = clamp(1 - (e.clientY - r.top) / r.height, 0, 1);
     dot.style.left = x * 100 + "%"; dot.style.top = (1 - y) * 100 + "%"; xyAt[j] = [Math.round(x * 127), Math.round(y * 127)];
-    send({ type: "xy", j, x: xyAt[j][0], y: xyAt[j][1], on: 1, k: sel }); };
-  pad.addEventListener("pointerdown", (e) => { pad.setPointerCapture(e.pointerId); pad.classList.add("on"); put(e);
+    send({ type: "xy", j, x: xyAt[j][0], y: xyAt[j][1], on: 1, k: xyK[j] }); };
+  pad.addEventListener("pointerdown", (e) => { pad.setPointerCapture(e.pointerId); if (!pad.classList.contains("held")) xyK[j] = sel; pad.classList.add("on"); put(e);
     const mv = (f) => put(f); pad.addEventListener("pointermove", mv);
-    pad.addEventListener("pointerup", () => { pad.removeEventListener("pointermove", mv); pad.classList.remove("on"); xyAt[j] = null; dot.style.left = dot.style.top = "50%"; send({ type: "xy", j, x: 64, y: 64, on: 0, k: sel }); }, { once: true }); });
+    const up = () => { pad.removeEventListener("pointermove", mv); if (latchXY) { pad.classList.remove("on"); pad.classList.add("held"); } else xyLet(j); };
+    pad.addEventListener("pointerup", up, { once: true }); pad.addEventListener("pointercancel", up, { once: true }); });
 });
 // the FX KEYS: the device's glitches (its FX layer locked while JAM is open), held like its keys
 const FXK = [[0, "¼", "ROLL 1/4"], [2, "⅛", "ROLL 1/8"], [4, "¹⁶", "ROLL 1/16"], [5, "³²", "ROLL 1/32"], [7, "❄", "FREEZE"], [9, "◌", "ECHO"],
@@ -2533,6 +2550,7 @@ const FXK = [[0, "¼", "ROLL 1/4"], [2, "⅛", "ROLL 1/8"], [4, "¹⁶", "ROLL 1
 // (felucca_web.c web_mk: STUTTER TUNNEL JUMP 0..100, CRUSH); let go: back to nothing
 const GLITCH = [["STUTTER", "The song repeats on the beat: 1/8, then 1/16, then 1/32 the higher you go"], ["TUNNEL", "A filter closing into a tunnel echo"],
   ["JUMP", "The playhead skips around the pattern, sometimes backwards"], ["CRUSH", "Fewer bits, lower rate: crunchy"]];
+const glLet = (i) => { const d = $("glitch").children[i]; if (!d) return; d.classList.remove("held"); d.querySelector("i").style.height = "0"; send({ type: "mk", i, v: 0 }); };
 GLITCH.forEach(([lab, tip], i) => {
   const d = el("div", "gpad"); d.setAttribute("role", "slider"); d.setAttribute("aria-label", lab); d.title = lab + ": " + tip + ". Hold it; higher is more";
   const f = el("i"); d.append(f, el("b", "", lab));
@@ -2540,11 +2558,15 @@ GLITCH.forEach(([lab, tip], i) => {
   d.addEventListener("pointerdown", (e) => {
     e.preventDefault(); d.setPointerCapture(e.pointerId); d.classList.add("down"); put(e);
     const mv = (g) => put(g); d.addEventListener("pointermove", mv);
-    const up = () => { d.removeEventListener("pointermove", mv); d.classList.remove("down"); f.style.height = "0"; send({ type: "mk", i, v: 0 }); };
+    const up = () => { d.removeEventListener("pointermove", mv); d.classList.remove("down"); if (latchGl) d.classList.add("held"); else glLet(i); };
     d.addEventListener("pointerup", up, { once: true }); d.addEventListener("pointercancel", up, { once: true });
   });
   $("glitch").append(d);
 });
+$("latchxy").onclick = () => { latchXY = !latchXY; $("latchxy").setAttribute("aria-pressed", String(latchXY));
+  if (!latchXY) [0, 1].forEach((j) => { if ($("xy" + j).classList.contains("held")) xyLet(j); }); };
+$("latchgl").onclick = () => { latchGl = !latchGl; $("latchgl").setAttribute("aria-pressed", String(latchGl));
+  if (!latchGl) GLITCH.forEach((_, i) => { if ($("glitch").children[i].classList.contains("held")) glLet(i); }); };
 let fxMask = 0;
 const fxSend = () => send({ type: "keys", mask: fxMask });
 FXK.forEach(([key, icon, lab]) => {
