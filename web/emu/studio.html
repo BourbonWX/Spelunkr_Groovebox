@@ -421,6 +421,8 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
 /* a phone or a narrow window: the page scrolls, the browser is a drawer */
 @media (max-width: 900px) {
   body { overflow: auto; display: block; }
+  .tabs { flex-wrap: wrap; min-width: 0; }   /* (Dec 1: the eight window tabs in one row made the page 601 px wide on a phone) */
+  .tabs .tab { flex: 1 1 auto; }
   header { gap: 6px; }
   .logo span { display: none; }
   .app { grid-template-columns: minmax(0, 1fr); }
