@@ -551,6 +551,10 @@ static uint32_t b_note(const bsr_t *b, uint32_t note) { return (uint32_t)clamp((
 static void trk_note_on(track_t *t, uint32_t note, uint32_t vel)
 {
     bsr_t *b = bs_of(t);
+#if SPK_NU
+    if (t >= trk && t < trk + NTRK && !t->p[P_MUTE])   /* (the web build's EXPORT MIDI: felucca_web.c ncap) */
+        ncap_note((uint32_t)(t - trk), note, vel ? vel : 1u);
+#endif
     if (!b || b->s.on != 1) {
         trk_note_on1(t, note, vel);
         return;
@@ -567,6 +571,10 @@ static void trk_note_on(track_t *t, uint32_t note, uint32_t vel)
 static void trk_note_off(track_t *t, uint32_t note)
 {
     bsr_t *b = bs_of(t);
+#if SPK_NU
+    if (t >= trk && t < trk + NTRK)
+        ncap_note((uint32_t)(t - trk), note, 0);
+#endif
     if (!b || b->s.on != 1) {                           /* (off: its voices were let go then: ui.c b_set) */
         trk_note_off1(t, note);
         return;

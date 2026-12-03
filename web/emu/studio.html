@@ -159,6 +159,10 @@ header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; backg
 /* the dock: CHANNEL RACK, PIANO ROLL, MIXER, CHANNEL (FL's windows as tabs) */
 .tabs { display: flex; gap: 2px; align-items: stretch; }
 .transport .snapb { font-size: 15px; padding: 0 8px; letter-spacing: .04em; }
+.midib { font-size: 15px; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.midib.ok { background: var(--panel); color: var(--yellow); border-color: var(--yellow); }
+.midib.warn { color: var(--orange); }
+.midib.hit { background: var(--yellow); color: var(--night); }
 .transport .snapb[aria-pressed="true"] { background: var(--orange); color: var(--night); }
 #smpmatch[aria-pressed="true"] { background: var(--yellow); color: var(--night); border-color: var(--yellow); }
 /* ARRANGE (Ed, Dec 2): the tabs and the chop pads wobble and drag; nothing plays or switches while it's on */
@@ -425,7 +429,8 @@ div.mname { cursor: default; }
 .start .btn { font-size: 26px; min-height: 52px; }
 #status { color: var(--orange); }
 .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--night); border: 3px solid var(--yellow); color: var(--yellow);
-         padding: 6px 14px; z-index: 60; font: 20px var(--mono); pointer-events: none; opacity: 0; transition: opacity .2s; }
+         padding: 6px 14px; z-index: 60; font: 20px var(--mono); pointer-events: none; opacity: 0; transition: opacity .2s;
+         width: max-content; max-width: min(680px, calc(100vw - 24px)); text-align: center; }
 .toast.on { opacity: 1; }
 dialog { background: var(--panel); color: var(--ink); border: 4px solid var(--rule); max-width: 620px; box-shadow: 10px 10px 0 rgba(0,0,0,.5); }
 dialog::backdrop { background: rgba(0,0,0,.55); }
@@ -434,6 +439,11 @@ dialog::backdrop { background: rgba(0,0,0,.55); }
 .shareexp { margin: 10px 0; padding: 6px 10px; border-left: 4px solid var(--yellow); color: var(--yellow); font-size: 19px; line-height: 1.25; }
 .shareinfo { color: var(--soft); font-size: 16px; margin: 6px 0; } .shareinfo a { color: inherit; }
 dialog h2 { margin: 0 0 8px; font: 30px var(--head); color: var(--yellow); }
+.bfs { border: 2px solid var(--rule); margin: 0 0 10px; padding: 8px 10px; display: grid; gap: 6px; font-size: 19px; }
+.bfs input[type=number] { width: 4.2em; font: 18px var(--mono); background: var(--night); color: var(--ink); border: 2px solid var(--rule); }
+.bfs small { color: var(--soft); font-size: 16px; }
+.bfs select { font: 17px var(--mono); background: var(--night); color: var(--ink); border: 2px solid var(--rule); max-width: 100%; }
+#bounceprog { width: 100%; margin: 0 0 10px; }
 dialog table { border-collapse: collapse; width: 100%; }
 dialog td { padding: 3px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
 dialog td:first-child { color: var(--yellow); white-space: nowrap; }
@@ -498,6 +508,15 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
         <hr>
         <button type="button" role="menuitem" data-act="share" id="sharebtn">Share this song…</button>
         <button type="button" role="menuitem" data-act="code">Open a song code…</button>
+        <hr>
+        <button type="button" role="menuitem" data-act="psave" title="Download the song, its samples, the pads and POLISH as a .spgb file (signed by this browser)">Save project (.spgb)</button>
+        <button type="button" role="menuitem" data-act="popen" title="Open a .spgb project file: it replaces what's here">Open project…</button>
+        <hr>
+        <button type="button" role="menuitem" data-act="wav" title="Render the song (or the pattern) to a WAV, with stems if you like">Export WAV…</button>
+        <button type="button" role="menuitem" data-act="midiout" title="The song (or the pattern) as a MIDI file: every channel's notes, for a DAW">Export MIDI…</button>
+        <button type="button" role="menuitem" data-act="midiin" title="A MIDI file's notes into the picked channel's pattern">Import MIDI…</button>
+        <input type="file" id="midiin" accept=".mid,.midi,audio/midi,audio/x-midi" hidden>
+        <input type="file" id="projin" accept=".spgb,.phantom,.json,application/json,application/octet-stream" hidden>
       </div></div>
     <div class="dd"><button class="btn" type="button" aria-haspopup="true" aria-expanded="false">EDIT</button>
       <div class="ddm" role="menu" hidden>
@@ -549,6 +568,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
   <div class="pats" role="group" aria-label="Patterns"><span>PATTERN</span></div>
   <div class="meter" title="The output, left and right" aria-hidden="true"><i><b id="ml"></b></i><i><b id="mr"></b></i></div>
   <div class="spacer"></div>
+  <button class="btn midib" type="button" id="midibtn" title="MIDI: plug in a keyboard or pad controller; it plays the picked channel. Click to connect">MIDI</button>
   <button class="btn" type="button" id="brbtn" title="The browser of sounds (F8)">SOUNDS</button>
   <div class="views">
     <a class="vw" id="classicbtn" href="../" aria-label="Layout: STUDIO. Switch to CLASSIC, the tracker" title="STUDIO: click for CLASSIC, the groovebox with its tracker screen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="1.5"/><path d="M6 8.5h12M6 12h12M6 15.5h12"/></svg></a>
@@ -685,6 +705,38 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
   <form method="dialog" style="text-align:right;margin-top:10px"><button class="btn">OK</button></form>
 </dialog>
 
+<dialog id="bouncedlg">
+  <form method="dialog" id="bounceform">
+    <h2 id="bouncetitle">EXPORT WAV</h2>
+    <fieldset class="bfs">
+      <label><input type="radio" name="what" value="song" id="whatsong"> The song, once through</label>
+      <label><input type="radio" name="what" value="pattern" id="whatpat" checked> The pattern, <input type="number" id="loops" min="1" max="64" value="4"> times</label>
+      <small id="bouncelen"></small>
+    </fieldset>
+    <fieldset class="bfs" id="bouncewav">
+      <label>Let it ring out for up to <input type="number" id="tail" min="0" max="20" value="4"> s</label>
+      <label><input type="checkbox" id="fadeon"> Fade out over the last <input type="number" id="fadesec" min="1" max="30" value="6"> s</label>
+      <label><input type="checkbox" id="stems"> Stems too: one WAV per channel, in a zip</label>
+      <small>Rendered from the top, faster than real time. 24-bit, 44.1 kHz. What you play live isn't in it.</small>
+    </fieldset>
+    <progress id="bounceprog" hidden></progress>
+    <div class="genrow" style="justify-content:flex-end"><button class="btn" value="cancel" id="bouncecancel">CANCEL</button><button class="btn hot" value="go" id="bouncego">EXPORT</button></div>
+  </form>
+</dialog>
+<dialog id="mimpdlg">
+  <form method="dialog" id="mimpform">
+    <h2>IMPORT MIDI</h2>
+    <p id="mimpwhat" style="margin:0 0 8px"></p>
+    <fieldset class="bfs">
+      <label>The part <select id="mimppart"></select></label>
+      <label>From bar <input type="number" id="mimpbar" min="1" max="999" value="1"></label>
+      <label><input type="checkbox" id="mimpsnap"> Snap every note onto its step</label>
+      <label><input type="checkbox" id="mimpbpm"> Set the tempo to the file's (<span id="mimpfbpm"></span> BPM)</label>
+      <small id="mimpinfo"></small>
+    </fieldset>
+    <div class="genrow" style="justify-content:flex-end"><button class="btn" value="cancel">CANCEL</button><button class="btn hot" value="go" id="mimpgo">IMPORT</button></div>
+  </form>
+</dialog>
 <dialog id="sharedlg">
   <h2>SHARE THIS SONG</h2>
   <div id="sharecodebox" hidden>
@@ -717,6 +769,9 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
 </dialog>
 <script type="module">
 import * as SPK from "../spk_samples.js";
+import { PROJ_FORMAT, PROJ_MAX, projSign, projVerify, projChecked, stamp, download } from "../project.js";
+import { zip as zipFiles } from "../bounce.js";
+import { smfRead, stepsOf } from "../midifile.js";
 import { packSong } from "../worklet.js";
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -725,7 +780,7 @@ const NOTE = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A�
 const BLACK = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
 const noteName = (m) => NOTE[m % 12] + (Math.floor(m / 12) - 1);
 const SCALE_MASK = [0xFFF, 0xAB5, 0x5AD, 0x6AD, 0x6B5, 0x295, 0x4A9, 0x9AD, 0x5AB, 0xAD5, 0x56B, 0xAAD, 0x4E9, 0x555, 0x6DB, 0xB6D];
-const toast = (t) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), 1800); };
+const toast = (t, ms = 1800) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), ms); };
 
 // ------------------------------------------------------------------ the shared looks (the groovebox page's keys)
 const THEMEKEY = "spelunkr-groovebox-theme", SKINKEY = "spelunkr-groovebox-skin";
@@ -1001,6 +1056,11 @@ function menuAct(a) {
   else if (a === "arrange") arrange(true);
   else if (a === "layreset") tabsReset();
   else if (a === "keys") $("keysdlg").showModal();
+  else if (a === "psave") projSave();
+  else if (a === "wav") wavOpen("wav");
+  else if (a === "midiout") wavOpen("midi");
+  else if (a === "midiin") { if (leadOn) toast("PICK A CHANNEL FIRST: LEAD RECORDS FROM THE KEYS", 3000); else $("midiin").click(); }
+  else if (a === "popen") $("projin").click();
   else if (a === "ref") open("../spelunkr-reference.pdf", "_blank", "noopener");
   else if (a === "terms") open("../terms.html", "_blank", "noopener");
 }
@@ -1012,6 +1072,183 @@ async function leave(hash = "") {                         // (to the main page: 
   }
   location.href = "../" + hash;
 }
+// SAVE / OPEN PROJECT (Ed, Dec 3: the main page's, here too; project.js signs and checks): the music (the device's
+// memory, saved stopped), the samples whole, the locked FX pads (the main page's PADKEY) and POLISH. OPEN puts it all
+// in this browser's storage, as the main page does, and starts the engine again on it: nothing is reloaded
+const PADKEY = "spelunkr-groovebox-pads";
+const saveNow = () => new Promise((res) => { const id = ++sxId; pend.set("s" + id, res); node.port.postMessage({ type: "save", id: "s" + id }); setTimeout(() => res({}), 2500); });
+async function projSave() {
+  if (!node) return;
+  if (G && (G.play || G.song.running)) { stop(); await new Promise((r) => setTimeout(r, 150)); }
+  const m = await saveNow();
+  if (m.rc === 1 || !m.sectors) { toast("STOP FIRST, THEN SAVE"); return; }
+  const sectors = {};
+  for (const [off, u8] of Object.entries(m.sectors)) sectors[off] = b64(u8);
+  saveFlash(m.sectors);
+  const samples = smp.map((s, k) => s && { k, ...stored(s), pcm16: SPK.b64of(new Uint8Array(SPK.toInt16(s.pcm, 0).buffer)) }).filter(Boolean);
+  const { text, fp } = await projSign({ format: PROJ_FORMAT, version: 2, app: "spelunkr-groovebox", firmware: "@VERSION@", saved: new Date().toISOString(),
+                                        sectors, samples, pads: padsStateStored(), polish: polStateNow() });
+  await download(new Blob([text], { type: "application/octet-stream" }), `spelunkr-${stamp()}.spgb`, toast);
+  toast(fp ? `SAVED, SIGNED (KEY ${fp})` : "SAVED");
+}
+$("projin").addEventListener("change", async (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f || !node) return;
+  try {
+    if (f.size > PROJ_MAX) throw new Error("it's far bigger than a groovebox project file");
+    let j;
+    try { j = JSON.parse(await f.text()); } catch { throw new Error("not a groovebox project file"); }
+    const v = await projVerify(j);
+    if (v.state === "bad") throw new Error("it was changed after it was saved (its signature doesn't match), so it may not be what its maker saved");
+    const { sectors, samples } = projChecked(j);
+    if (v.state === "none" && !confirm(`${f.name} isn't signed: it was saved before files were signed, or made somewhere else. Open it anyway? It replaces what's here.`)) return;
+    if (G && (G.play || G.song.running)) stop();
+    saveFlash(sectors);
+    if (Array.isArray(samples)) {                           // its samples take the slots (a slot it has none for: empty)
+      for (let k = 0; k < SPK.NSLOT; k++) smp[k] = null;
+      for (const o of samples) { const u8 = SPK.u8of(o.pcm16); smp[o.k] = unstored({ ...o, pcm16: new Int16Array(u8.buffer, 0, u8.length >> 1) }); }
+      await Promise.all(smp.map((s, k) => idbPut(k, stored(s))));
+    }
+    try { if (j.pads) localStorage.setItem(PADKEY, JSON.stringify(j.pads)); else localStorage.removeItem(PADKEY); } catch {}
+    try { if (j.polish) localStorage.setItem(POLKEY, JSON.stringify(j.polish)); else localStorage.removeItem(POLKEY); } catch {}
+    try { localStorage.removeItem(GENKEY); } catch {}       // (GENERATE starts fresh: another song is open)
+    polLoad();
+    await reboot(sectors);
+    smpShow();
+    const who = v.state === "mine" ? " Signed by you." : v.state === "theirs" ? ` Signed by another groovebox (key ${v.fp}).` : "";
+    toast(`Opened ${f.name}${samples && samples.length ? ` with ${samples.length} sample${samples.length > 1 ? "s" : ""}` : ""}.${who} Press Space to play.`, 5000);
+  } catch (err) { toast("Couldn't open it: " + (err && err.message || err) + ".", 7000); }
+});
+// EXPORT WAV (Dec 3: the main page's, here too): the song or the pattern rendered from a snapshot of the engine
+// (bounce.js, in a worker, faster than real time); stems: one WAV per channel, in a zip. The stems' names as the mixer's
+const ROLE = ["DRUMS", "SYNTH 1", "SYNTH 2", "SYNTH 3", "PERC"];   // (by track: NTRK order)
+const askW = (type) => new Promise((res) => { const id = "w" + (++sxId); pend.set(id, res); node.port.postMessage({ type, id }); setTimeout(() => { if (pend.delete(id)) res({}); }, 4000); });
+const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
+let bouncing = null;
+function wavOpen(kind) {
+  if (!node || bouncing) return;
+  const dlg = $("bouncedlg");
+  dlg.dataset.kind = kind;
+  $("bouncetitle").textContent = kind === "midi" ? "EXPORT MIDI" : "EXPORT WAV";
+  $("bouncewav").hidden = kind === "midi";
+  $("bounceprog").hidden = true; $("bouncego").disabled = false; $("bouncelen").textContent = "";
+  dlg.showModal();
+  askW("info").then((m) => {
+    $("whatsong").disabled = !m.sections;
+    if (!m.sections) $("whatpat").checked = true; else if (!dlg.dataset.picked) $("whatsong").checked = true;
+    if (m.bpm) $("bouncelen").textContent = `${m.bpm} BPM · the pattern loops every ${(+m.loop).toFixed(1)} s` + (m.sections ? ` · the song has ${m.sections} parts` : " · no song yet");
+  });
+}
+for (const r of ["whatsong", "whatpat"]) $(r).addEventListener("change", () => { $("bouncedlg").dataset.picked = "1"; });
+try { const f = JSON.parse(localStorage.getItem("spelunkr-groovebox-fade") || "null"); if (f) { $("fadeon").checked = !!f.on; $("fadesec").value = f.s || 6; } } catch {}
+for (const id of ["fadeon", "fadesec"]) $(id).addEventListener("change", () => { try { localStorage.setItem("spelunkr-groovebox-fade", JSON.stringify({ on: $("fadeon").checked, s: +$("fadesec").value || 6 })); } catch {} });
+$("bounceform").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (e.submitter && e.submitter.value === "cancel") { if (bouncing) bouncing.terminate(); bouncing = null; $("bouncedlg").close(); return; }
+  if (bouncing || !node) return;
+  if (G && (G.play || G.song.running)) stop();
+  const job = { song: $("whatsong").checked, loops: Math.max(1, Math.min(64, +$("loops").value || 1)), tail: Math.max(0, Math.min(20, +$("tail").value || 0)),
+                fade: $("fadeon").checked ? Math.max(1, Math.min(30, +$("fadesec").value || 6)) : 0,
+                stems: $("stems").checked, names: ROLE, base: `spelunkr-${stamp()}` };
+  if ($("bouncedlg").dataset.kind === "midi") Object.assign(job, { kind: "midi", stems: false, names: [...ROLE, "LEAD"] });
+  $("bouncego").disabled = true;
+  const prog = $("bounceprog"); prog.hidden = false; prog.removeAttribute("value");
+  const snap = await askW("snapshot");
+  if (!snap.mem) { $("bouncelen").textContent = "Couldn't export: the engine didn't answer."; $("bouncego").disabled = false; prog.hidden = true; return; }
+  const w = bouncing = new Worker(new URL("../bounce.js", import.meta.url), { type: "module" });
+  w.onmessage = (ev) => {
+    const m = ev.data;
+    if (m.type === "progress") { prog.max = m.of; prog.value = m.done + 0.5; $("bouncelen").textContent = `${m.what === "mix" ? "The mix" : "Stem: " + m.what}… ${mmss(m.seconds)}`; }
+    else if (m.type === "done") {
+      w.terminate(); bouncing = null; $("bouncedlg").close();
+      if (job.kind === "midi") { download(new Blob([m.files[0].data], { type: "audio/midi" }), m.files[0].name, toast); toast(`EXPORTED MIDI: ${m.tracks} TRACK${m.tracks > 1 ? "S" : ""}, DRUMS ON CH 10`, 3000); return; }
+      if (m.files.length === 1) download(new Blob([m.files[0].data], { type: "audio/wav" }), m.files[0].name, toast);
+      else download(zipFiles(m.files), `${job.base}.zip`, toast);
+      toast(`EXPORTED ${mmss(m.seconds)}${m.files.length > 1 ? ` + ${m.files.length - 1} STEMS` : ""}`, 3000);
+    } else if (m.type === "error") {
+      w.terminate(); bouncing = null; $("bouncego").disabled = false; prog.hidden = true;
+      $("bouncelen").textContent = "Couldn't export: " + m.message + ".";
+    }
+  };
+  w.postMessage({ ...job, wasm: wasmBytes.slice(0), mem: snap.mem }, [snap.mem]);
+});
+// IMPORT MIDI (Dec 3: the main page's): a part of a .mid into the picked channel's pattern (felucca_web.c web_midi_import);
+// UNDO (Ctrl Z: the device's) brings the pattern back
+let mimp = null;
+function mimpShow() {
+  if (!mimp) return;
+  const part = mimp.parts[+$("mimppart").value] || mimp.parts[0];
+  const r = stepsOf(part.notes, mimp.ppq, { bar: +$("mimpbar").value || 1, snap: $("mimpsnap").checked });
+  mimp.r = r;
+  $("mimpinfo").textContent = r.steps.length ? `${r.steps.length} notes onto ${r.len} steps (${r.len / 16} bar${r.len > 16 ? "s" : ""})` + (r.cut ? `; ${r.cut} past bar ${(+$("mimpbar").value || 1) + 4} left out` : "") + "." : "No notes from that bar on.";
+  $("mimpgo").disabled = !r.steps.length;
+}
+$("midiin").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f || !node) return;
+  try {
+    if (f.size > 4 << 20) throw new Error("it's far bigger than a MIDI file");
+    const r = smfRead(new Uint8Array(await f.arrayBuffer()));
+    const kit = sel === 0 || sel === 4;
+    mimp = { ...r, k: sel };
+    const sl = $("mimppart"); sl.replaceChildren();
+    r.parts.forEach((p, i) => sl.append(new Option(`${p.name} · channel ${p.ch + 1} · ${p.notes.length} notes`, String(i))));
+    const pick = r.parts.findIndex((p) => kit ? p.ch === 9 : p.ch !== 9);
+    sl.value = String(pick < 0 ? 0 : pick);
+    $("mimpbar").value = 1; $("mimpsnap").checked = false;
+    $("mimpbpm").checked = false; $("mimpbpm").disabled = !r.bpm; $("mimpfbpm").textContent = r.bpm || "none";
+    $("mimpwhat").textContent = `${f.name} into ${ROLE[sel]}'s pattern ${G ? "ABCDEF"[G.cur] || "" : ""} (it replaces what's there: UNDO brings it back).`;
+    mimpShow();
+    $("mimpdlg").showModal();
+  } catch (err) { toast("Couldn't read it: " + (err && err.message || err) + ".", 6000); }
+});
+for (const id of ["mimppart", "mimpbar", "mimpsnap"]) $(id).addEventListener(id === "mimpbar" ? "input" : "change", mimpShow);
+$("mimpform").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const go = e.submitter && e.submitter.value === "go";
+  $("mimpdlg").close();
+  if (!go || !mimp || !mimp.r || !node) return;
+  if ($("mimpbpm").checked && mimp.bpm) setBpm(mimp.bpm);
+  const k = mimp.k, n = mimp.r.steps.length;
+  const m = await new Promise((res) => { const id = "i" + (++sxId); pend.set(id, res); node.port.postMessage({ type: "mimport", id, k, steps: mimp.r.steps, len: mimp.r.len }); setTimeout(() => { if (pend.delete(id)) res({ rc: 9 }); }, 3000); });
+  if (m.rc === 0) { devUndo("IMPORT MIDI"); toast(`IMPORTED ${n} NOTES INTO ${ROLE[k]}`, 3000); setTimeout(async () => { await readTracks(); await readSteps(); drawAll(); }, 200); }
+  else toast(m.rc === 1 ? "STOP THE SONG FIRST, THEN IMPORT" : "NOTHING TO IMPORT", 3000);
+});
+// MIDI KEYBOARD (Dec 3: the main page's, here too): Web MIDI; a keyboard plays the picked channel (or LEAD) whatever its
+// MIDI channel (felucca_web.c web_midi_sel), its knobs' CCs as the device's. The button says what's going on and asks
+// again on a click; a note lights it. Asked for (quietly) when the Studio switches on
+let midiAccess = null, midiHitT = 0;
+function midiShow(text, cls, tip) { const b = $("midibtn"); b.textContent = text; b.className = "btn midib " + (cls || ""); b.title = tip; }
+function midiBind() {
+  if (!midiAccess) return;
+  const ins = [...midiAccess.inputs.values()].filter((i) => i.state !== "disconnected");
+  for (const input of ins)
+    input.onmidimessage = (e) => {
+      const d = e.data;
+      if (d.length >= 2 && d[0] >= 0x80 && d[0] < 0xF0) {
+        send({ type: "midi", data: [d[0], d[1], d[2] || 0] });
+        if ((d[0] & 0xF0) === 0x90 && d[2]) { $("midibtn").classList.add("hit"); clearTimeout(midiHitT); midiHitT = setTimeout(() => $("midibtn").classList.remove("hit"), 120); }
+      }
+    };
+  if (ins.length) midiShow(ins.length > 1 ? `${ins.length} KEYBOARDS` : (ins[0].name || "KEYBOARD").toUpperCase(), "ok",
+    "MIDI: " + ins.map((i) => i.name || "a keyboard").join(", ") + " connected. It plays the picked channel (or LEAD).");
+  else midiShow("NO KEYBOARD", "warn", "MIDI is allowed, but no keyboard is plugged in (or it's switched off). Plug it in: it's found by itself. Still nothing? Unplug it, plug it back in, then reload.");
+}
+async function midiOn(asked) {
+  if (!navigator.requestMIDIAccess) { midiShow("NO MIDI HERE", "warn", "This browser has no MIDI for web pages (Safari, and every browser on an iPhone or iPad). Chrome, Edge, Firefox or Brave on a computer have it."); return; }
+  try {
+    midiAccess = await navigator.requestMIDIAccess();
+    midiAccess.onstatechange = midiBind;
+    midiBind();
+  } catch {
+    midiAccess = null;
+    midiShow("ALLOW MIDI", "warn", (asked ? "MIDI wasn't allowed. " : "") + (/Firefox\//.test(navigator.userAgent)
+      ? "Firefox asks to add a small 'site permission' add-on for MIDI: click ALLOW MIDI and accept it (it's from Firefox itself)."
+      : "Click ALLOW MIDI and say yes when the browser asks. Said no before? Click the icon left of the address, allow MIDI, reload."));
+  }
+}
+$("midibtn").addEventListener("click", () => { if (!midiAccess) midiOn(true); else midiBind(); });
 // ------------------------------------------------------------------ SHARE (Ed, Dec 1: "I don't see a share option in the
 // studio"): the main page's package, word for word (index.html shareUpload / sharePackageSamples): the song (worklet
 // "share" -> packSong), the samples it plays (each cut to its trim; a tape's: where it came from), the locked FX pads
@@ -2847,40 +3084,60 @@ const fetchWasm = (f) => fetch(f).then((r) => { if (!r.ok) throw new Error(`${f}
 let wasmEarly = (WASM_SIMD ? fetchWasm("../felucca-simd.wasm").catch(() => fetchWasm("../felucca.wasm")) : fetchWasm("../felucca.wasm"));
 wasmEarly.catch(() => {});
 let smooth = false; try { smooth = localStorage.getItem("spelunkr-groovebox-smooth") === "on" || (localStorage.getItem("spelunkr-groovebox-smooth") === null && matchMedia("(pointer: coarse)").matches); } catch {}
+// the engine (Dec 3: also OPEN PROJECT's restart, with the file's memory): a fresh node on the running AudioContext
+let wasmBytes = null;
+async function bootNode(sectors, chime = true) {
+  const n = new AudioWorkletNode(ac, "felucca", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
+  await new Promise((res, rej) => {
+    n.port.onmessage = (e) => {
+      const m = e.data;
+      if (m.type === "ready") res();
+      else if (m.type === "error") rej(new Error(m.message));
+      else if (m.type === "frame") {
+        if (m.pk) meter(m.pk);
+        if (m.guide) { try { showGuide(JSON.parse(dec.decode(m.guide))); } catch (err) { console.warn(err); } }
+        if (m.sectors && !saveFlash(m.sectors)) toast("THIS BROWSER ISN'T KEEPING THE SAVES");
+      } else if (m.type === "sx") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m.out); } }
+      else if (m.type === "lead") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
+      else if (m.type === "gen") genReply(m);
+      else if (m.type === "jamkept") toast(m.n ? `KEPT: ${m.n} moves` : "NOTHING TO KEEP");
+      else if (m.type === "saved") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
+      else if (m.type === "share") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
+      else if (m.type === "info" || m.type === "snapshot" || m.type === "mimport") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
+    };
+    n.port.postMessage({ type: "load", wasm: wasmBytes, sectors, master: masterV, plain: 1, chime });
+  });
+  node = n;
+  n.connect(ac.destination);
+  send({ type: "noscreen", guideMs: 45 });
+  send({ type: "visible", on: true });
+  polSend(); samplesLoad();
+  send({ type: "jamrec", on: jamRec });
+  send({ type: "midisel", on: true });                   // (a MIDI keyboard: the picked channel)
+}
+// OPEN PROJECT: the old engine off, a new one on the file's memory (the samples, the pads and POLISH already stored)
+async function reboot(sectors) {
+  const old = node;
+  node = null;
+  if (old) { old.port.postMessage({ type: "off" }); old.disconnect(); old.port.onmessage = null; }
+  await bootNode(sectors, false);
+  undo.length = redo.length = 0;
+  await info(); await readTracks(); await readSteps(); await readSends();
+  await browserBuild();
+  drawAll(); chanShow();
+}
 async function switchOn() {
   const go = $("go"); go.disabled = true; go.textContent = "STARTING…";
   try {
     ac = new AudioContext({ sampleRate: 44100, latencyHint: smooth ? "playback" : "interactive" });
     const [wasm] = await Promise.all([wasmEarly.catch(() => fetchWasm("../felucca.wasm")), ac.audioWorklet.addModule("../worklet.js")]);
-    const n = new AudioWorkletNode(ac, "felucca", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
-    await new Promise((res, rej) => {
-      n.port.onmessage = (e) => {
-        const m = e.data;
-        if (m.type === "ready") res();
-        else if (m.type === "error") rej(new Error(m.message));
-        else if (m.type === "frame") {
-          if (m.pk) meter(m.pk);
-          if (m.guide) { try { showGuide(JSON.parse(dec.decode(m.guide))); } catch (err) { console.warn(err); } }
-          if (m.sectors && !saveFlash(m.sectors)) toast("THIS BROWSER ISN'T KEEPING THE SAVES");
-        } else if (m.type === "sx") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m.out); } }
-        else if (m.type === "lead") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
-        else if (m.type === "gen") genReply(m);
-        else if (m.type === "jamkept") toast(m.n ? `KEPT: ${m.n} moves` : "NOTHING TO KEEP");
-        else if (m.type === "saved") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
-        else if (m.type === "share") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
-      };
-      n.port.postMessage({ type: "load", wasm, sectors: loadFlash(), master: masterV, plain: 1, chime: true });
-    });
-    node = n;
-    n.connect(ac.destination);
-    send({ type: "noscreen", guideMs: 45 });
-    send({ type: "visible", on: true });
-    polSend(); samplesLoad();
-    send({ type: "jamrec", on: jamRec });
+    wasmBytes = wasm;
+    await bootNode(loadFlash());
     await ac.resume();
     await info(); await readTracks(); await readSteps(); await readSends();
     await browserBuild();
     $("start").hidden = true;
+    midiOn(false);
     setView(lay.view || "rack");
     setInterval(() => { if (!document.hidden && !dragging()) { readSteps(); leadRead(); } }, 1500);
     setInterval(() => { if (!document.hidden) readSends(); }, 4000);

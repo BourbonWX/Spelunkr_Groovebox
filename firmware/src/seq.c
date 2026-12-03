@@ -920,6 +920,9 @@ static void bank_start(void);
 static void seq_start(void)
 {
     uint32_t i;
+#if SPK_NU
+    ncap_start_seq();                               /* (the web build's EXPORT MIDI: its time 0) */
+#endif
 #if RONDO_LAYOUT
     bank_start();                                  /* (a pattern queued while stopped: it now) */
 #endif

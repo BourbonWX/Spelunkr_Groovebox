@@ -179,6 +179,9 @@ static void ph_key_on(uint32_t k, uint32_t note)
     }
     ph.stack[ph.n++] = (uint8_t)note;
     phantom_note(note);
+#if SPK_NU
+    ncap_note(NTRK, note, 100u);                       /* (LEAD, for the web build's EXPORT MIDI) */
+#endif
 }
 static void ph_key_off(uint32_t k)
 {
@@ -187,6 +190,9 @@ static void ph_key_off(uint32_t k)
         return;
     note = ph.key[k] - 1u;
     ph.key[k] = 0;
+#if SPK_NU
+    ncap_note(NTRK, note, 0);
+#endif
 #if SPK_NU
     if (k < PH_LIVE)
         lead_rec_key(note, 0);

@@ -1664,6 +1664,8 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
       <div class="ddm" id="ddfilem" role="menu" aria-label="File" hidden>
         <button class="btn ddi" id="saveproj" type="button" role="menuitem" title="Download everything saved here as a .spgb file">SAVE PROJECT<small>download a .spgb file</small></button>
         <label class="btn ddi" role="menuitem" tabindex="0" title="Open a .spgb project file"><input type="file" id="openproj" accept=".spgb,.phantom,.json,application/json,application/octet-stream" hidden>OPEN PROJECT<small>a .spgb file you saved</small></label>
+        <button class="btn ddi" id="midiout" type="button" role="menuitem" title="The song (or the pattern) as a MIDI file: every track's notes, for a DAW">EXPORT MIDI<small>the notes, for a DAW</small></button>
+        <label class="btn ddi" role="menuitem" tabindex="0" id="midiinlab" title="A MIDI file's notes into the picked track's pattern"><input type="file" id="midiin" accept=".mid,.midi,audio/midi,audio/x-midi" hidden>IMPORT MIDI<small>a .mid into the picked track</small></label>
       </div>
     </div>
     <div class="dd">
@@ -1950,13 +1952,13 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
 
 <dialog id="bouncedlg">
   <form method="dialog" id="bounceform">
-    <h2>EXPORT THE SONG</h2>
+    <h2 id="bouncetitle">EXPORT THE SONG</h2>
     <fieldset>
       <label><input type="radio" name="what" value="song" id="whatsong"> The song, once through</label>
       <label><input type="radio" name="what" value="pattern" id="whatpat" checked> The pattern, <input type="number" id="loops" min="1" max="64" value="4"> times</label>
       <small id="bouncelen"></small>
     </fieldset>
-    <fieldset>
+    <fieldset id="bouncewav">
       <label>Let it ring out for up to <input type="number" id="tail" min="0" max="20" value="4"> s</label>
       <label><input type="checkbox" id="fadeon"> Fade out over the last <input type="number" id="fadesec" min="1" max="30" value="6"> s</label>
       <label><input type="checkbox" id="stems"> Stems too: one WAV per track, in a zip</label>
@@ -1964,6 +1966,20 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
     </fieldset>
     <progress id="bounceprog" hidden></progress>
     <div class="buttons"><button class="btn" value="cancel" id="bouncecancel">CANCEL</button><button class="btn orange" value="go" id="bouncego">EXPORT</button></div>
+  </form>
+</dialog>
+<dialog id="mimpdlg">
+  <form method="dialog" id="mimpform">
+    <h2>IMPORT MIDI</h2>
+    <p id="mimpwhat" style="margin:0 0 8px"></p>
+    <fieldset>
+      <label>The part <select id="mimppart"></select></label>
+      <label>From bar <input type="number" id="mimpbar" min="1" max="999" value="1"></label>
+      <label><input type="checkbox" id="mimpsnap"> Snap every note onto its step</label>
+      <label><input type="checkbox" id="mimpbpm"> Set the tempo to the file's (<span id="mimpfbpm"></span> BPM)</label>
+      <small id="mimpinfo"></small>
+    </fieldset>
+    <div class="buttons"><button class="btn" value="cancel">CANCEL</button><button class="btn orange" value="go" id="mimpgo">IMPORT</button></div>
   </form>
 </dialog>
 <dialog id="newdlg">
@@ -2045,6 +2061,8 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
 import { midiKnob, packSong, unpackSong, STORE_AREAS } from "./worklet.js";
 import { wav24, zip } from "./bounce.js";
 import * as SPK from "./spk_samples.js";
+import { PROJ_FORMAT, PROJ_MAX, projSign, projVerify, projChecked, stamp, download as projDownload } from "./project.js";
+import { smfRead, stepsOf } from "./midifile.js";
 const $ = (id) => document.getElementById(id);
 const STORE = "spelunkr-groovebox-flash", POWER = "spelunkr-groovebox-power";
 
@@ -3709,24 +3727,7 @@ function ask(type) {
     send({ type, id });
   });
 }
-const stamp = () => { const d = new Date(), z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`; };
-const dlCap = window.claude?.use ? window.claude.use("downloads").catch(() => null) : Promise.resolve(null);
-async function download(blob, name) {
-  const cap = await dlCap;
-  if (cap) {                                         // (published as a claude.ai artifact: its downloads take zip and json)
-    if (/\.wav$/.test(name)) { blob = zip([{ name, data: await blob.arrayBuffer() }]); name = name.replace(/\.wav$/, ".zip"); }
-    else if (/\.(spgb|phantom)$/.test(name)) name += ".json";
-    try { await cap.save({ filename: name, data: blob }); } catch (e) { if (e && e.code !== "declined") studioSay("Couldn't save the file here (" + (e.code || e) + ")."); }
-    return;
-  }
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = name;
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-}
+const download = (blob, name) => projDownload(blob, name, studioSay);   // (project.js)
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 // RECORD: what you hear, live (30 minutes at most)
@@ -3770,7 +3771,15 @@ onPort = recPort;
 // EXPORT: the device cloned into a worker, played from the top faster than real time
 const dlg = $("bouncedlg");
 let bouncing = null;
+function bounceKind(kind) {                               // (EXPORT WAV and EXPORT MIDI share the dialog)
+  dlg.dataset.kind = kind;
+  $("bouncetitle").textContent = kind === "midi" ? "EXPORT MIDI" : "EXPORT THE SONG";
+  $("bouncewav").hidden = kind === "midi";
+}
+let bounceNext = "wav";
+$("midiout").addEventListener("click", () => { bounceNext = "midi"; $("bounce").click(); });
 $("bounce").addEventListener("click", () => {
+  bounceKind(bounceNext); bounceNext = "wav";
   if (!node || bouncing) return;
   $("bounceprog").hidden = true;
   $("bouncego").disabled = false;
@@ -3795,6 +3804,7 @@ $("bounceform").addEventListener("submit", async (e) => {
   const job = { song: $("whatsong").checked, loops: Math.max(1, Math.min(64, +$("loops").value || 1)), tail: Math.max(0, Math.min(20, +$("tail").value || 0)),
                 fade: $("fadeon").checked ? Math.max(1, Math.min(30, +$("fadesec").value || 6)) : 0,
                 stems: $("stems").checked, names: ROLE, base: `spelunkr-${stamp()}` };
+  if (dlg.dataset.kind === "midi") Object.assign(job, { kind: "midi", stems: false, names: [...ROLE, "LEAD"] });
   $("bouncego").disabled = true;
   const prog = $("bounceprog");
   prog.hidden = false;
@@ -3806,6 +3816,7 @@ $("bounceform").addEventListener("submit", async (e) => {
     if (m.type === "progress") { prog.max = m.of; prog.value = m.done + 0.5; $("bouncelen").textContent = `${m.what === "mix" ? "The mix" : "Stem: " + m.what}… ${mmss(m.seconds)}`; }
     else if (m.type === "done") {
       w.terminate(); bouncing = null; dlg.close();
+      if (job.kind === "midi") { download(new Blob([m.files[0].data], { type: "audio/midi" }), m.files[0].name); studioSay(`Exported the notes of ${mmss(m.seconds)} as MIDI: ${m.tracks} track${m.tracks > 1 ? "s" : ""}, drums on channel 10.`); return; }
       if (m.files.length === 1) download(new Blob([m.files[0].data], { type: "audio/wav" }), m.files[0].name);
       else download(zip(m.files), `${job.base}.zip`);
       studioSay(`Exported ${mmss(m.seconds)}${m.files.length > 1 ? ` with ${m.files.length - 1} stems` : ""}.`);
@@ -3816,6 +3827,51 @@ $("bounceform").addEventListener("submit", async (e) => {
     }
   };
   w.postMessage({ ...job, wasm: wasmBytes.slice(0), mem: snap.mem }, [snap.mem]);
+});
+
+// IMPORT MIDI (Ed, Dec 3): a .mid's part (a track and channel of it) into the picked track's pattern from a bar on, on
+// its 16th steps (each note's time kept as a nudge unless SNAP), held notes as ties, a kit's GM drums on its lanes; up
+// to 4 bars (64 steps); the pattern's LEN follows. Replaces the pattern: UNDO brings it back (felucca_web.c web_midi_import)
+let mimp = null;
+function mimpShow() {
+  if (!mimp) return;
+  const part = mimp.parts[+$("mimppart").value] || mimp.parts[0];
+  const r = stepsOf(part.notes, mimp.ppq, { bar: +$("mimpbar").value || 1, snap: $("mimpsnap").checked });
+  mimp.r = r;
+  $("mimpinfo").textContent = r.steps.length ? `${r.steps.length} notes onto ${r.len} steps (${r.len / 16} bar${r.len > 16 ? "s" : ""})` + (r.cut ? `; ${r.cut} past bar ${(+$("mimpbar").value || 1) + 4} left out` : "") + "." : "No notes from that bar on.";
+  $("mimpgo").disabled = !r.steps.length;
+}
+$("midiin").addEventListener("change", async (e) => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f || !node || !G) return;
+  if (G.lead && G.lead.f) { studioSay("Pick a track first (DRUMS, PERC or a SYNTH): LEAD records from the keys."); return; }
+  try {
+    if (f.size > 4 << 20) throw new Error("it's far bigger than a MIDI file");
+    const r = smfRead(new Uint8Array(await f.arrayBuffer()));
+    const kit = /KIT|DRUM/i.test(G.tracks[G.sel].engine || "") || G.sel === 0 || ROLE[G.sel] === "PERC";
+    mimp = { ...r, k: G.sel };
+    const sel = $("mimppart"); sel.replaceChildren();
+    r.parts.forEach((p, i) => sel.append(new Option(`${p.name} · channel ${p.ch + 1} · ${p.notes.length} notes`, String(i))));
+    const pick = r.parts.findIndex((p) => kit ? p.ch === 9 : p.ch !== 9);
+    sel.value = String(pick < 0 ? 0 : pick);
+    $("mimpbar").value = 1; $("mimpsnap").checked = false;
+    $("mimpbpm").checked = false; $("mimpbpm").disabled = !r.bpm; $("mimpfbpm").textContent = r.bpm || "none";
+    $("mimpwhat").textContent = `${f.name} into ${ROLE[G.sel]}'s pattern ${"ABCDEF"[G.cur] || ""} (it replaces what's there: UNDO brings it back).`;
+    mimpShow();
+    $("mimpdlg").showModal();
+  } catch (err) { studioSay("Couldn't read it: " + (err && err.message || err) + "."); }
+});
+for (const id of ["mimppart", "mimpbar", "mimpsnap"]) $(id).addEventListener(id === "mimpbar" ? "input" : "change", mimpShow);
+$("mimpform").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const go = e.submitter && e.submitter.value === "go";
+  $("mimpdlg").close();
+  if (!go || !mimp || !mimp.r || !node) return;
+  if ($("mimpbpm").checked && mimp.bpm) setBpm(mimp.bpm);
+  const id = ++askId, k = mimp.k, n = mimp.r.steps.length;
+  const prev = onPort;
+  onPort = (m) => { if (m.type === "mimport" && m.id === id) { onPort = prev; studioSay(m.rc === 0 ? `Imported ${n} notes into ${ROLE[k]}. UNDO takes it back.` : m.rc === 1 ? "Stop the song first, then import." : "Nothing to import."); } else if (prev) prev(m); };
+  send({ type: "mimport", id, k, steps: mimp.r.steps, len: mimp.r.len });
 });
 
 // ------------------------------------------------------------------ SAMPLES: the user's own (Ed, Nov 22 2026: "upload
@@ -5614,94 +5670,7 @@ idbAll().then((o) => {
 });
 smpShow();
 
-// SAVE / OPEN: the saves as a .spgb file (older saves were .phantom: OPEN still takes them)
-const PROJ_FORMAT = "phantom-tracker-flash";
-// SIGNED FILES (Ed, Nov 29 2026: "sign the file on creation and then verify a signed file on upload"): this browser
-// has its own key (ECDSA P-256, made on its first SAVE; the private half can't be read out of the browser, kept in
-// IndexedDB "spelunkr-groovebox-keys"); SAVE signs the file's contents (JSON.stringify of everything but "sig", as
-// UTF-8) and puts the signature and the public key in it ("sig": {alg, key, sig}). OPEN checks it: intact and signed
-// here ("signed by you"), intact and signed elsewhere (its key's short fingerprint, so you can tell whose it is), or
-// changed after it was signed (refused); an unsigned file (older saves, .phantom) asks first. What it proves: the
-// file is exactly as its signer's browser saved it. What it doesn't: that the signer is someone you can trust (anyone
-// can make a key), so OPEN still checks everything a file holds, signed or not (projChecked)
-const KEYDB = "spelunkr-groovebox-keys", SIG_ALG = { name: "ECDSA", namedCurve: "P-256" }, SIG_HASH = { name: "ECDSA", hash: "SHA-256" };
-const b64u = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-const unb64u = (t) => Uint8Array.from(atob(String(t).replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
-function keyDb(fn) {
-  return new Promise((res, rej) => {
-    const rq = indexedDB.open(KEYDB, 1);
-    rq.onupgradeneeded = () => rq.result.createObjectStore("keys");
-    rq.onerror = () => rej(rq.error);
-    rq.onsuccess = () => {
-      const tx = rq.result.transaction("keys", "readwrite"), st = tx.objectStore("keys");
-      fn(st, res, rej);
-      tx.onerror = () => rej(tx.error);
-    };
-  });
-}
-let myKey = null;
-async function signKey() {                                // {priv, jwk, fp}: this browser's, made once
-  if (myKey) return myKey;
-  let k = await keyDb((st, res) => { const g = st.get("sign"); g.onsuccess = () => res(g.result || null); g.onerror = () => res(null); }).catch(() => null);
-  if (!k) {
-    const pair = await crypto.subtle.generateKey(SIG_ALG, false, ["sign", "verify"]);
-    const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
-    k = { priv: pair.privateKey, jwk: { kty: jwk.kty, crv: jwk.crv, x: jwk.x, y: jwk.y } };
-    await keyDb((st, res) => { const p = st.put(k, "sign"); p.onsuccess = () => res(); p.onerror = () => res(); }).catch(() => {});
-  }
-  k.fp = await keyFp(k.jwk);
-  return (myKey = k);
-}
-async function keyFp(jwk) {                               // a key's short name: ABCD-1234 (the first 4 bytes of SHA-256 of x and y)
-  const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${jwk.x}.${jwk.y}`)));
-  const x = [...h.subarray(0, 4)].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase();
-  return `${x.slice(0, 4)}-${x.slice(4)}`;
-}
-async function projSign(body) {                           // the file's text: body + its signature
-  const text = JSON.stringify(body);
-  try {
-    const k = await signKey();
-    const sig = new Uint8Array(await crypto.subtle.sign(SIG_HASH, k.priv, new TextEncoder().encode(text)));
-    return { text: JSON.stringify({ ...body, sig: { alg: "ES256", key: k.jwk, sig: b64u(sig) } }), fp: k.fp };
-  } catch { return { text, fp: "" }; }                     // (no WebCrypto / IndexedDB here: saved unsigned)
-}
-// a file's signature: {state: "mine" | "theirs" | "none" | "bad", fp}
-async function projVerify(j) {
-  if (!j.sig) return { state: "none" };
-  const g = j.sig, body = { ...j };
-  delete body.sig;
-  try {
-    if (g.alg !== "ES256" || !g.key || g.key.kty !== "EC" || g.key.crv !== "P-256" || typeof g.sig !== "string") return { state: "bad" };
-    const pub = await crypto.subtle.importKey("jwk", { kty: "EC", crv: "P-256", x: g.key.x, y: g.key.y, ext: true }, SIG_ALG, false, ["verify"]);
-    const ok = await crypto.subtle.verify(SIG_HASH, pub, unb64u(g.sig), new TextEncoder().encode(JSON.stringify(body)));
-    if (!ok) return { state: "bad" };
-    const fp = await keyFp(g.key), mine = await signKey().catch(() => null);
-    return { state: mine && mine.fp === fp && mine.jwk.x === g.key.x && mine.jwk.y === g.key.y ? "mine" : "theirs", fp };
-  } catch { return { state: "bad" }; }
-}
-// everything a project file holds, checked before any of it goes in (signed or not): sectors only where the device
-// keeps them, 4 KB each; samples in the slots, at most 30 s, names and chops in range; the rest by their own readers
-const PROJ_MAX = 96 << 20;
-function projChecked(j) {
-  if (!j || typeof j !== "object" || j.format !== PROJ_FORMAT || !j.sectors || typeof j.sectors !== "object") throw new Error("not a groovebox project file");
-  const sectors = {};
-  for (const [off, t] of Object.entries(j.sectors)) {
-    const o = Number(off);
-    if (!/^\d+$/.test(off) || !STORE_AREAS.some(([a, e]) => o >= a && o + 4096 <= e && o % 4096 === 0) || typeof t !== "string" || t.length > 5464)
-      throw new Error("its memory isn't laid out like a groovebox's");
-    const u8 = Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
-    if (u8.length !== 4096) throw new Error("its memory isn't laid out like a groovebox's");
-    sectors[off] = u8;
-  }
-  const samples = [];
-  if (Array.isArray(j.samples)) for (const o of j.samples) {
-    if (!o || !(Number.isInteger(o.k) && o.k >= 0 && o.k < SPK.NSLOT) || typeof o.pcm16 !== "string") continue;
-    if (o.pcm16.length > Math.ceil(SPK.RATE * SPK.MAX_SECONDS * 2 / 3) * 4 + 8) throw new Error(`its sample ${o.k + 1} is longer than ${SPK.MAX_SECONDS} seconds`);
-    samples.push({ ...o, name: String(o.name || "").slice(0, 8),
-                   chops: Array.isArray(o.chops) ? o.chops.slice(0, 64) : o.chops, starts: Array.isArray(o.starts) ? o.starts.slice(0, 64) : o.starts });
-  }
-  return { sectors, samples: Array.isArray(j.samples) ? samples : null };
-}
+// SAVE / OPEN: the saves as a .spgb file (older saves were .phantom: OPEN still takes them): project.js signs and checks
 $("saveproj").addEventListener("click", async () => {
   if (!node) return;
   const m = await ask("save");
@@ -6923,9 +6892,10 @@ $("phkeys").addEventListener("click", () => {
 $("phmenu").addEventListener("click", () => phMenu(!document.body.classList.contains("phmenu")));
 $("phclose").addEventListener("click", () => phMenu(false));
 addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("phmenu") && !document.querySelector(".ddm:not([hidden])")) phMenu(false); });
-for (const id of ["newsong", "randsong", "recbtn", "bounce", "share", "codebtn", "playlistbtn", "saveproj", "helpbtn"])
+for (const id of ["newsong", "randsong", "recbtn", "bounce", "share", "codebtn", "playlistbtn", "saveproj", "helpbtn", "midiout"])
   $(id).addEventListener("click", () => { if (phOn) phMenu(false); });   // (a menu item that opens a pop-up or the tour: the sheet goes)
 $("openproj").addEventListener("change", () => { if (phOn) phMenu(false); });
+$("midiin").addEventListener("change", () => { if (phOn) phMenu(false); });
 {                                                         // swipe a card left or right for the next one
   let sx = 0, sy = 0, st = 0, ok = false;
   const NOSWIPE = ".pad, .fader, .pank, input, select, textarea, canvas, .guide, .strips, .pchips, .chips, .slots, .wavewrap, .stepper, .keys, .vknobs, .pknobs";

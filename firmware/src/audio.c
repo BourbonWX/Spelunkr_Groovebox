@@ -121,6 +121,9 @@ void fm1_alnk0_irq(void)                       /* via isr_alnk0 (hal/fm1_isr.S) 
             kb_out_tick = t0 + (HALF_FRAMES + b) * DAC_TICKS;   /* when this block plays (seq.c kb_lat) */
 #endif
             audio_block(o + 2u * b, CTL);
+#if SPK_NU
+            ncap_t += CTL;                          /* (the web build's EXPORT MIDI clock) */
+#endif
         }
         fm1_audio_ack_half();
         audio_halves++;

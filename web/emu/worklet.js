@@ -329,6 +329,14 @@ if (typeof registerProcessor === "function") {
       } else if (m.type === "touch") { if (ex.web_touch) ex.web_touch(m.phase, m.x, m.y);
       } else if (m.type === "midisel") { if (ex.web_midi_sel_set) ex.web_midi_sel_set(m.on ? 1 : 0);
       } else if (m.type === "recgo") { ex.web_rec_go(m.c);
+      } else if (m.type === "mimport") {              // IMPORT MIDI: a part's steps into track k's pattern (felucca_web.c web_midi_import)
+        let rc = 2;
+        if (ex.web_midi_import && Array.isArray(m.steps)) {
+          const n = Math.min(m.steps.length, ex.web_mimp_max()), b = new Uint8Array(ex.memory.buffer, ex.web_mimp_buf(), n * 5);
+          m.steps.slice(0, n).forEach((st, i) => { for (let j = 0; j < 5; j++) b[i * 5 + j] = st[j] & 255; });
+          rc = ex.web_midi_import(m.k >>> 0, n, m.len >>> 0);
+        }
+        this.port.postMessage({ type: "mimport", id: m.id, rc });
       } else if (m.type === "rectime") { if (ex.web_rec_timing) ex.web_rec_timing(m.lag >>> 0, m.snap ? 1 : 0);   // (seq.c rec_lag, rec_snap)
       } else if (m.type === "tempo") { ex.web_tempo(m.bpm);
       } else if (m.type === "swing") { ex.web_swing(m.v);

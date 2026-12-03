@@ -320,6 +320,13 @@ browser, in a SAVE file and in a song code, and heard in exports and stems. **NE
   shares it back, that's a new code, and yours still holds the song as you sent it.
 - **AUDIO ▸ EXPORT WAV** renders the song (or the pattern) to a WAV, with a WAV a track if you like. Tick
   **Fade out** to fade the last few seconds smoothly, so a looped pattern doesn't stop dead.
+- **FILE ▸ EXPORT MIDI** saves the song (or the pattern) as a MIDI file for a DAW: the notes every track plays, as
+  they play (swing, ratchets and your kept jam included), a MIDI track for each, the drums on channel 10 (GM drum notes),
+  LEAD last, at the song's tempo.
+- **FILE ▸ IMPORT MIDI** puts a MIDI file's notes into the picked track's pattern: pick the part (a track and channel of
+  the file), the bar to start from, and whether every note snaps onto its step (off: each keeps its own timing, as a
+  live take does). Up to 4 bars; held notes become ties, and on a kit the GM drums land on their lanes. It replaces
+  the pattern; **UNDO** brings it back.
 - **AUDIO ▸ RECORD LIVE** records what you hear, live, to a WAV (the AUDIO button turns red and counts; STOP
   RECORDING in the same menu saves it).
 - **FILE ▸ SAVE PROJECT** downloads everything as a project file, your samples too; **FILE ▸ OPEN PROJECT** loads one.
@@ -356,8 +363,12 @@ its controls on the right: ◀ ▶ cycle from the engine's own page to ENVELOPE,
 (JAM REC, KEEP THAT), four GLITCH pads (STUTTER, TUNNEL, JUMP, CRUSH: hold one, higher is more), **LATCH X/Y** and **LATCH GLITCH** under the X/Y pads (lit, a pad you let go of keeps its effect, so you can record a lead or play the FX KEYS over it; turn it off to let go), twelve FX KEYS (rolls, freeze, echo, filters, verb, STOP, octaves: hold one, the song glitches) and a two-octave keyboard for the picked channel (a kit: its drums from C2).
 
 It's the same groovebox underneath: the song you make in one view is in the other (each saves before switching), and
-so are your samples and POLISH. **LEAD** is the channel rack's last row: pick it and your keys play it (REC records each pattern's LEAD line), double-click it for its own piano roll, and the browser lists its sounds. Keep just one of them open at a time. Song codes, export and recording are on the main
-page.
+so are your samples and POLISH. **LEAD** is the channel rack's last row: pick it and your keys play it (REC records each pattern's LEAD line), double-click it for its own piano roll, and the browser lists its sounds. Keep just one of them open at a time.
+
+The Studio's FILE menu has **Save project** and **Open project** (the same signed .spgb files as the main page's),
+**Export WAV** (with stems), **Export MIDI** and **Import MIDI** (into the picked channel's pattern). The **MIDI**
+button at the top right connects a MIDI keyboard or pad controller: it plays the picked channel (or LEAD), and lights
+up as you play. RECORD LIVE and MIDI LEARN are on the main page.
 
 ## POWER USER
 

@@ -87,6 +87,23 @@ static void jam_poll(void);
 
 static uint8_t nor[0x100000];            /* the SPI NOR (erased: 0xFF) */
 #define SMP_USER_XIP(k) ((const uint8_t *)nor + SMP_USER_BASE + (k) * SMP_USER_SIZE)   /* eng_sample.c */
+/* EXPORT MIDI (Ed, Dec 3 2026: "tackle 2, then 1"): the notes the music plays, caught where every one goes (voice.c
+ * trk_note_on / trk_note_off: the tracks, sequenced, JAM's, a ratchet's; phantom.c ph_key_on / ph_key_off: LEAD), each
+ * at the device's own sample (audio.c: + CTL a block, VAPOR's slowing not in it), from the sequencer's start (seq.c
+ * seq_start: ncap_t0). The page's worker (midifile.js) renders a copy of the device and makes the file from them.
+ * ncap[i]: {time, track (NTRK: LEAD) | note << 8 | velocity << 16 (0: off)} */
+#define NCAP 65536u
+static uint32_t ncap[NCAP][2], ncap_n, ncap_t, ncap_t0;
+static uint8_t ncap_on, ncap_go;
+static void ncap_note(uint32_t k, uint32_t note, uint32_t vel)
+{
+    if (!ncap_on || !ncap_go || ncap_n >= NCAP)
+        return;
+    ncap[ncap_n][0] = ncap_t - ncap_t0;
+    ncap[ncap_n][1] = k | (note & 127u) << 8 | (vel > 127u ? 127u : vel) << 16;
+    ncap_n++;
+}
+static void ncap_start_seq(void) { if (ncap_on && !ncap_go) { ncap_go = 1; ncap_t0 = ncap_t; } }
 #define main hostsim_main
 #include "../../tests/hostsim.c"
 #undef main
@@ -2430,6 +2447,8 @@ EXPORT uint32_t web_pattern_frames(void)
     }
     return (uint32_t)(best / vap_speed() + 0.5);       /* (in the page's frames: SLOWED stretches it) */
 }
+/* the same in the device's own samples (EXPORT MIDI's clock: ncap) */
+EXPORT uint32_t web_pattern_dev_frames(void) { return (uint32_t)(web_pattern_frames() * vap_speed() + 0.5); }
 
 /* the clone: stop what plays, let it ring out (frames, the page's: the tails), the panel let go, no recording, the
  * internal clock; then (web_bounce_go) PLAY from the top: song 1 plays GLO > SONG once (the chain stops at its end:
@@ -2462,6 +2481,77 @@ EXPORT uint32_t web_bounce_go(uint32_t as_song, uint32_t mute)
     return 0;
 }
 EXPORT uint32_t web_ntrk(void) { return NTRK; }
+/* EXPORT MIDI's catch (ncap): on (cleared, waiting for the sequencer's start) / off; what was caught; a track a kit */
+EXPORT void web_ncap(uint32_t on) { ncap_on = (uint8_t)(on != 0); if (on) { ncap_n = 0; ncap_go = 0; } }
+EXPORT uint32_t web_ncap_n(void) { return ncap_n; }
+EXPORT uint32_t *web_ncap_buf(void) { return &ncap[0][0]; }
+EXPORT uint32_t web_trk_kit(uint32_t k) { return k < NTRK && drum_track(&trk[k]); }
+/* IMPORT MIDI (Ed, Dec 3): a file's notes into track k's pattern (the one playing: FREQ A..F), the page having put them
+ * on its steps (midifile.js): mimp[i] = {step, note, velocity, steps held, nudge + 8 (1/16 of a step, -8..+7)}, in
+ * step order. The pattern's LEN becomes len (1..NSTEP); what it held goes (UNDO brings it back: bank_snap). A kit: the
+ * eight lanes' notes as hits (an accent over 110), another drum a note of the step (4 at most); else up to 4 notes a
+ * step, held over the steps after it as TIEs (to the next note's step). 0 done, 1 not now (a song playing), 2 nothing */
+#define MIMP_MAX (NSTEP * 8u)
+static uint8_t mimp[MIMP_MAX][5];
+EXPORT uint8_t *web_mimp_buf(void) { return &mimp[0][0]; }
+EXPORT uint32_t web_mimp_max(void) { return MIMP_MAX; }
+EXPORT uint32_t web_midi_import(uint32_t k, uint32_t n, uint32_t len)
+{
+    track_t *t;
+    uint32_t i, j, kit, hold[NSTEP] = {0};
+    uint8_t used[NSTEP] = {0};
+    if (k >= NTRK || chain_busy())
+        return 1;
+    if (!n || n > MIMP_MAX)
+        return 2;
+    if (song.playing)
+        seq_stop();
+    t = &trk[k];
+    kit = (uint32_t)drum_track(t);
+    len = len < 1u ? 1u : len > NSTEP ? NSTEP : len;
+    bank_take(bank.cur);
+    BANK_SNAP(1u, bank.cur);                            /* (UNDO: the pattern as it was) */
+    memset(t->step, 0, sizeof t->step);                  /* (an empty step: all 0, as a cleared pattern's) */
+    t->p[P_SLEN] = (int16_t)len;
+    for (i = 0; i < n; i++) {
+        uint32_t at = mimp[i][0], note = mimp[i][1] & 127u, vel = mimp[i][2], lanes;
+        step_t *s;
+        if (at >= len || !vel)
+            continue;
+        s = &t->step[at];
+        if (!used[at]) {                                /* (the step's first note: its time) */
+            used[at] = 1;
+            step_set_nudge(s, (int32_t)mimp[i][4] - 8);
+        }
+        lanes = NLANE;
+        if (kit)
+            for (j = 0; j < NLANE; j++)
+                if (DRUM_LANE_NOTE[j] == note) { lanes = j; break; }
+        if (lanes < NLANE) {
+            s->hit |= (uint8_t)(1u << lanes);
+            if (vel > 110u)
+                s->acc |= (uint8_t)(1u << lanes);
+        } else {
+            for (j = 0; j < s->n && s->note[j] != note; j++)
+                ;
+            if (j == s->n && s->n < 4u)
+                s->note[s->n++] = (uint8_t)note;
+            if (vel > 110u)
+                s->flags |= SF_ACCENT;
+            if (!kit && mimp[i][3] > hold[at])
+                hold[at] = mimp[i][3];
+        }
+        if (vel > s->vel)
+            s->vel = (uint8_t)vel;
+    }
+    for (i = 0; i < len; i++)                           /* (held: TIEs over the empty steps after it) */
+        for (j = 1; j < hold[i] && i + j < len && !used[i + j]; j++)
+            t->step[i + j].time = ST_TIE;
+    t->seq_active = 1;
+    bank_take(bank.cur);
+    ui.force = 1;
+    return 0;
+}
 /* FEED k's place on the panel (core.h fd_pos: DRUMS PERC SYNTH 1-3) */
 EXPORT uint32_t web_feed_pos(uint32_t k) { return k < NTRK ? (uint32_t)fd_pos(k) : k; }
 /* for the studio's test (web/emu/studio_test.mjs): MENU > SYSTEM > RANDOM SONG (a song in GLO > SONG) */

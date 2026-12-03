@@ -4,6 +4,7 @@
 //   in:  {wasm: ArrayBuffer, mem: ArrayBuffer, song: bool, loops, tail (s), fade (s, 0 none), stems: bool, names: [NTRK by index]}
 //   out: {type: "progress", done, of, what} ... {type: "done", files: [{name, data: ArrayBuffer}], seconds} | {type: "error"}
 import { WASI_STUB } from "./worklet.js";
+import { smfWrite, notesOfCapture } from "./midifile.js";
 
 const BLOCK = 1024, QUIET = 1 / 8192;          // -78 dB: what counts as the music ringing out
 
@@ -159,10 +160,55 @@ export async function bounceRun(job, progress = () => {}) {
   return { files, seconds };
 }
 
+// EXPORT MIDI (Dec 3): the same copy of the device played from the top (the song once, or the pattern `loops` times),
+// every note it plays caught (felucca_web.c ncap: the tracks and LEAD, with swing, ratchets, JAM's notes), one MIDI track a
+// channel: kits on channel 10, the rest 1, 2, ... in the mixer's order, LEAD last. job.names: NTRK by index, then LEAD's
+export async function midiRun(job, progress = () => {}) {
+  const { instance } = await WebAssembly.instantiate(job.wasm, WASI_STUB);
+  ex = instance.exports;
+  ex._initialize();
+  memory = ex.memory;
+  snapshot = job.mem;
+  rate = ex.web_sample_rate();
+  restore();
+  ex.web_bounce_stop();
+  ringOut(rate * 8);
+  const ntrk = ex.web_ntrk(), bpm = ex.web_bpm(), kit = [...Array(ntrk).keys()].map((k) => !!ex.web_trk_kit(k));
+  ex.web_ncap(1);
+  const rc = ex.web_bounce_go(job.song ? 1 : 0, 0);
+  if (rc) throw new Error(rc === 1 ? "the song has no sections yet" : rc >= 3 ? `the song names pattern ${"ABCDEF"[rc - 3]}, which is empty` : "the song could not start");
+  const loop = ex.web_pattern_frames(), length = job.song ? rate * 60 * 30 : Math.max(1, job.loops) * loop;
+  let n = 0, started = false;
+  while (n < length) {
+    ex.web_render(BLOCK); n += BLOCK;
+    if (ex.web_playing()) started = true; else if (job.song && started) break;
+    if ((n & 0x3FFFF) < BLOCK) progress(0, 1, "notes", n / rate);
+  }
+  if (ex.web_playing()) ex.web_bounce_stop();
+  for (let i = 0; i < rate / BLOCK; i++) ex.web_render(BLOCK);    // (the notes' ends)
+  const cnt = ex.web_ncap_n(), cap = new Uint32Array(memory.buffer, ex.web_ncap_buf(), cnt * 2).slice();
+  ex.web_ncap(0);
+  if (!cnt) throw new Error("nothing played: the pattern is empty");
+  const end = job.song ? Infinity : Math.max(1, job.loops) * ex.web_pattern_dev_frames();   // (the device's samples)
+  const by = notesOfCapture(cap, { rate, bpm, end });
+  const order = [...Array(ntrk).keys()].sort((a, b) => ex.web_feed_pos(a) - ex.web_feed_pos(b));
+  const tracks = [];
+  let ch = 0;
+  for (const k of [...order, ntrk]) {
+    const notes = by.get(k);
+    if (!notes || !notes.length) continue;
+    const c = k < ntrk && kit[k] ? 9 : (ch === 9 ? ++ch : ch++);
+    tracks.push({ name: (job.names && job.names[k]) || (k === ntrk ? "LEAD" : `TRACK ${k + 1}`), ch: c & 15, notes });
+  }
+  const data = smfWrite({ bpm, name: job.title || "Spelunkr Groovebox", tracks });
+  progress(1, 1, "notes", n / rate);
+  return { files: [{ name: `${job.base}.mid`, data: data.buffer }], seconds: n / rate, tracks: tracks.length };
+}
+
 if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
   self.onmessage = async (e) => {
     try {
-      const r = await bounceRun(e.data, (done, of, what, seconds) => self.postMessage({ type: "progress", done, of, what, seconds }));
+      const r = await (e.data.kind === "midi" ? midiRun : bounceRun)(e.data, (done, of, what, seconds) => self.postMessage({ type: "progress", done, of, what, seconds }));
       self.postMessage({ type: "done", ...r }, r.files.map((f) => f.data));
     } catch (err) {
       self.postMessage({ type: "error", message: String(err && err.message || err) });
