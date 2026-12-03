@@ -495,19 +495,42 @@ static __attribute__((noinline)) int32_t rec_nudge(int32_t off, uint32_t period)
  * of the last one puts that step back (rec_release), so a short note stays one step.
  * A note recorded into another step ends the hold before (the step model ties the
  * notes of one step only). */
+/* Spelunkr (Ed, Dec 2 2026: "my samples don't stay locked in time"): rec_lag, the samples the player hears late (the
+ * browser's output delay: the page sets it, felucca_web.c web_rec_timing), is taken off a live note's time before it
+ * finds its step, maybe one before; rec_snap puts it on the step itself (no nudge). Both 0 on the device: as ever */
+static uint32_t rec_lag;
+static uint8_t rec_snap;
 static void rec_note(track_t *t, uint32_t note, uint32_t vel)
 {
     uint32_t len = t->p[P_SLEN] > 0 ? (uint32_t)t->p[P_SLEN] : 1u, idx = t->seq_idx % len, k;
     uint32_t period = div_samples((uint32_t)t->p[P_SDIV]), cur = step_samples(t, period, t->seq_idx);
-    uint32_t next = t->seq_pos > cur / 2u, sounds;
-    int32_t off = rec_nudge(t->seq_pos >= cur ? 0 : next ? -(int32_t)(cur - t->seq_pos) : (int32_t)t->seq_pos, period);
+    uint32_t pos = t->seq_pos, back = 0, lag = rec_lag, next, sounds;
+    int32_t off;
     step_t *s;
+    if (lag && pos < cur) {                          /* (heard late: back through the steps it was played against) */
+        while (lag > pos && back + 1u < len) {
+            lag -= pos;
+            back++;
+            idx = (idx + len - 1u) % len;
+            cur = step_samples(t, period, idx);
+            pos = cur;
+        }
+        pos = lag > pos ? 0u : pos - lag;
+    }
+    next = pos > cur / 2u;
+    off = rec_snap ? 0 : rec_nudge(pos >= cur ? 0 : next ? -(int32_t)(cur - pos) : (int32_t)pos, period);
     if (next)
         idx = (idx + 1u) % len;
     s = &t->step[idx];
     /* the step's notes play later in this pass (it is the next one, not played early yet, or the one playing whose
-     * nudge has not come yet): what sounds now must not play again there (rskip) */
-    sounds = next ? t->nd_fired != idx + 1u : t->nd_late != ND_NONE;
+     * nudge has not come yet): what sounds now must not play again there (rskip). One before the one playing has
+     * played this pass */
+    if (back > (next ? 1u : 0u))
+        sounds = 0;
+    else if (back)
+        sounds = t->nd_late != ND_NONE;
+    else
+        sounds = next ? t->nd_fired != idx + 1u : t->nd_late != ND_NONE;
     if (drum_track(t)) {                            /* DRUM: into the grid, no holds (hits) */
         uint32_t l = drum_lane(note);
         if (s->time != ST_NOTE || (!s->n && !s->hit)) {

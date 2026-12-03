@@ -158,6 +158,9 @@ header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; backg
 
 /* the dock: CHANNEL RACK, PIANO ROLL, MIXER, CHANNEL (FL's windows as tabs) */
 .tabs { display: flex; gap: 2px; align-items: stretch; }
+.transport .snapb { font-size: 15px; padding: 0 8px; letter-spacing: .04em; }
+.transport .snapb[aria-pressed="true"] { background: var(--orange); color: var(--night); }
+#smpmatch[aria-pressed="true"] { background: var(--yellow); color: var(--night); border-color: var(--yellow); }
 /* ARRANGE (Ed, Dec 2): the tabs and the chop pads wobble and drag; nothing plays or switches while it's on */
 #arrbar { position: fixed; left: 10px; right: 10px; margin: 0 auto; width: fit-content; bottom: 14px; z-index: 60; display: flex; gap: 12px; align-items: center; background: var(--yellow); color: var(--indigo); border: 3px solid var(--night); padding: 6px 8px 6px 14px; font: 19px var(--head); box-shadow: 0 6px 0 rgba(0,0,0,.4); max-width: calc(100vw - 20px); }
 #arrbar[hidden] { display: none; }
@@ -536,6 +539,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
     <button class="btn" type="button" id="playb" title="Play / stop (Space)" aria-label="Play">▶</button>
     <button class="btn" type="button" id="stopb" title="Stop" aria-label="Stop">■</button>
     <button class="btn" type="button" id="recb" title="Record what you play on the keys into the pattern of the picked channel (R)" aria-label="Record" aria-pressed="false">●</button>
+    <button class="btn snapb" type="button" id="snapb" aria-pressed="false" title="REC SNAP: what you record live lands right on its step (off: just where you played it, the browser's delay taken off)">SNAP</button>
   </div>
   <div class="lcd" id="pos" title="Where the song is: section · bar · step">—</div>
   <div class="val" title="Tempo: drag up or down, the wheel, or the arrows"><label for="bpm">TEMPO</label><output id="bpm">120</output>
@@ -597,6 +601,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
           <label class="smpf">NAME <input id="smpname" maxlength="8" spellcheck="false"></label>
           <label class="smpf">ROOT <select id="smproot"></select></label>
           <span class="smpf svol" id="smpvolbox" title="VOLUME: this sample's level, -24 dB to +12 dB (the wave shows it). Double-click the number for 0. Kept with the song, in files and codes.">VOLUME <button type="button" class="btn" id="smpvoldn" aria-label="Quieter">&#8722;</button><i id="smpvol">0 dB</i><button type="button" class="btn" id="smpvolup" aria-label="Louder">+</button></span>
+          <button type="button" class="btn" id="smpmatch" aria-pressed="false" title="MATCH TEMPO: the song's tempo set from this loop (1, 2, 4 or 8 bars), and the loop trimmed a hair to fit it exactly, so it stays with the drums. Lit: matched; again: as recorded">MATCH TEMPO</button>
           <span class="smpsep"></span>
           <span class="smpl">CHOPS</span>
           <button class="btn dim" type="button" data-auto="hits" title="A chop at each hit">AT THE HITS</button>
@@ -751,6 +756,22 @@ addEventListener("storage", (e) => {                     // (the main page open 
 const STORE = "spelunkr-groovebox-flash", POLKEY = "spelunkr-groovebox-polish";
 let ac = null, node = null, G = null;
 const send = (m) => { if (node) node.port.postMessage(m); };
+// the recorder's timing (Ed, Dec 2: "my samples don't stay locked in time"): what you play is heard late by the browser's
+// output delay, so a live hit lands that late; the engine takes it back off (seq.c rec_lag). REC SNAP puts each hit on
+// its step (rec_snap). Sent when it changes, or the audio starts again (both pages: one setting, this browser's)
+const RECSNAP_KEY = "spelunkr-groovebox-recsnap";
+let recSnap = false; try { recSnap = localStorage.getItem(RECSNAP_KEY) === "on"; } catch {}
+let recSig = "";
+function recTiming() {
+  if (!node || !ac) return;
+  const lag = Math.round(Math.max(0, Math.min(0.5, (ac.outputLatency || 0) + (ac.baseLatency || 0))) * 44100), sig = lag + "|" + recSnap;
+  if (node === recTiming.node && sig === recSig) return;
+  recTiming.node = node; recSig = sig;
+  node.port.postMessage({ type: "rectime", lag, snap: recSnap ? 1 : 0 });
+}
+setInterval(recTiming, 1000);
+function recSnapShow() { const b = document.getElementById("snapb"); if (b) b.setAttribute("aria-pressed", String(recSnap)); }
+function recSnapSet(on) { recSnap = !!on; try { localStorage.setItem(RECSNAP_KEY, recSnap ? "on" : "off"); } catch {} recSig = ""; recTiming(); recSnapShow(); }
 const pend = new Map(); let sxId = 0;
 const HDR = [0x7D, 0x46, 0x4C];
 // frames: [[cmd, ...args]], the replies' arguments (after the cmd byte) in order; an empty array where none came
@@ -1002,9 +1023,9 @@ function sharePackageSamples(mask) {
   const out = [];
   smp.forEach((s, k) => {
     if (!s || !((mask >>> k) & 1)) return;
-    if (s.src) { out.push({ k, name: s.name, root: s.root, vol: SPK.volOf(s.vol), chops: smpChops(s).map((c) => c.slice()), trim: s.trim.slice(), src: { ...s.src } }); return; }
+    if (s.src) { out.push({ k, name: s.name, root: s.root, vol: SPK.volOf(s.vol), chops: smpChops(s).map((c) => c.slice()), trim: s.trim.slice(), src: { ...s.src }, ...SPK.slotExtras(s) }); return; }
     const [a, b] = s.trim, st = SPK.toStored({ name: s.name, root: s.root, vol: s.vol, chops: smpChops(s).map(([x, y]) => [x - a, y - a]), pcm: s.pcm.subarray(a, b) });
-    out.push({ k, name: st.name, root: st.root, vol: st.vol, chops: st.chops, starts: st.starts, trim: [0, b - a], pcm16: SPK.b64of(new Uint8Array(st.pcm16.buffer)) });
+    out.push({ k, name: st.name, root: st.root, vol: st.vol, chops: st.chops, starts: st.starts, trim: [0, b - a], pcm16: SPK.b64of(new Uint8Array(st.pcm16.buffer)), ...SPK.slotExtras(s) });
   });
   return out;
 }
@@ -1100,6 +1121,7 @@ function setView(v) {
   slotsShow(); slotsLight();
 }
 document.querySelectorAll(".tab").forEach((t) => t.onclick = () => { if (!arranging) setView(t.dataset.v); });
+$("snapb").onclick = () => recSnapSet(!recSnap); recSnapShow();
 // ARRANGE (Ed, Dec 2): VIEW > Arrange: the window tabs drag into any order (kept with the layout); a chop pad dragged onto
 // another swaps which chops they play (kept with the sample: SPK pads). Off, everything plays and switches as before.
 let arranging = false;
@@ -2298,8 +2320,8 @@ function unstored(o) {
 function smpSend(k) {
   const s = smp[k];
   if (!s) { send({ type: "spk", k, data: null }); return; }
-  const [a, b] = s.trim, bu = SPK.buildSlot(s.pcm.subarray(a, b), smpChops(s).map(([x, y]) => [x - a, y - a]), s.root, undefined, SPK.volGain(s.vol));
-  send({ type: "spk", k, data: bu.data, meta: bu.meta, name: s.name });
+  const [a, b] = s.trim, bu = SPK.buildSlot(s.pcm.subarray(a, b), smpChops(s).map(([x, y]) => [x - a, y - a]), s.root, undefined, SPK.volGain(s.vol), s.fit);
+  send({ type: "spk", k, data: bu.data, meta: bu.meta, name: s.name, rate: bu.rate });
 }
 let smpT = 0, smpS = 0;
 // VOLUME (Ed, Dec 1): the slot's level, -24..+12 dB (spk_samples.js volOf / volGain; the classic page's the same)
@@ -2316,6 +2338,26 @@ $("smpvoldn").addEventListener("click", () => { const s = smp[smpSel]; if (s) sm
 $("smpvolup").addEventListener("click", () => { const s = smp[smpSel]; if (s) smpVolSet(SPK.volOf(s.vol) + 1); });
 $("smpvolbox").addEventListener("wheel", (e) => { const s = smp[smpSel]; if (!s) return; e.preventDefault(); smpVolSet(SPK.volOf(s.vol) + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
 $("smpvol").addEventListener("dblclick", () => smpVolSet(0));
+// MATCH TEMPO (Ed, Dec 2: a loop that drifts from the drums): the song's tempo set to the sample's whole bars (1, 2, 4
+// or 8), the nearest whole BPM, and the sample played that hair faster or slower (spk_samples.js matchTempo, fit: kept
+// with it, in files and codes) so it is those bars exactly. Lit, it's matched: again, it plays as recorded
+function smpMatchShow(s) {
+  const b = $("smpmatch"); if (!b) return;
+  const on = !!s && SPK.fitOf(s.fit) !== 1;
+  b.disabled = !s; b.setAttribute("aria-pressed", String(on));
+}
+function smpMatch() {
+  const s = smp[smpSel]; if (!s) return;
+  if (SPK.fitOf(s.fit) !== 1) { delete s.fit; smpChanged(smpSel, true); smpMatchShow(s); say2(`${s.name} plays as recorded again (the tempo stays ${bpmV}).`, true); return; }
+  const m = SPK.matchTempo(SPK.loopLen(s), bpmV);
+  if (!m) { say2(`${s.name} doesn't make whole bars at a tempo the groovebox plays (40 to 240): trim it to the loop first.`, true); return; }
+  setBpm(m.bpm);
+  if (Math.abs(m.fit - 1) > 1e-6) s.fit = m.fit; else delete s.fit;
+  smpChanged(smpSel, true); smpMatchShow(s);
+  const pct = Math.abs(m.fit - 1) * 100;
+  say2(`TEMPO ${m.bpm}: ${s.name} is ${m.bars} bar${m.bars > 1 ? "s" : ""}` + (pct >= 0.005 ? ` (${m.exact.toFixed(2)} BPM as recorded: played ${pct.toFixed(2)} % ${m.fit > 1 ? "faster" : "slower"} to fit).` : ", exactly.") + ` Start it on the first step and it stays with the drums.`, true);
+}
+$("smpmatch").addEventListener("click", smpMatch);
 function smpChanged(k, now) {
   smpShow();
   clearTimeout(smpT); clearTimeout(smpS);
@@ -2355,7 +2397,7 @@ function smpShow() {
   const s = smp[smpSel];
   $("smpname").value = s ? s.name : ""; $("smpname").disabled = !s;
   $("smproot").value = s ? s.root : 60; $("smproot").disabled = !s;
-  smpVolShow(s);
+  smpVolShow(s); smpMatchShow(s);
   document.querySelectorAll("#smpv [data-auto], #smpv [data-use], #smphear, #smpclear").forEach((b) => b.disabled = !s);
   $("smpuse").textContent = "PUT IT ON " + TRK_NAME[sel];
   if (!s && !$("smpinfo").dataset.busy) $("smpinfo").textContent = "An empty slot: LOAD A FILE, DIG A TAPE or DIG A CRATE.";

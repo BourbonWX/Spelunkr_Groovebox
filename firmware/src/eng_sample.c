@@ -339,6 +339,16 @@ static void sample_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, cons
     int32_t d16 = clamp(m->pitch16 + tune * 16 - z->root16 + wd - ((uint32_t)v->s[4] & SMP_ZI_BANKB ? 16 * SPK_BANK : 0),
                         -1536, 576);   /* <= 3 octaves up: bounded decode load */
     uint32_t r = pow2_q16(d16), stepq = (r >> 8) * (z->rate >> 8);   /* Q16 samples per output */
+#if SPK_NU
+    if ((uint32_t)v->s[4] & 0x8000u)                 /* a user sample: the rate in full (MATCH TEMPO's trim is finer
+                                                      * than the 1/128 steps above: felucca_web.c web_spk_rate) */
+    {
+        static uint32_t r0;                          /* (pow2_q16(0) is 65549, not 65536: 0.02 %, a millisecond in 5 s) */
+        if (!r0)
+            r0 = pow2_q16(0);
+        stepq = (uint32_t)((uint64_t)r * z->rate / r0);
+    }
+#endif
     int32_t lp = 4000 + ((clamp((p[P_E4] << 8) + m->cutoff - age * 48, 0, 127 << 8) * 28767) >> 15);
     int32_t sh = bits / 10;
     rn = v->ph[2] ^ (uint32_t)v->s[7] * 2654435761u;

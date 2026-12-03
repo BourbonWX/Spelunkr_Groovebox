@@ -228,6 +228,12 @@ Press **SAMPLES** in the side menu. There are 8 slots.
 **VOLUME** (beside NAME and ROOT) turns a sample up or down, −24 to +12 dB: handy for a tape that's too loud. The wave
 shows the new level (red where it would clip); it's kept with the sample, in project files and in song codes.
 
+**MATCH TEMPO** (beside VOLUME) is for a loop or a break you play whole: it works out how many bars it is (1, 2, 4 or 8)
+and sets the song's TEMPO to match, to the nearest whole BPM, then plays the loop that hair faster or slower (a fraction of
+a percent) so it lasts those bars exactly. Start it on the first step and it stays with the drums, pass after pass.
+It's lit while it's matched; press it again for the loop as recorded. **AT THE HITS** now starts each chop a millisecond
+before its hit, so chops played on the steps land right on them (an older sample: press AT THE HITS again).
+
 Your samples stay in this browser, and **FILE ▸ SAVE PROJECT** puts them in the project file. **SHARE** sends the ones your song
 plays along with its code.
 
@@ -379,3 +385,7 @@ with a MIDI keyboard on every system.
 **Crackles or dropouts?** Turn on **AUDIO ▸ SMOOTH AUDIO** and reload. The browser then keeps more sound ready, so a
 busy phone, a slower computer or USB / Bluetooth speakers don't break it up; the keys answer a little later. It's on
 by itself on phones and tablets.
+
+**Recording live:** you hear the groovebox a little late (the browser's delay; more with SMOOTH AUDIO), so you play a
+little late too. What you record has that delay taken off, so it lands where you meant it. **REC SNAP** (AUDIO menu;
+SNAP beside RECORD in the Studio) puts every hit you record right on its step instead, like an MPC's quantize.

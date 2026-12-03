@@ -65,7 +65,7 @@ export const SLOT_CAP = 704 * 1024;                // (felucca_web.c SPK_CAP: a 
 export const VOL_MIN = -24, VOL_MAX = 12;
 export const volOf = (v) => (Number.isFinite(+v) ? Math.max(VOL_MIN, Math.min(VOL_MAX, Math.round(+v))) : 0);
 export const volGain = (v) => Math.pow(10, volOf(v) / 20);
-export function buildSlot(pcm, chops, root, cap = SLOT_CAP, gain = 1) {
+export function buildSlot(pcm, chops, root, cap = SLOT_CAP, gain = 1, fit = 1) {
   if (gain !== 1) { const g = pcm.slice(); for (let i = 0; i < g.length; i++) g[i] *= gain; pcm = g; }   // (toInt16 clips)
   const c = chopsClean(chops.length && typeof chops[0] === "number" ? chopsOfStarts(chops, pcm.length) : chops, pcm.length);
   const blocks = [imaEncode(toInt16(pcm, 64))], meta = [pcm.length, Math.round(root * 16), c.length, 0];
@@ -87,13 +87,41 @@ export function buildSlot(pcm, chops, root, cap = SLOT_CAP, gain = 1) {
   const data = new Uint8Array(off);
   let o = 0;
   for (const b of blocks) { data.set(b, o); o += b.length + (b.length & 1); }
-  return { data, meta };
+  return { data, meta, rate: Math.round(32768 * fitOf(fit)) };
+}
+/* MATCH TEMPO (Ed, Dec 2: a loop that drifts from the drums): the whole bars a sample of len samples is, at a whole BPM.
+ * Of 1, 2, 4 or 8 bars (4/4) the one whose tempo is nearest bpm (the song's) inside 70..170, else nearest it; the BPM
+ * is that rounded, and fit the speed it's played at (fitOf: a percent or so) so it is those bars exactly */
+export const FIT_MIN = 0.9, FIT_MAX = 1.1;
+/* a loop's length: the whole file while its trim is the one it came in with (autoTrim cuts a quiet tail, and a loop's
+ * bars run to the file's end); the trimmed part once you've moved the trim yourself */
+export function loopLen(s) {
+  const t = s.trim || [0, s.pcm.length], a = autoTrim(s.pcm);
+  return t[0] === a[0] && t[1] === a[1] ? s.pcm.length : t[1] - t[0];
+}
+/* what a share code keeps of a slot besides its sound: the pads' order and MATCH TEMPO's trim, when they're set */
+export function slotExtras(s) { return { ...(padsOf(s.pads) ? { pads: s.pads.slice() } : {}), ...(fitOf(s.fit) !== 1 ? { fit: fitOf(s.fit) } : {}) }; }
+export function fitOf(f) { const v = +f; return Number.isFinite(v) && v >= FIT_MIN && v <= FIT_MAX ? v : 1; }
+export function matchTempo(len, bpm = 120, lo = 40, hi = 240) {
+  const sec = len / RATE;
+  if (!(sec > 0.2)) return null;
+  const opts = [1, 2, 4, 8].map((bars) => ({ bars, exact: bars * 240 / sec }));
+  const ins = opts.filter((o) => o.exact >= 70 && o.exact <= 170), pool = ins.length ? ins : opts;
+  const o = pool.reduce((m, x) => (Math.abs(x.exact - bpm) < Math.abs(m.exact - bpm) ? x : m));
+  const whole = Math.min(hi, Math.max(lo, Math.round(o.exact))), fit = whole / o.exact;
+  if (fit < FIT_MIN || fit > FIT_MAX) return null;
+  return { bars: o.bars, exact: o.exact, bpm: whole, fit };
 }
 
 /* slot k of the device (the wasm's exports) <- a built slot and a name; 0 ok, 1 refused (too long) */
 export function putSlot(ex, k, built, name) {
   ex.web_spk_clear(k);
   if (!built) return 0;
+  const rc = putSlotData(ex, k, built, name);
+  if (!rc && built.rate && ex.web_spk_rate) ex.web_spk_rate(k, built.rate);
+  return rc;
+}
+function putSlotData(ex, k, built, name) {
   if (built.data.length > ex.web_spk_cap()) return 1;
   new Uint8Array(ex.memory.buffer, ex.web_spk_data(k), built.data.length).set(built.data);
   new Uint32Array(ex.memory.buffer, ex.web_spk_meta(), built.meta.length).set(built.meta);
@@ -136,12 +164,25 @@ export function sliceTransients(pcm, max = 16, minGap = 0.08) {
     slow = slow * 0.85 + e[h] * 0.15;
   }
   cand.sort((a, b) => b[0] - a[0]);
-  const gap = minGap * RATE, picked = [0];
+  const first = attackAt(pcm, 256, 256), gap = minGap * RATE, picked = [first < 0.02 * RATE ? first : 0];   // (the first chop as tight)
   for (const [, at] of cand) {
     if (picked.length >= max) break;
-    if (picked.every((p) => Math.abs(p - at) >= gap)) picked.push(Math.max(0, at - 64));   // (a little before the hit)
+    if (picked.every((p) => Math.abs(p - at) >= gap)) picked.push(attackAt(pcm, at, hop));
   }
   return picked.sort((a, b) => a - b);
+}
+/* the attack in the window a rise was seen in (Ed, Dec 2: "my samples don't stay locked in time": a chop started up to
+ * 12 ms before its hit, a different amount each): the first sample over a fifth of the hit's peak (and well over the
+ * quiet before it), from the window before; a millisecond before that */
+export function attackAt(pcm, at, hop = 256) {
+  const a = Math.max(0, at - hop), b = Math.min(pcm.length, at + 2 * hop);
+  let pk = 0, fl = 0;
+  for (let i = a; i < b; i++) pk = Math.max(pk, Math.abs(pcm[i]));
+  for (let i = Math.max(0, a - hop); i < a; i++) fl = Math.max(fl, Math.abs(pcm[i]));
+  const th = Math.max(pk * 0.2, fl * 1.5);
+  let i = a; while (i < b && Math.abs(pcm[i]) <= th) i++;
+  if (i >= b) return Math.max(0, at - 64);
+  return Math.max(0, i - Math.round(0.001 * RATE));
 }
 
 /* where the sound is: from a little before the first sample over rel of the peak to the last one */
@@ -167,7 +208,7 @@ export function rootFromName(name) {
  * marks), pcm (Int16 at RATE, base64 in JSON)}; read back: chops null in one stored before end marks (the page makes them) */
 export function toStored(s) {
   return { name: s.name, root: s.root, vol: volOf(s.vol), chops: s.chops.map((c) => c.slice()), starts: s.chops.map((c) => c[0]), pcm16: toInt16(s.pcm, 0),
-           ...(padsOf(s.pads) ? { pads: s.pads.slice() } : {}) };
+           ...(padsOf(s.pads) ? { pads: s.pads.slice() } : {}), ...(fitOf(s.fit) !== 1 ? { fit: fitOf(s.fit) } : {}) };
 }
 /* the pads' order (Ed, Dec 2: /studio's ARRANGE): pads[p] = the chop pad p plays, a shuffle of 0..NSLICE-1; null: in order */
 export function padsOf(a) {
@@ -179,7 +220,7 @@ export function fromStored(o) {
   for (let i = 0; i < p16.length; i++) pcm[i] = p16[i] / 32768;
   return { name: String(o.name || ""), root: o.root ?? 60, vol: volOf(o.vol), starts: Array.isArray(o.starts) ? o.starts.slice() : [0],
            chops: Array.isArray(o.chops) ? o.chops.filter((c) => Array.isArray(c) && c.length === 2).map((c) => [+c[0], +c[1]]) : null, pcm,
-           ...(padsOf(o.pads) ? { pads: o.pads.slice() } : {}) };
+           ...(padsOf(o.pads) ? { pads: o.pads.slice() } : {}), ...(fitOf(o.fit) !== 1 ? { fit: fitOf(o.fit) } : {}) };
 }
 export function b64of(u8) { let s = ""; for (let i = 0; i < u8.length; i += 4096) s += String.fromCharCode.apply(null, u8.subarray(i, i + 4096)); return btoa(s); }
 export function u8of(b64) { return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); }

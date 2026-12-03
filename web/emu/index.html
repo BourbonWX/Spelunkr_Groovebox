@@ -421,6 +421,7 @@ body.boxpanel.mouseidle, body.boxpanel.mouseidle * { cursor: none !important; }
 
 /* MIDI LEARN (Ed, Nov 25): click a control, move a knob */
 #midilearn[aria-pressed="true"] { background: var(--yellow); color: var(--night); border-color: var(--litedge); }
+#smpmatch[aria-pressed="true"] { background: var(--yellow); color: var(--night); border-color: var(--yellow); }
 .mlbar { flex-wrap: wrap; gap: 8px; }
 .mlbar[hidden] { display: none !important; }
 #mlstat { color: var(--yellow); font-size: 19px; }
@@ -1647,6 +1648,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
         <button class="btn ddi" id="recbtn" type="button" role="menuitem" title="Record what you hear, live, to a WAV file"><span id="reclab">&#9679; RECORD LIVE</span><small>what you hear, to a WAV</small></button>
         <button class="btn ddi" id="bounce" type="button" role="menuitem" title="Render the song (or the pattern) to WAV, with stems if you like">EXPORT WAV<small>the song, with stems if you like</small></button>
         <button class="btn ddi" id="smoothbtn" type="button" role="menuitemcheckbox" aria-checked="false" title="Crackles or dropouts (a phone, a slower computer, USB or Bluetooth speakers)? Turn this on: the browser keeps more sound ready, at the cost of a little more delay on the keys. On by itself on phones. Takes effect when you reload.">SMOOTH AUDIO: OFF<small>a bigger buffer: no crackles, a bit more delay</small></button>
+        <button class="btn ddi" id="snapbtn" type="button" role="menuitemcheckbox" aria-checked="false" title="REC SNAP: what you record live lands right on its step. Off: just where you played it (the browser's delay is taken off either way)">REC SNAP: OFF<small>live hits land right on the step</small></button>
       </div>
     </div>
     <div class="dd">
@@ -1865,6 +1867,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
           <label class="fld">NAME <input id="smpname" maxlength="8" spellcheck="false" autocomplete="off"></label>
           <label class="fld">ROOT <select id="smproot" title="The note the sample plays at its own pitch (as a synth)"></select></label>
           <span class="fld svol" id="smpvolbox">VOLUME <button type="button" class="btn quiet" id="smpvoldn" aria-label="Quieter">&#8722;</button><i id="smpvol">0 dB</i><button type="button" class="btn quiet" id="smpvolup" aria-label="Louder">+</button></span>
+          <button type="button" class="btn quiet" id="smpmatch" aria-pressed="false" title="MATCH TEMPO: the song's tempo set from this loop (1, 2, 4 or 8 bars), and the loop trimmed a hair to fit it exactly, so it stays with the drums. Lit: matched; again: as recorded">MATCH TEMPO</button>
           <button class="btn quiet" type="button" id="smpclear">CLEAR SLOT</button>
         </div>
         <div class="wavewrap"><canvas id="smpwave" height="160" aria-label="The waveform: drag the orange edges to trim, click to add a chop, drag a chop's start (yellow) or end (pink) to move it, double-click either to remove the chop"></canvas>
@@ -3637,6 +3640,22 @@ async function switchOn(withSong) {
     say("Could not start: " + (err && err.message || err) + (window.isSecureContext ? "" : ". The page must be served over https") + ". A current Chrome, Edge, Firefox or Safari should work.");
   }
 }
+// the recorder's timing (Ed, Dec 2: "my samples don't stay locked in time"): what you play is heard late by the browser's
+// output delay, so a live hit lands that late; the engine takes it back off (seq.c rec_lag). REC SNAP puts each hit on
+// its step (rec_snap). Sent when it changes, or the audio starts again (both pages: one setting, this browser's)
+const RECSNAP_KEY = "spelunkr-groovebox-recsnap";
+let recSnap = false; try { recSnap = localStorage.getItem(RECSNAP_KEY) === "on"; } catch {}
+let recSig = "";
+function recTiming() {
+  if (!node || !ac) return;
+  const lag = Math.round(Math.max(0, Math.min(0.5, (ac.outputLatency || 0) + (ac.baseLatency || 0))) * 44100), sig = lag + "|" + recSnap;
+  if (node === recTiming.node && sig === recSig) return;
+  recTiming.node = node; recSig = sig;
+  node.port.postMessage({ type: "rectime", lag, snap: recSnap ? 1 : 0 });
+}
+setInterval(recTiming, 1000);
+function recSnapShow() { const b = document.getElementById("snapbtn"); if (!b) return; b.setAttribute("aria-checked", String(recSnap)); b.firstChild.textContent = "REC SNAP: " + (recSnap ? "ON" : "OFF"); }
+function recSnapSet(on) { recSnap = !!on; try { localStorage.setItem(RECSNAP_KEY, recSnap ? "on" : "off"); } catch {} recSig = ""; recTiming(); recSnapShow(); }
 async function restart(sectors, song) {
   const old = node;
   node = null;
@@ -3882,7 +3901,7 @@ const smpChops = (s) => {
 };
 function smpBuilt(s) {
   const [a, b] = s.trim;
-  return SPK.buildSlot(s.pcm.subarray(a, b), smpChops(s).map(([x, y]) => [x - a, y - a]), s.root, undefined, SPK.volGain(s.vol));
+  return SPK.buildSlot(s.pcm.subarray(a, b), smpChops(s).map(([x, y]) => [x - a, y - a]), s.root, undefined, SPK.volGain(s.vol), s.fit);
 }
 // VOLUME (Ed, Dec 1: "the KMart sample ... is way to loud"): the slot's level, -24..+12 dB, 1 dB a step; the wave shows it
 function smpVolPeak(s) {                                 // the trimmed part's loudest, at its VOLUME (above 1: it clips)
@@ -3918,7 +3937,7 @@ function smpSend(k, port = node && node.port) {
   const s = smp[k];
   if (!s) { port.postMessage({ type: "spk", k, data: null }); return; }
   const b = smpBuilt(s);
-  port.postMessage({ type: "spk", k, data: b.data, meta: b.meta, name: s.name });
+  port.postMessage({ type: "spk", k, data: b.data, meta: b.meta, name: s.name, rate: b.rate });
 }
 let smpShowF = 0;
 function smpChanged(k, now) {                       // an edit: drawn next frame, the device and the browser's copy soon after
@@ -3956,7 +3975,7 @@ function smpShow() {
   $("smpname").value = s ? s.name : "";
   $("smpname").disabled = $("smproot").disabled = $("smpclear").disabled = !s;
   if (s) $("smproot").value = s.root;
-  smpVolShow(s);
+  smpVolShow(s); smpMatchShow(s);
   const chips = $("smpchips");
   chips.innerHTML = "";
   {                                                       // (▶ ALL and STOP always there, greyed when they've nothing to do: Ed, Nov 30
@@ -4249,6 +4268,26 @@ $("smpname").addEventListener("input", () => {
   smpChanged(smpSel);
 });
 $("smproot").addEventListener("change", () => { const s = smp[smpSel]; if (s) { s.root = +$("smproot").value; smpChanged(smpSel); } });
+// MATCH TEMPO (Ed, Dec 2: a loop that drifts from the drums): the song's tempo set to the sample's whole bars (1, 2, 4
+// or 8), the nearest whole BPM, and the sample played that hair faster or slower (spk_samples.js matchTempo, fit: kept
+// with it, in files and codes) so it is those bars exactly. Lit, it's matched: again, it plays as recorded
+function smpMatchShow(s) {
+  const b = $("smpmatch"); if (!b) return;
+  const on = !!s && SPK.fitOf(s.fit) !== 1;
+  b.disabled = !s; b.setAttribute("aria-pressed", String(on));
+}
+function smpMatch() {
+  const s = smp[smpSel]; if (!s) return;
+  if (SPK.fitOf(s.fit) !== 1) { delete s.fit; smpChanged(smpSel, true); smpMatchShow(s); ($("smpinfo").textContent = `${s.name} plays as recorded again (the tempo stays ${sbBpm}).`); return; }
+  const m = SPK.matchTempo(SPK.loopLen(s), sbBpm);
+  if (!m) { ($("smpinfo").textContent = `${s.name} doesn't make whole bars at a tempo the groovebox plays (40 to 240): trim it to the loop first.`); return; }
+  setBpm(m.bpm);
+  if (Math.abs(m.fit - 1) > 1e-6) s.fit = m.fit; else delete s.fit;
+  smpChanged(smpSel, true); smpMatchShow(s);
+  const pct = Math.abs(m.fit - 1) * 100;
+  ($("smpinfo").textContent = `TEMPO ${m.bpm}: ${s.name} is ${m.bars} bar${m.bars > 1 ? "s" : ""}` + (pct >= 0.005 ? ` (${m.exact.toFixed(2)} BPM as recorded: played ${pct.toFixed(2)} % ${m.fit > 1 ? "faster" : "slower"} to fit).` : ", exactly.") + ` Start it on the first step and it stays with the drums.`);
+}
+$("smpmatch").addEventListener("click", smpMatch);
 $("smpvoldn").addEventListener("click", () => { const s = smp[smpSel]; if (s) smpVolSet(SPK.volOf(s.vol) - 1); });
 $("smpvolup").addEventListener("click", () => { const s = smp[smpSel]; if (s) smpVolSet(SPK.volOf(s.vol) + 1); });
 $("smpvolbox").addEventListener("wheel", (e) => { const s = smp[smpSel]; if (!s) return; e.preventDefault(); smpVolSet(SPK.volOf(s.vol) + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
@@ -5797,12 +5836,12 @@ function sharePackageSamples(mask) {
   smp.forEach((s, k) => {
     if (!s || !((mask >>> k) & 1)) return;
     if (s.src) {                                          // (a tape's: where it came from, not the sound)
-      out.push({ k, name: s.name, root: s.root, vol: SPK.volOf(s.vol), chops: smpChops(s).map((c) => c.slice()), trim: s.trim.slice(), src: { ...s.src } });
+      out.push({ k, name: s.name, root: s.root, vol: SPK.volOf(s.vol), chops: smpChops(s).map((c) => c.slice()), trim: s.trim.slice(), src: { ...s.src }, ...SPK.slotExtras(s) });
       return;
     }
     const [a, b] = s.trim, cut = { name: s.name, root: s.root, chops: smpChops(s).map(([x, y]) => [x - a, y - a]), pcm: s.pcm.subarray(a, b) };
     const st = SPK.toStored(cut);
-    out.push({ k, name: st.name, root: st.root, vol: SPK.volOf(s.vol), chops: st.chops, starts: st.starts, trim: [0, b - a], pcm16: SPK.b64of(new Uint8Array(st.pcm16.buffer)) });
+    out.push({ k, name: st.name, root: st.root, vol: SPK.volOf(s.vol), chops: st.chops, starts: st.starts, trim: [0, b - a], pcm16: SPK.b64of(new Uint8Array(st.pcm16.buffer)), ...SPK.slotExtras(s) });
   });
   return out;
 }
@@ -5983,6 +6022,7 @@ function smoothShowState() {
   b.firstChild.textContent = "SMOOTH AUDIO: " + (smoothOn ? "ON" : "OFF");
   b.setAttribute("aria-checked", String(smoothOn));
 }
+$("snapbtn").addEventListener("click", () => recSnapSet(!recSnap)); recSnapShow();
 $("smoothbtn").addEventListener("click", () => {
   smoothOn = !smoothOn;
   try { localStorage.setItem(SMOOTHKEY, smoothOn ? "on" : "off"); } catch {}
@@ -6648,7 +6688,7 @@ async function plPlay(i) {
         const sm = await sampleOf(s);
         if (!sm || run !== pl.run) continue;
         const b = smpBuilt(sm);
-        n.port.postMessage({ type: "spk", k: s.k, data: b.data, meta: b.meta, name: sm.name });
+        n.port.postMessage({ type: "spk", k: s.k, data: b.data, meta: b.meta, name: sm.name, rate: b.rate });
       } catch {}
     }
     if (o.pads && Array.isArray(o.pads.p))                         // (its locked FX pads)

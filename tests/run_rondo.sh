@@ -38,6 +38,8 @@ build/host/genesis_test
 ${CC:-cc} -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o build/host/m6_test tests/m6_test.c -lm   # M6: the jitter, the starfield
 build/host/m6_test
 ${CC:-cc} -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o build/host/finish_test tests/finish_test.c -lm   # VOICES, SCRAMBLE, the last pieces
+${CC:-cc} -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o build/host/rec_timing_test tests/rec_timing_test.c -lm   # live REC: the browser's delay, SNAP
+build/host/rec_timing_test
 build/host/finish_test
 ${CC:-cc} -O1 -w -Ibuild/gen -Ifirmware/src -Itests -o build/host/v010_test tests/v010_test.c -lm   # 0.10: per-step pan, PERC, B sides
 build/host/v010_test

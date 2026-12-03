@@ -86,7 +86,12 @@ export async function packSong(song) {
 }
 /* a user sample into slot k (felucca_web.c web_spk_*; web/emu/spk_samples.js putSlot, inline: no imports in here):
  * data null clears it. 0 ok, 1 refused */
-export function spkPut(ex, k, data, meta, name) {
+export function spkPut(ex, k, data, meta, name, rate) {
+  const rc = spkPutData(ex, k, data, meta, name);
+  if (!rc && data && rate && ex.web_spk_rate) ex.web_spk_rate(k, rate);   // (MATCH TEMPO's trim)
+  return rc;
+}
+function spkPutData(ex, k, data, meta, name) {
   ex.web_spk_clear(k);
   if (!data) return 0;
   if (data.length > ex.web_spk_cap()) return 1;
@@ -324,11 +329,12 @@ if (typeof registerProcessor === "function") {
       } else if (m.type === "touch") { if (ex.web_touch) ex.web_touch(m.phase, m.x, m.y);
       } else if (m.type === "midisel") { if (ex.web_midi_sel_set) ex.web_midi_sel_set(m.on ? 1 : 0);
       } else if (m.type === "recgo") { ex.web_rec_go(m.c);
+      } else if (m.type === "rectime") { if (ex.web_rec_timing) ex.web_rec_timing(m.lag >>> 0, m.snap ? 1 : 0);   // (seq.c rec_lag, rec_snap)
       } else if (m.type === "tempo") { ex.web_tempo(m.bpm);
       } else if (m.type === "swing") { ex.web_swing(m.v);
       } else if (m.type === "key") { ex.web_key(m.root, m.scale, m.snap ? 1 : 0);
       } else if (m.type === "cue") { ex.web_cue(m.p);
-      } else if (m.type === "spk") { this.port.postMessage({ type: "spk", k: m.k, rc: spkPut(ex, m.k, m.data, m.meta, m.name) });
+      } else if (m.type === "spk") { this.port.postMessage({ type: "spk", k: m.k, rc: spkPut(ex, m.k, m.data, m.meta, m.name, m.rate) });
       } else if (m.type === "spkuse") { ex.web_spk_use(m.k, m.mode);
       } else if (m.type === "chopfx") { if (ex.web_chop_fx) ex.web_chop_fx(m.bank, m.id, m.v | 0);   // (a chop bank's effects)
       } else if (m.type === "choppad") { if (ex.web_chop_pad) ex.web_chop_pad(m.note, m.vel);   // (PADS: a chop on the picked track)

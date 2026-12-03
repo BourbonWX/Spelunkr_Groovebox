@@ -1469,6 +1469,23 @@ EXPORT uint32_t web_spk_commit(uint32_t k)
     }
     return 0;
 }
+/* MATCH TEMPO (Ed, Dec 2 2026): slot k's speed, Q16 of its 22.05 kHz over 44.1 kHz (32768: as recorded), a trim of a
+ * percent or so so a loop is whole bars at a whole BPM; every zone of the slot, the chops and their REV too */
+EXPORT void web_spk_rate(uint32_t k, uint32_t rate)
+{
+    uint32_t i;
+    k %= SPK_NU;
+    rate = rate < 29491u ? 29491u : rate > 36045u ? 36045u : rate;   /* (+-10 %) */
+    usr_zone[k][0].rate = rate;
+    for (i = 0; i < SMP_UZ; i++)
+        usr_zone[SPK_NU + k][i].rate = usr_rzone[k][i].rate = rate;
+}
+/* the recorder's timing (seq.c rec_lag, rec_snap): the samples the page's audio is heard late by; SNAP on the step */
+EXPORT void web_rec_timing(uint32_t lag, uint32_t snap)
+{
+    rec_lag = lag > 22050u ? 22050u : lag;
+    rec_snap = snap ? 1u : 0u;
+}
 static void spk_boot(void)
 {
     uint32_t k;

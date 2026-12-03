@@ -5,7 +5,7 @@
 //   node web/emu/spk_user_test.mjs [build/emu/felucca.wasm]
 import fs from "fs";
 import { WASI_STUB } from "./worklet.js";
-import { RATE, volGain, volOf, toStored, fromStored, buildSlot, putSlot, sliceEqual, sliceTransients, rootFromName, chopHits, chopEqual, chopsOfStarts } from "./spk_samples.js";
+import { RATE, volGain, volOf, toStored, fromStored, buildSlot, putSlot, matchTempo, fitOf, attackAt, sliceEqual, sliceTransients, rootFromName, chopHits, chopEqual, chopsOfStarts } from "./spk_samples.js";
 
 const wasm = fs.readFileSync(process.argv[2] || new URL("../../build/emu/felucca.wasm", import.meta.url).pathname);
 let fails = 0;
@@ -233,5 +233,34 @@ check(putSlot(ex, 1, big, "big") === 1 && ex.web_spk_used(1) === 0, "70 s: refus
 
 check(sliceTransients(pcm, 8).length === 4, `transients: the four hits found (${sliceTransients(pcm, 8).join(" ")})`);
 check(rootFromName("piano_C4.wav") === 60 && rootFromName("Bass F#2") === 42 && rootFromName("loop") === 60, "a root from a file name");
+// MATCH TEMPO (Dec 2): a loop's whole bars at a whole BPM, and the slot played that hair off so it lasts them exactly
+{
+  const L = Math.round(2 * 240 / 93.6 * RATE), m = matchTempo(L, 120);
+  check(m && m.bars === 2 && m.bpm === 94 && Math.abs(m.fit - 94 / 93.6) < 1e-4, `MATCH TEMPO: 2 bars at 93.6 BPM -> 94 (${m && m.bpm}), ${m && ((m.fit - 1) * 100).toFixed(2)} % faster`);
+  check(matchTempo(Math.round(240 / 128 * RATE), 120).bpm === 128 && matchTempo(Math.round(4 * 240 / 86 * RATE), 90).bars === 4, "MATCH TEMPO: a bar at 128, 4 bars at 86");
+  check(matchTempo(100) === null && fitOf(1.5) === 1 && fitOf("x") === 1, "MATCH TEMPO: too short none; a fit out of range plays as recorded");
+  check(fromStored(toStored({ name: "L", root: 60, chops: [], pcm: new Float32Array(400), fit: m.fit })).fit === m.fit, "MATCH TEMPO: the fit kept with the sample");
+  // in the engine: a click at the loop's start and its last sample, as one chop; the second click where 2 bars at 94 end
+  const e3 = await device(), pcm = new Float32Array(L);
+  for (let i = 0; i < 40; i++) { pcm[i] = 0.9 * (i & 1 ? -1 : 1); pcm[L - 40 + i] = 0.9 * (i & 1 ? -1 : 1); }
+  const endAt = (built) => {
+    putSlot(e3, 0, built, "loop"); e3.web_track(1); for (let i = 0; i < 20; i++) e3.web_render(128);
+    e3.web_spk_use(0, 1); for (let i = 0; i < 200; i++) e3.web_render(128);
+    const x = hear(e3, 1, 48, L / RATE + 0.5);
+    let first = -1, last = -1;
+    for (let i = 0; i < x.length; i++) if (Math.abs(x[i]) > 0.05) { if (first < 0) first = i; if (i > first + 44100) { last = i; break; } }
+    return last - first;
+  };
+  const plain = endAt(buildSlot(pcm, [[0, L]], 60)), fitted = endAt(buildSlot(pcm, [[0, L]], 60, undefined, 1, m.fit));
+  const want = 2 * 240 / 94 * 44100, asRec = (L - 40) / RATE * 44100;
+  check(Math.abs(plain - asRec) < 20 && Math.abs(fitted - plain / m.fit) < 12,
+    `MATCH TEMPO in the engine: the loop's end ${fitted} samples in (2 bars at 94: ${Math.round(want * (L - 40) / L)}), as recorded ${plain} (${Math.round(asRec)})`);
+}
+// the chops' starts: a millisecond before each hit, not anywhere in a 12 ms window (Dec 2: "don't stay locked in time")
+{
+  const x = new Float32Array(RATE); for (let i = 3000; i < 6000; i++) x[i] = Math.exp(-(i - 3000) / 500) * 0.8 * Math.sin(i * 0.4);
+  const a = attackAt(x, 3072);
+  check(a >= 3000 - 30 && a <= 3000, `a chop starts at the attack (${a}, the hit at 3000)`);
+}
 console.log(fails ? `${fails} FAILED` : "all ok");
 process.exit(fails ? 1 : 0);
