@@ -510,6 +510,15 @@ footer .credits a { color: var(--soft); }
 
 dialog { border: 4px solid var(--rule); box-shadow: 0 0 0 3px var(--night); padding: 18px 20px; max-width: 30em; background: var(--panel); color: var(--ink); }
 dialog::backdrop { background: rgba(11, 5, 48, .7); }
+.crashdlg { max-width: 40em; }
+.crashdlg .crashtext { width: 100%; box-sizing: border-box; font: 13px/1.3 ui-monospace, monospace; background: var(--night); color: var(--ink); border: 2px solid var(--rule2); resize: vertical; }
+.crashdlg .crashsay { min-height: 1.2em; color: var(--yellow); margin: 6px 0; }
+.crashdlg .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.offering > #go, .offering > #gobare { display: none; }
+.safestart { max-width: 30em; margin: 0 auto 10px; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.safestart p { flex-basis: 100%; margin: 0 0 4px; color: var(--yellow); }
+.safebar { position: sticky; top: 0; z-index: 60; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 6px 12px; background: var(--night); color: var(--ink); border-bottom: 3px solid var(--yellow); }
+.safebar b { color: var(--yellow); }
 dialog h2 { margin: 0 0 10px; font: 30px var(--head); color: var(--yellow); font-weight: normal; }
 dialog fieldset { border: 0; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; }
 #gendlg { max-width: 640px; }
@@ -1676,6 +1685,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
         <a class="btn ddi" id="guidebtn" href="guide.html" target="_blank" rel="noopener" role="menuitem" title="The guide, in a new tab">GUIDE<small>the written guide, new tab</small></a>
         <a class="btn ddi" id="manualbtn" href="manual.html" target="_blank" rel="noopener" role="menuitem" title="The manual: the device under the hood">MANUAL<small>every page and setting</small></a>
         <a class="btn ddi" id="termsbtn" href="terms.html" target="_blank" rel="noopener" role="menuitem" title="What you can do with it, where your songs are kept, what a shared song sends">TERMS &amp; PRIVACY<small>in plain words, new tab</small></a>
+        <button class="btn ddi" id="resetbtn" type="button" role="menuitem" title="Wipe this app's storage in this browser and start fresh">RESET THE APP…<small>if it won't start or keeps breaking</small></button>
         <button class="btn ddi" id="tipsbtn" type="button" role="menuitemcheckbox" aria-checked="true" title="Turn the pop-up help you get when you point at something on or off">HOVER TIPS: ON<small>the help when you point at things</small></button>
         <button class="btn ddi" id="popbtn" type="button" role="menuitemcheckbox" aria-checked="true" title="The short tips that pop up the first time you open something new">POP-UP TIPS: ON<small>a tip the first time you open something</small></button>
       </div>
@@ -2077,6 +2087,7 @@ import { wav24, zip } from "./bounce.js";
 import * as SPK from "./spk_samples.js";
 import { PROJ_FORMAT, PROJ_MAX, projSign, projVerify, projChecked, stamp, download as projDownload } from "./project.js";
 import { smfRead, stepsOf } from "./midifile.js";
+import { crashLog, crashShow, bootMark, bootOk, resetAppAsk, safeStartOffer, APP_KEYS } from "./crash.js";
 const $ = (id) => document.getElementById(id);
 const STORE = "spelunkr-groovebox-flash", POWER = "spelunkr-groovebox-power";
 
@@ -2122,7 +2133,7 @@ const btnBy = new Map(), keyBy = new Map();
 let hwWs = null, hwSent = "", hwBattLow = false;   // (the box's hardware: see hwConnect)
 let boxPg = null, boxPgEl = null;                         // (the box's own page open: VAPOR / SAMPLES, below)
 let boxKeyEls = [], boxDeckEls = [], boxKnob = null;      // (the device view's octave, 15 keys and knob: filled further down)
-const send = (m) => { if (node) node.port.postMessage(m); };
+const send = (m) => { crashLog(m); if (node) node.port.postMessage(m); };
 try { power = localStorage.getItem(POWER) === "1"; } catch {}
 $("power").checked = power;
 
@@ -3603,7 +3614,10 @@ async function boot(sectors, song) {
       const m = e.data;
       if (m.type === "ready") res();
       else if (m.type === "error") rej(new Error(m.message));
+      else if (m.type === "crash") engineDown(n, { where: m.where, message: m.message, stack: m.stack, frames: m.frames, moves: m.moves });
+      else if (m.type === "oops") { console.warn("groovebox:", m.where, m.message); crashLog({ type: "oops: " + m.where + ": " + m.message }); }
       else if (m.type === "frame") {
+        n.lastFrame = performance.now(); n.lastAudio = ac.currentTime;
         if (m.fb) drawScreen(m.fb, m.fbY, m.fbSide);
         if (m.leds) drawLights(lastLeds = m.leds);
         if (m.pk) outMeter(m.pk);
@@ -3614,10 +3628,12 @@ async function boot(sectors, song) {
         }
       } else if (onPort) onPort(m);
     };
+    n.onprocessorerror = () => engineDown(n, { where: "the audio worklet", message: "processorerror" });
     n.port.postMessage({ type: "load", wasm: wasmBytes.slice(0), sectors, song, master: masterValue, plain: !power, chime: !chimed });
     chimed = true;
   });
-  smp.forEach((s, k) => s && smpSend(k, n.port));         // (the user samples: the device keeps them in RAM)
+  n.lastFrame = performance.now(); n.lastAudio = ac.currentTime;
+  if (!safeMode) smp.forEach((s, k) => s && smpSend(k, n.port));   // (the user samples: the device keeps them in RAM)
   n.connect(ac.destination);
   return n;
 }
@@ -3645,12 +3661,13 @@ async function switchOn(withSong) {
     let first = null;                                     // (a browser's first start: THE FIRST SONG)
     firstSongOn = false;
     if (!withSong && !hadSaves()) try { first = await unpackSong(FIRST_SONG); } catch { first = null; }
-    node = await boot(loadFlash(), withSong ? sharedSong : first);
+    bootMark();                                           // (crash.js: cleared once the sound has run a while)
+    node = await boot(safeMode ? {} : loadFlash(), withSong ? sharedSong : first);
     if (first) { polApply(FIRST_POLISH); firstSongOn = true; }
     if (first || withSong) genForget();                 // (GENERATE: the first song, a shared one: not its song)
     {                                                     // (the locked FX pads: the code's, else this browser's)
       let st = null;
-      if (withSong) st = sharedPads; else try { st = JSON.parse(localStorage.getItem(PADKEY) || "null"); } catch {}
+      if (withSong) st = sharedPads; else if (!safeMode) try { st = JSON.parse(localStorage.getItem(PADKEY) || "null"); } catch {}
       sharedPads = null;
       setTimeout(() => padsApply(st), 300);
       if (withSong) polApply(sharedPolish);                // (POLISH: the code's; else this browser's, as loaded)
@@ -3697,6 +3714,60 @@ async function restart(sectors, song) {
   syncButtons(); syncKeys();
   send({ type: "visible", on: !document.hidden });
 }
+// ------------------------------------------------------------------ when the sound engine stops (crash.js; Ed, Dec 3 2026)
+// The worklet reports a trap ("crash"); the browser reports a dead processor (processorerror); and a watchdog notices an
+// engine that stopped sending frames while the page is on screen and the audio runs. Any of them: the dialog with the
+// report, RESTART THE SOUND (the saved song again), SAVE MY PROJECT, RESET THE APP.
+// SAFE START (offered at the next visit when a start never got going, crash.js bootFailed): the device starts empty,
+// without this browser's samples, POLISH or locked pads, and nothing is written to this browser's storage meanwhile.
+let safeMode = false;
+function crashState() {
+  const g = G || {};
+  const st = {
+    playing: g.play ? "yes" : "no", tempo: g.bpm, track: g.sel,
+    tracks: (g.tracks || []).map((t) => `${t.sound || "?"} (${t.engine || "?"})`).join(" | "),
+    samples: smp.map((x, k) => x ? `${k + 1}:${x.name} ${(x.pcm.length / SPK.RATE).toFixed(1)}s ${(x.chops || []).length} chops${x.src ? " " + x.src.k : ""}` : "").filter(Boolean).join(" | ") || "none",
+    polish: JSON.stringify(pol), vapor: JSON.stringify(g.vapor || g.vap || null),
+    jam: g.jam ? `${g.jam.n} kept, take ${g.jam.tk}, rec ${g.jam.rec ? "on" : "off"}, ${g.jam.loops} loops` : "-",
+    lead: g.lead ? JSON.stringify(g.lead.n || null) : "-",
+    audio: ac ? `${ac.state} ${ac.sampleRate} Hz, latency ${((ac.baseLatency || 0) * 1000).toFixed(1)} + ${((ac.outputLatency || 0) * 1000).toFixed(1)} ms, ${smoothOn ? "smooth" : "interactive"}` : "-",
+    build: WASM_SIMD ? "simd" : "plain", mode: safeMode ? "SAFE START" : "normal",
+  };
+  return st;
+}
+function engineDown(n, info) {
+  if (n !== node || n.down) return;
+  n.down = true;
+  bootOk();                                              // (the dialog says what to do: no SAFE START prompt on top of it)
+  crashShow(info, { state: crashState, restart: () => restart(safeMode ? {} : loadFlash(), null), save: () => saveProjectFile(loadFlash()) });
+}
+setInterval(() => {                                      // the watchdog: no frames for 8 s while the audio clock ran on (a stalled
+                                                         // output device, or an offline stand-in that finished, is not the engine)
+  const n = node;
+  if (!n || n.down || !ac || ac.state !== "running" || document.hidden) return;
+  if (performance.now() - (n.lastFrame || 0) > 8000 && ac.currentTime - (n.lastAudio ?? ac.currentTime) > 8) engineDown(n, { what: "the sound stopped answering", where: "no frames from the audio worklet for 8 s" });
+  else if (performance.now() - (n.bornAt ??= performance.now()) > 8000 && !n.okd) { n.okd = true; bootOk(); }   // (it got going)
+}, 1000);
+addEventListener("pagehide", () => { if (node && !node.down && performance.now() - (node.lastFrame || 0) < 3000) bootOk(); });
+document.addEventListener("visibilitychange", () => { if (node && ac) { node.lastFrame = performance.now(); node.lastAudio = ac.currentTime; } });   // (back on screen: time to catch up)
+function safeOn() {
+  safeMode = true;
+  document.body.classList.add("safemode");
+  const set = Storage.prototype.setItem;                 // (nothing of this app written while in SAFE START)
+  Storage.prototype.setItem = function (k, v) { if (this === localStorage && String(k).startsWith(APP_KEYS)) return; return set.call(this, k, v); };
+  pol = structuredClone(POL_DEF);
+  smp.fill(null); smpShow();                             // (not loaded: still stored)
+  const bar = document.createElement("div");
+  bar.className = "safebar";
+  bar.innerHTML = `<b>SAFE START</b> <span>Your saved song, samples and effects aren't loaded, and nothing is saved while you're here. Reload the page to go back to them, or reset the app.</span> `;
+  const r = document.createElement("button"); r.type = "button"; r.className = "btn"; r.textContent = "RESET THE APP…";
+  r.addEventListener("click", () => resetAppAsk());
+  bar.append(r);
+  document.body.prepend(bar);
+}
+safeStartOffer($("start"), { start: () => switchOn(false), onSafe: safeOn, normal: () => $("go").click() });
+window.__crash = { test: (why) => send({ type: "__crash", why }), state: crashState, safe: () => safeMode };   // (tests: crash_ui.mjs)
+$("resetbtn").addEventListener("click", () => { ddClose && ddClose(); resetAppAsk(); });
 $("go").addEventListener("click", () => switchOn(!!sharedSong));
 // the box powers up straight into the groovebox: its kiosk runs Chromium with --autoplay-policy=no-user-gesture-required,
 // so no tap is needed. Its screen is not touch, so SWITCH ON can't be tapped: if the sound can't start it says so and tries
@@ -3990,6 +4061,7 @@ async function idbAll() {
   } catch { return {}; }
 }
 async function idbPut(k, v) {
+  if (safeMode) return;                                   // (SAFE START: this browser's samples left as they were)
   try {
     const db = await idb();
     await new Promise((res) => {
@@ -5727,6 +5799,7 @@ function smpTrack(g) {                                   // (showGuide) which tr
   if ($("smpfor").textContent !== t) $("smpfor").textContent = t;
 }
 idbAll().then((o) => {
+  if (safeMode) return;
   for (const [k, v] of Object.entries(o)) if (+k < SPK.NSLOT && v) { try { smp[+k] = unstored(v); } catch {} }
   smpShow();
   if (node) smp.forEach((s, k) => s && smpSend(k));
@@ -5735,18 +5808,21 @@ smpShow();
 
 // SAVE / OPEN: the saves as a .spgb file (older saves were .phantom: OPEN still takes them): project.js signs and checks
 $("saveproj").addEventListener("click", async () => {
-  if (!node) return;
+  if (!node || node.down) return saveProjectFile(loadFlash());   // (the engine down: what this browser has stored)
   const m = await ask("save");
   if (m.rc === 1) { studioSay("Stop playback first (Space), then SAVE: the music is saved as it stands when stopped."); return; }
-  const sectors = {};
-  for (const [off, u8] of Object.entries(m.sectors)) sectors[off] = b64(u8);
   saveFlash(m.sectors);
+  await saveProjectFile(m.sectors);
+});
+async function saveProjectFile(flash) {
+  const sectors = {};
+  for (const [off, u8] of Object.entries(flash)) sectors[off] = b64(u8);
   const samples = smp.map((s, k) => s && { k, ...stored(s), pcm16: SPK.b64of(new Uint8Array(SPK.toInt16(s.pcm, 0).buffer)) }).filter(Boolean);
   const { text, fp } = await projSign({ format: PROJ_FORMAT, version: 2, app: "spelunkr-groovebox", firmware: "@VERSION@", saved: new Date().toISOString(),
                                         sectors, samples, pads: padsState(), polish: polState() });
   download(new Blob([text], { type: "application/octet-stream" }), `spelunkr-${stamp()}.spgb`);   // (octet-stream: no browser adds .json)
   studioSay(fp ? `Saved and signed by this browser (key ${fp}): OPEN that file here later to carry on.` : "Saved: OPEN that file here later to carry on.");
-});
+}
 $("openproj").addEventListener("change", async (e) => {
   const f = e.target.files[0];
   e.target.value = "";

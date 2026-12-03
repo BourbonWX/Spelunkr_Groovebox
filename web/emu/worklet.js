@@ -245,7 +245,37 @@ if (typeof registerProcessor === "function") {
       this.queue = [];                                // button / key changes, each held >= HOLD_MS of device time
       this.nextOk = 0;
       this.rec = null;                                // the studio's recorder: {l, r, n} filling, sent each half second
-      this.port.onmessage = (e) => this.onMessage(e.data);
+      this.moves = [];                                // the last messages (crash.js's report)
+      this.port.onmessage = (e) => {
+        const m = e.data;
+        if (m && m.type && m.type !== "visible") {
+          this.moves.push(`${(this.frames / 44100).toFixed(2)}s ${m.type}`);
+          if (this.moves.length > 40) this.moves.shift();
+        }
+        Promise.resolve().then(() => this.onMessage(m)).catch((err) => this.fault(err, "message " + (m && m.type)));
+      };
+    }
+
+    // a throw outside the audio: a trap in the device (WebAssembly.RuntimeError) leaves it in a state no one can trust: a
+    // crash; a page-side slip (a missing export, a bad message) is reported once a kind and the music goes on
+    fault(err, where) {
+      if (typeof WebAssembly !== "undefined" && err instanceof WebAssembly.RuntimeError) return this.crash(err, where);
+      const k = where + ":" + (err && err.message);
+      if ((this.oops ??= new Set()).has(k)) return;
+      this.oops.add(k);
+      try { this.port.postMessage({ type: "oops", where, message: String(err && err.message || err) }); } catch {}
+    }
+
+    // the engine broke (Dec 3 2026): a WebAssembly trap or a throw. Tell the page once (crash.js shows what happened and
+    // offers a restart / a reset) and stop: a broken device would only throw again every block
+    crash(err, where) {
+      if (this.dead) return;
+      this.dead = true;
+      this.ex = null; this.warm = null; this.chime = null; this.rec = null;
+      try {
+        this.port.postMessage({ type: "crash", where, message: String(err && err.message || err),
+                                stack: String(err && err.stack || ""), frames: this.frames, moves: this.moves.slice() });
+      } catch {}
     }
 
     async onMessage(m) {
@@ -294,6 +324,7 @@ if (typeof registerProcessor === "function") {
         }
         return;
       }
+      if (m.type === "__crash") throw new WebAssembly.RuntimeError("test: " + (m.why || "a crash on purpose"));   // (tests: crash_ui.mjs)
       if (m.type === "off") { this.dead = true; this.ex = null; this.warm = null; this.chime = null; return; }   // switched off (the page made another)
       const ex = this.ex;
       if (!ex) return;
@@ -481,14 +512,16 @@ if (typeof registerProcessor === "function") {
       const ex = this.ex;
       if (this.dead) return false;
       if (!ex) return true;
-      if (this.queue.length) this.input();
       const out = outputs[0], n = out[0].length;
-      const t0 = clock();
-      ex.web_render(n);
-      this.busy += clock() - t0;
-      this.frames += n;
-      out[0].set(new Float32Array(ex.memory.buffer, ex.web_out_l(), n));
-      if (out[1]) out[1].set(new Float32Array(ex.memory.buffer, ex.web_out_r(), n));
+      try {
+        if (this.queue.length) this.input();
+        const t0 = clock();
+        ex.web_render(n);
+        this.busy += clock() - t0;
+        this.frames += n;
+        out[0].set(new Float32Array(ex.memory.buffer, ex.web_out_l(), n));
+        if (out[1]) out[1].set(new Float32Array(ex.memory.buffer, ex.web_out_r(), n));
+      } catch (err) { this.crash(err, "the audio (web_render)"); return false; }
       if (this.chime && n === WARM_BLOCK && (this.chimeWait = (this.chimeWait ?? Math.round(CHIME.delay * sampleRate)) - n) < 0) {
         try {                                         // (the start-up chime over the splash, after CHIME.delay, faded out by CHIME.endAt)
           const step = this.chime.next();
@@ -515,7 +548,7 @@ if (typeof registerProcessor === "function") {
       }
       if (currentTime - this.lastFrame >= this.period) {
         this.lastFrame = currentTime;
-        this.publish();
+        try { this.publish(); } catch (err) { this.fault(err, "the screen and guide (publish)"); if (this.dead) return false; }
       }
       if (this.warm) this.warmSlice();
       return true;

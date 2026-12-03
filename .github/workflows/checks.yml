@@ -49,7 +49,7 @@ jobs:
         run: sh tools/build_emu_clang.sh
       - name: Emulator tests (node)
         run: |
-          for t in emu_test studio_test studio_page_test lead_test gen_test jam_test polish_test bank_undo_test spk_user_test spk_audition midi_test; do
+          for t in emu_test studio_test studio_page_test lead_test gen_test jam_test polish_test bank_undo_test spk_user_test spk_audition midi_test crash_check; do
             echo "::group::$t"; node web/emu/$t.mjs build/emu/felucca.wasm; echo "::endgroup::"
           done
           node web/test_web.mjs

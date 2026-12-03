@@ -434,6 +434,12 @@ div.mname { cursor: default; }
 .toast.on { opacity: 1; }
 dialog { background: var(--panel); color: var(--ink); border: 4px solid var(--rule); max-width: 620px; box-shadow: 10px 10px 0 rgba(0,0,0,.5); }
 dialog::backdrop { background: rgba(0,0,0,.55); }
+.crashdlg .crashtext { width: 100%; box-sizing: border-box; font: 12px/1.3 ui-monospace, monospace; background: var(--night, #000); color: var(--ink); resize: vertical; }
+.crashdlg .crashsay { min-height: 1.2em; margin: 6px 0; }
+.crashdlg .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.offering > #go { display: none; }
+.safestart { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 12px; }
+.safestart p { flex-basis: 100%; margin: 0; }
 .sharecode { font: 56px var(--head); color: var(--yellow); margin: 4px 0 8px; letter-spacing: .02em; user-select: all; }
 .sharelink { width: 100%; box-sizing: border-box; background: var(--night); color: var(--ink); border: 2px solid var(--rule); font: 18px var(--mono); padding: 6px 8px; }
 .shareexp { margin: 10px 0; padding: 6px 10px; border-left: 4px solid var(--yellow); color: var(--yellow); font-size: 19px; line-height: 1.25; }
@@ -548,6 +554,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
         <button type="button" role="menuitem" data-act="keys">Keys and mouse</button>
         <button type="button" role="menuitem" data-act="ref">Reference (PDF)</button>
         <button type="button" role="menuitem" data-act="terms">Terms &amp; privacy</button>
+        <button type="button" role="menuitem" data-act="reset" title="Wipe this app's storage in this browser and start fresh">Reset the app…</button>
       </div></div>
   </nav>
   <div class="transport" role="group" aria-label="Transport">
@@ -787,6 +794,7 @@ import { PROJ_FORMAT, PROJ_MAX, projSign, projVerify, projChecked, stamp, downlo
 import { zip as zipFiles } from "../bounce.js";
 import { smfRead, stepsOf } from "../midifile.js";
 import { packSong } from "../worklet.js";
+import { crashLog, crashShow, bootMark, bootOk, resetAppAsk, safeStartOffer } from "../crash.js";
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -824,7 +832,7 @@ addEventListener("storage", (e) => {                     // (the main page open 
 // ------------------------------------------------------------------ the engine: the worklet, the editor protocol
 const STORE = "spelunkr-groovebox-flash", POLKEY = "spelunkr-groovebox-polish";
 let ac = null, node = null, G = null;
-const send = (m) => { if (node) node.port.postMessage(m); };
+const send = (m) => { crashLog(m); if (node) node.port.postMessage(m); };
 // the recorder's timing (Ed, Dec 2: "my samples don't stay locked in time"): what you play is heard late by the browser's
 // output delay, so a live hit lands that late; the engine takes it back off (seq.c rec_lag). REC SNAP puts each hit on
 // its step (rec_snap). Sent when it changes, or the audio starts again (both pages: one setting, this browser's)
@@ -1077,6 +1085,7 @@ function menuAct(a) {
   else if (a === "popen") $("projin").click();
   else if (a === "ref") open("../spelunkr-reference.pdf", "_blank", "noopener");
   else if (a === "terms") open("../terms.html", "_blank", "noopener");
+  else if (a === "reset") resetAppAsk();
 }
 async function leave(hash = "") {                         // (to the main page: the song saved first, so it opens there as it is now;
   if (node) {                                            //  a code's hash: the main page opens it, asking first)
@@ -3155,7 +3164,10 @@ async function bootNode(sectors, chime = true) {
       const m = e.data;
       if (m.type === "ready") res();
       else if (m.type === "error") rej(new Error(m.message));
+      else if (m.type === "crash") engineDown(n, { where: m.where, message: m.message, stack: m.stack, frames: m.frames, moves: m.moves });
+      else if (m.type === "oops") { console.warn("groovebox:", m.where, m.message); crashLog({ type: "oops: " + m.where + ": " + m.message }); }
       else if (m.type === "frame") {
+        n.lastFrame = performance.now(); n.lastAudio = ac.currentTime;
         if (m.pk) meter(m.pk);
         if (m.guide) { try { showGuide(JSON.parse(dec.decode(m.guide))); } catch (err) { console.warn(err); } }
         if (m.sectors && !saveFlash(m.sectors)) toast("THIS BROWSER ISN'T KEEPING THE SAVES");
@@ -3167,8 +3179,10 @@ async function bootNode(sectors, chime = true) {
       else if (m.type === "share") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
       else if (m.type === "info" || m.type === "snapshot" || m.type === "mimport") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
     };
+    n.onprocessorerror = () => engineDown(n, { where: "the audio worklet", message: "processorerror" });
     n.port.postMessage({ type: "load", wasm: wasmBytes, sectors, master: masterV, plain: 1, chime });
   });
+  n.lastFrame = performance.now(); n.lastAudio = ac.currentTime;
   node = n;
   n.connect(ac.destination);
   send({ type: "noscreen", guideMs: 45 });
@@ -3188,12 +3202,34 @@ async function reboot(sectors) {
   await browserBuild();
   drawAll(); chanShow();
 }
+// when the sound engine stops (crash.js, as the main page): the report, RESTART THE SOUND, SAVE MY PROJECT, RESET THE APP
+function engineDown(n, info) {
+  if (n !== node || n.down) return;
+  n.down = true;
+  bootOk();
+  crashShow(info, { state: () => ({ page: "studio", playing: G && G.play ? "yes" : "no", tempo: G && G.bpm,
+                                    tracks: G && (G.tracks || []).map((t) => `${t.sound || "?"} (${t.engine || "?"})`).join(" | "),
+                                    samples: smp.map((x, k) => x ? `${k + 1}:${x.name} ${(x.pcm.length / SPK.RATE).toFixed(1)}s` : "").filter(Boolean).join(" | ") || "none",
+                                    audio: ac ? `${ac.state} ${ac.sampleRate} Hz` : "-" }),
+                    restart: () => reboot(loadFlash()) });
+}
+setInterval(() => {
+  const n = node;
+  if (!n || n.down || !ac || ac.state !== "running" || document.hidden) return;
+  if (performance.now() - (n.lastFrame || 0) > 8000 && ac.currentTime - (n.lastAudio ?? ac.currentTime) > 8) engineDown(n, { what: "the sound stopped answering", where: "no frames from the audio worklet for 8 s" });
+  else if (performance.now() - (n.bornAt ??= performance.now()) > 8000 && !n.okd) { n.okd = true; bootOk(); }
+}, 1000);
+addEventListener("pagehide", () => { if (node && !node.down && performance.now() - (node.lastFrame || 0) < 3000) bootOk(); });
+document.addEventListener("visibilitychange", () => { if (node && ac) { node.lastFrame = performance.now(); node.lastAudio = ac.currentTime; } });
+window.__crash = { test: (why) => send({ type: "__crash", why }) };   // (tests: crash_ui.mjs)
+safeStartOffer(document.querySelector("#start > div"), { start: () => {}, onSafe: () => { location.href = "../"; }, normal: () => $("go").click() });   // (SAFE START is the main page's)
 async function switchOn() {
   const go = $("go"); go.disabled = true; go.textContent = "STARTING…";
   try {
     ac = new AudioContext({ sampleRate: 44100, latencyHint: smooth ? "playback" : "interactive" });
     const [wasm] = await Promise.all([wasmEarly.catch(() => fetchWasm("../felucca.wasm")), ac.audioWorklet.addModule("../worklet.js")]);
     wasmBytes = wasm;
+    bootMark();                                           // (crash.js: cleared once the sound has run a while)
     await bootNode(loadFlash());
     await ac.resume();
     await info(); await readTracks(); await readSteps(); await readSends();
