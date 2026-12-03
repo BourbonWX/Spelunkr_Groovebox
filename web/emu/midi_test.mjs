@@ -5,7 +5,8 @@
 // pattern back; the song exports whole.   node web/emu/midi_test.mjs [wasm]
 import fs from "fs";
 import { WASI_STUB } from "./worklet.js";
-import { midiRun } from "./bounce.js";
+import { midiRun, resampleRun } from "./bounce.js";
+import { resampledSample, RATE } from "./spk_samples.js";
 import { smfWrite, smfRead, stepsOf, notesOfCapture } from "./midifile.js";
 const wasm = fs.readFileSync(process.argv[2] || new URL("../../build/emu/felucca.wasm", import.meta.url).pathname);
 let fails = 0;
@@ -50,6 +51,15 @@ for (const seed of [3, 11, 29]) {
     const changed = sigs();
     ex.web_undo();
     check(changed !== sig0 && sigs() === sig0, "an import into SYNTH 1, then UNDO: the pattern as it was");
+    // RESAMPLE: the pattern into a slot's sample, exactly its length (so it loops in time), chopped; one track alone
+    const loop = ex.web_pattern_frames();
+    const mix = await resampleRun({ wasm, mem: ex.memory.buffer.slice(0), only: -1, loops: 2 });
+    const one = await resampleRun({ wasm, mem: ex.memory.buffer.slice(0), only: 0, loops: 1 });
+    const rm = (x) => Math.sqrt(x.l.reduce((a, v) => a + v * v, 0) / x.n);
+    check(mix.n === 2 * loop && one.n === loop && rm(one) > 0.001 && rm(one) < rm(mix), `RESAMPLE: the take is the pattern's length exactly (${loop} x 2 frames); DRUMS alone is quieter than the mix`);
+    const { s: smp1 } = await resampledSample(mix.l, mix.r, mix.rate, "MIX A");
+    check(Math.abs(smp1.pcm.length - mix.n * RATE / mix.rate) <= 1 && smp1.trim[0] === 0 && smp1.trim[1] === smp1.pcm.length && smp1.chops.length >= 2 && smp1.name === "MIX A",
+      `RESAMPLE: a slot's sample, ${smp1.pcm.length} samples at 22.05 kHz, untrimmed, ${smp1.chops.length} chops`);
     const s = await midiRun({ wasm, mem: ex.memory.buffer.slice(0), song: true, names, base: "s" });
     const fs2 = smfRead(new Uint8Array(s.files[0].data));
     check(s.seconds > 20 && fs2.parts.reduce((n, p) => n + p.notes.length, 0) > 500, `the whole song: ${s.seconds.toFixed(0)} s, ${fs2.parts.length} tracks`);

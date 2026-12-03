@@ -228,6 +228,10 @@ Press **SAMPLES** in the side menu. There are 8 slots.
 **VOLUME** (beside NAME and ROOT) turns a sample up or down, −24 to +12 dB: handy for a tape that's too loud. The wave
 shows the new level (red where it would clip); it's kept with the sample, in project files and in song codes.
 
+**⎙ RESAMPLE** prints the pattern playing into the next empty slot, like an MPC: the whole mix or just one track, once,
+twice or 4 times. The take is exactly the loop's length and chopped at its hits, so put it on a channel (AS A SYNTH on
+the first step, or AS CHOPS) and it plays in time; the tracks it came from are then free for something new.
+
 **MATCH TEMPO** (beside VOLUME) is for a loop or a break you play whole: it works out how many bars it is (1, 2, 4 or 8)
 and sets the song's TEMPO to match, to the nearest whole BPM, then plays the loop that hair faster or slower (a fraction of
 a percent) so it lasts those bars exactly. Start it on the first step and it stays with the drums, pass after pass.
@@ -368,7 +372,7 @@ so are your samples and POLISH. **LEAD** is the channel rack's last row: pick it
 The Studio's FILE menu has **Save project** and **Open project** (the same signed .spgb files as the main page's),
 **Export WAV** (with stems), **Export MIDI** and **Import MIDI** (into the picked channel's pattern). The **MIDI**
 button at the top right connects a MIDI keyboard or pad controller: it plays the picked channel (or LEAD), and lights
-up as you play. RECORD LIVE and MIDI LEARN are on the main page.
+up as you play. The SAMPLER's **⎙ RESAMPLE** prints the pattern into a slot, as on the main page. RECORD LIVE and MIDI LEARN are on the main page.
 
 ## POWER USER
 

@@ -297,6 +297,21 @@ export async function resample(frames, rate) {
     return out;
   }
 }
+/* RESAMPLE (Dec 3): the device's take (stereo at its rate) -> a slot's sample: mono at RATE, at most MAX_SECONDS, peak
+ * -1 dB, the whole of it kept (no trim: a loop stays exactly its length) and chopped at its hits */
+export async function resampledSample(l, r, rate, name) {
+  const n = Math.min(l.length, r.length), mono = new Float32Array(n);
+  for (let i = 0; i < n; i++) mono[i] = (l[i] + r[i]) * 0.5;
+  let pcm = await resample(mono, rate);
+  const cut = pcm.length > RATE * MAX_SECONDS;
+  if (cut) pcm = pcm.slice(0, RATE * MAX_SECONDS);
+  let pk = 0;
+  for (const v of pcm) pk = Math.max(pk, Math.abs(v));
+  if (pk > 0) for (let i = 0; i < pcm.length; i++) pcm[i] *= 0.9 / pk;
+  const s = { name: String(name).toUpperCase().replace(/[^A-Z0-9 _-]/g, "").trim().slice(0, 8) || "RESAMPLE", root: 60, pcm, trim: [0, pcm.length], chops: [] };
+  s.chops = pk > 0 ? chopHits(pcm) : [[0, pcm.length]];
+  return { s, cut, silent: !(pk > 1e-4) };
+}
 /* the share of samples that aren't numbers, and those set to 0 (a file the browser got wrong) */
 export function cleanPcm(pcm) {
   let bad = 0;

@@ -1865,6 +1865,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
           <label class="btn orange"><input type="file" id="smpfile" accept="audio/*,.wav,.mp3,.ogg,.flac,.m4a,.aif,.aiff" hidden>LOAD A FILE</label>
           <button class="btn" type="button" id="tapedig">📼 DIG A TAPE</button>
           <button class="btn" type="button" id="cratedig">📦 DIG A CRATE</button>
+          <button class="btn" type="button" id="smpres">⎙ RESAMPLE</button>
           <span class="drop">or drop an audio file here</span>
           <label class="fld">NAME <input id="smpname" maxlength="8" spellcheck="false" autocomplete="off"></label>
           <label class="fld">ROOT <select id="smproot" title="The note the sample plays at its own pitch (as a synth)"></select></label>
@@ -1966,6 +1967,19 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
     </fieldset>
     <progress id="bounceprog" hidden></progress>
     <div class="buttons"><button class="btn" value="cancel" id="bouncecancel">CANCEL</button><button class="btn orange" value="go" id="bouncego">EXPORT</button></div>
+  </form>
+</dialog>
+<dialog id="resdlg">
+  <form method="dialog" id="resform">
+    <h2>RESAMPLE</h2>
+    <p style="margin:0 0 8px">Print the pattern playing into a sample slot, as a loop exactly its length, chopped at its hits. Then put it on a channel, and the channels it came from are free for something new.</p>
+    <fieldset>
+      <label>What <select id="reswhat"></select></label>
+      <label>The pattern, <select id="resloops"><option value="1">once</option><option value="2">twice</option><option value="4">4 times</option></select></label>
+      <small id="resinfo"></small>
+    </fieldset>
+    <progress id="resprog" hidden></progress>
+    <div class="buttons"><button class="btn" value="cancel" id="rescancel">CANCEL</button><button class="btn orange" value="go" id="resgo">RESAMPLE</button></div>
   </form>
 </dialog>
 <dialog id="mimpdlg">
@@ -3828,6 +3842,55 @@ $("bounceform").addEventListener("submit", async (e) => {
   };
   w.postMessage({ ...job, wasm: wasmBytes.slice(0), mem: snap.mem }, [snap.mem]);
 });
+
+// RESAMPLE (Ed, Dec 3: "resampling", MPC-style): the pattern playing, the whole mix or one channel, printed into the next
+// empty sample slot (bounce.js resampleRun on a copy of the device; spk_samples.js resampledSample: mono, the loop's
+// exact length, chopped at its hits). The song goes on as it was: put the take on a channel, clear the ones it came from
+let resBusy = null, resLoop = 0;
+const RES_NAME = ["DRUMS", "SYNTH1", "SYNTH2", "SYNTH3", "PERC"];
+function resInfo() {
+  const loops = +$("resloops").value || 1, sec = resLoop * loops, free = smp.findIndex((x) => !x);
+  $("resinfo").textContent = (resLoop ? `${sec.toFixed(1)} s` + (sec > SPK.MAX_SECONDS ? ` (the first ${SPK.MAX_SECONDS} s kept)` : "") + " · " : "") +
+    (free >= 0 ? `into slot ${free + 1}, the next empty one.` : `every slot is full: it replaces slot ${smpSel + 1} (${smp[smpSel] ? smp[smpSel].name : ""}).`);
+}
+async function resOpen() {
+  if (!node || resBusy) return;
+  const w = $("reswhat"); w.replaceChildren(new Option("The whole mix", "-1"));
+  (G ? [...G.tracks.keys()].sort((a, b) => G.tracks[a].pos - G.tracks[b].pos) : [0, 4, 1, 2, 3]).filter((k) => k < 5).forEach((k) => w.append(new Option(`Just ${ROLE[k]}`, String(k))));
+  w.value = "-1";
+  $("resprog").hidden = true; $("resgo").disabled = false; resLoop = 0; resInfo();
+  $("resdlg").showModal();
+  const m = await ask("info");
+  resLoop = m && m.loop ? +m.loop : 0; resInfo();
+}
+$("resloops").addEventListener("change", resInfo);
+$("resform").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (e.submitter && e.submitter.value === "cancel") { if (resBusy) resBusy.terminate(); resBusy = null; $("resdlg").close(); return; }
+  if (resBusy || !node) return;
+  const only = +$("reswhat").value, loops = +$("resloops").value || 1, letter = "ABCDEF"[(G ? G.cur : 0)] || "";
+  $("resgo").disabled = true; const prog = $("resprog"); prog.hidden = false; prog.removeAttribute("value");
+  const snap = await ask("snapshot");
+  if (!snap || !snap.mem) { $("resinfo").textContent = "Couldn't resample: the engine didn't answer."; $("resgo").disabled = false; prog.hidden = true; return; }
+  const w = resBusy = new Worker(new URL("./bounce.js", import.meta.url), { type: "module" });
+  w.onmessage = async (ev) => {
+    const m = ev.data;
+    if (m.type === "progress") return;
+    w.terminate(); resBusy = null;
+    if (m.type === "error") { $("resinfo").textContent = "Couldn't resample: " + m.message + "."; $("resgo").disabled = false; prog.hidden = true; return; }
+    const { s, cut, silent } = await SPK.resampledSample(m.l, m.r, m.rate, `${only < 0 ? "MIX" : RES_NAME[only]} ${letter}`);
+    $("resdlg").close();
+    if (silent) { ($("smpinfo").textContent = `Nothing to resample: ${only < 0 ? "the pattern" : ROLE[only]} is silent.`); return; }
+    let k = smp.findIndex((x) => !x);
+    if (k < 0) k = smpSel;
+    smp[k] = s; smpSel = k;
+    smpPeaks = null; smpView = null;
+    smpChanged(k, true);
+    ($("smpinfo").textContent = `${s.name} is in slot ${k + 1}: ${(s.pcm.length / SPK.RATE).toFixed(1)} s, ${s.chops.length} chops at its hits${cut ? ` (its first ${SPK.MAX_SECONDS} s)` : ""}. Put it on a channel; the loop plays in time from the first step.`);
+  };
+  w.postMessage({ kind: "resample", wasm: wasmBytes.slice(0), mem: snap.mem, only, loops }, [snap.mem]);
+});
+$("smpres").addEventListener("click", resOpen);
 
 // IMPORT MIDI (Ed, Dec 3): a .mid's part (a track and channel of it) into the picked track's pattern from a bar on, on
 // its 16th steps (each note's time kept as a nudge unless SNAP), held notes as ties, a kit's GM drums on its lanes; up

@@ -205,8 +205,29 @@ export async function midiRun(job, progress = () => {}) {
   return { files: [{ name: `${job.base}.mid`, data: data.buffer }], seconds: n / rate, tracks: tracks.length };
 }
 
+// RESAMPLE (Ed, Dec 3: a pattern printed into a sample slot, MPC-style): the pattern `loops` times from the top, the mix
+// or one track (job.only: its index; the others muted), no tail: exactly the loop's length, so it stays in time.
+//   out: {l, r: Float32Array (the take), n, rate}
+export async function resampleRun(job, progress = () => {}) {
+  const { instance } = await WebAssembly.instantiate(job.wasm, WASI_STUB);
+  ex = instance.exports;
+  ex._initialize();
+  memory = ex.memory;
+  snapshot = job.mem;
+  rate = ex.web_sample_rate();
+  const all = (1 << ex.web_ntrk()) - 1, mute = job.only >= 0 && job.only < ex.web_ntrk() ? all & ~(1 << job.only) : 0;
+  const take = pass({ song: false, loops: Math.max(1, job.loops | 0), tail: 0 }, mute, (s) => progress(0, 1, "take", s));
+  progress(1, 1, "take", take.n / rate);
+  return { l: take.l.slice(0, take.n), r: take.r.slice(0, take.n), n: take.n, rate };
+}
+
 if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
   self.onmessage = async (e) => {
+    if (e.data.kind === "resample") {
+      try { const r = await resampleRun(e.data, (done, of, what, seconds) => self.postMessage({ type: "progress", done, of, what, seconds })); self.postMessage({ type: "done", ...r }, [r.l.buffer, r.r.buffer]); }
+      catch (err) { self.postMessage({ type: "error", message: String(err && err.message || err) }); }
+      return;
+    }
     try {
       const r = await (e.data.kind === "midi" ? midiRun : bounceRun)(e.data, (done, of, what, seconds) => self.postMessage({ type: "progress", done, of, what, seconds }));
       self.postMessage({ type: "done", ...r }, r.files.map((f) => f.data));
