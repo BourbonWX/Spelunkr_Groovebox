@@ -494,6 +494,19 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
 }
 /*@SHARED-LOOKS@*/
 /* the skins on this page's own parts (the shared rules above dress .panel, .strip, .btn, .tab, header and the badge) */
+/* (Ed, Dec 6: "in the Multitracker (fostex) Studio Skin ... buttons that don't highlight ... inside the Polish menu"): the
+   shared mt / qy rules paint every .btn and light only the main page's marks (.lit, .chip.on, aria-pressed), so this
+   page's .on (picked) and .hot (the button to press) looked like any other button, and REC LIVE's recording and TAP's
+   flash (set before the shared rules) were painted over too. Each in the skin's own lit colours: mt the amber VFD glow,
+   qy the purple; REC LIVE recording the skin's red record lamp. Checked by /home/claude/dec3/sel_audit.mjs */
+:root[data-skin="mt"] .btn.on, :root[data-skin="mt"] .btn.hot, :root[data-skin="mt"] .val .tapb.hot { background: linear-gradient(180deg, #2a1209, #170905); color: var(--vfd); text-shadow: var(--vfdglow);
+  border-color: #5a1f10; box-shadow: inset 0 0 0 1px #6b2412, 0 2px 0 #000; }
+:root[data-skin="mt"] .btn.hot { color: #ffb08a; }
+:root[data-skin="mt"] .transport .liveb.on { background: #3a0d08; color: #ff7b6b; text-shadow: 0 0 6px rgba(255, 80, 60, .8); }
+:root[data-skin="qy"] .btn.on, :root[data-skin="qy"] .btn.hot, :root[data-skin="qy"] .val .tapb.hot { background: linear-gradient(180deg, #6a5fc0, var(--qpurp)); color: #fff; border-color: #3a3184;
+  box-shadow: inset 0 1px 0 #8b82d6, 0 2px 0 #34297a; }
+:root[data-skin="qy"] .btn.hot { background: linear-gradient(180deg, #f2b35c, #e0912b); color: #2b1d08; border-color: #a8681c; box-shadow: inset 0 1px 0 #ffd39a, 0 2px 0 #8d5714; }
+:root[data-skin="qy"] .transport .liveb.on { background: linear-gradient(180deg, #f6887a, var(--rec)); color: #fff; border-color: #c4503f; }
 :root[data-skin="primetime"] .steps .st, :root[data-skin="primetime"] .cname, :root[data-skin="primetime"] .note { border-radius: 0; }
 :root[data-skin="primetime"] .pl .lane, :root[data-skin="primetime"] .sec { text-transform: uppercase; }
 :root[data-skin="amp"] .tab, :root[data-skin="amp"] .cname { border: 2px solid; border-color: var(--bev); }
