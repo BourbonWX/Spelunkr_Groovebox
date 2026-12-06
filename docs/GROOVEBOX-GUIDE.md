@@ -268,7 +268,7 @@ fastest speed with its noise reduction on, with the tape's dark top end, its lit
 squeezes when it's pushed, the capstan's flutter and its quiet hiss. It has three settings: **REAL SPEED** (played back
 at the speed it was recorded: the tape's sound with your song's tempo and key left alone), **SLOW** (the pitch knob at
 12 o'clock, about 3 semitones down) and **SLOWER** (all the way down, about 6.6). It records the finished mix, after
-POLISH. **BOLBY NR** (on to start) is the deck's noise reduction: about half the hiss; off, the tape hisses louder.
+POLISH. **BOLBY NR** (on to start) is the deck's noise reduction: three quarters off the hiss and the hum; off, the tape hisses and hums louder.
 **TRIM** (0 to +18 dB, +12 to start) is the X-28's trim: how hot the finished mix, POLISH and its exciter
 included, goes onto the tape. Higher, the tape squeezes the peaks and the vibes and drums grow harmonics, the hiss sinks
 under the music; the song stays about as loud. **EQ LO** and **EQ HI** are the deck's own two-band EQ, measured knob by

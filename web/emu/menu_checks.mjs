@@ -134,7 +134,7 @@ for (const engine of ENGINES) {
     const errs = []; p.on("pageerror", (e) => errs.push(e.message));
     p.on("dialog", (d) => d.accept().catch(() => {}));
     await p.goto(BASE + (page === "studio" ? "studio/" : "?classic=once"));
-    await p.evaluate((sk) => { localStorage.clear(); localStorage.setItem("spelunkr-groovebox-skin", sk); localStorage.setItem("spelunkr-groovebox-tour", "done"); localStorage.setItem("spelunkr-groovebox-popups", "off"); if (location.pathname.indexOf("studio") < 0) localStorage.setItem("spelunkr-groovebox-view", "classic"); }, sk);
+    await p.evaluate((sk) => { localStorage.clear(); localStorage.setItem("spelunkr-groovebox-skin", sk); localStorage.setItem("spelunkr-groovebox-tour", "done"); localStorage.setItem("spelunkr-groovebox-studiotour", "done"); localStorage.setItem("spelunkr-groovebox-popups", "off"); if (location.pathname.indexOf("studio") < 0) localStorage.setItem("spelunkr-groovebox-view", "classic"); }, sk);
     await p.reload(); await sleep(500);
     await p.locator("#go").click(); await sleep(5000);
     if (page === "classic") {

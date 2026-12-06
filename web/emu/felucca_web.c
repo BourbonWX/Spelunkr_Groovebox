@@ -2012,8 +2012,9 @@ EXPORT void web_render(uint32_t n)
         if (fos_eq_real[0][0] == 0.0)
             fos_eq_real_make();
         double sp = set == 2u ? 1.0 : sl ? FOS_SP_SLOWER : FOS_SP_SLOW, f1 = 4.65 * sp, a1 = sl ? 0.00095 : 0.0019, a2 = sl ? 0.0012 : 0.0008,
-               js = (sl ? 0.00139 : 0.00125) * FOS_JIT_NORM, nr = vap_nr() ? 1.0 : 2.0, wn = 3.77e-4 * nr, ln = 5.03e-3 * nr;   /* (the hiss: -111.9 dB/Hz white, -89.4 dB/Hz under
-                                                     * 150 Hz: x sqrt(FS / 2)) */
+               js = (sl ? 0.00139 : 0.00125) * FOS_JIT_NORM, nr = vap_nr() ? 0.5 : 2.0, wn = 3.77e-4 * nr, ln = 5.03e-3 * nr,
+               hm = vap_nr() ? 0.25 : 1.0;   /* (the hiss, NR off: -105.9 dB/Hz white, -83.4 dB/Hz under 150 Hz: x sqrt(FS / 2);
+                                               * Ed, Dec 6: BOLBY NR takes 75 % off the hiss and the hum, was half the hiss) */
         if (vap_eq_step(0) * 32u + vap_eq_step(1) != fos_peq_was) {   /* (EQ LO / HI turned: the shelves anew) */
             fos_peq_was = vap_eq_step(0) * 32u + vap_eq_step(1);
             fos_peq_set();
@@ -2039,7 +2040,7 @@ EXPORT void web_render(uint32_t n)
                 double p0 = fos_h[0][c], p1 = fos_h[1][c], p2 = fos_h[2][c], p3 = fos_h[3][c];
                 float v = (float)(p1 + 0.5 * f * (p2 - p0 + f * (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3 + f * (3.0 * (p1 - p2) + p3 - p0))));
                 double lo = fos_bq(FOS_LO, fos_lz[c], fos_rand() * ln);
-                (c ? out_r : out_l)[k] = (float)fos_peq_run(c, v + fos_rand() * wn + lo + 6.3e-5 * sin_d(fos_hum) + 7.9e-5 * sin_d(2.0 * fos_hum));
+                (c ? out_r : out_l)[k] = (float)fos_peq_run(c, v + fos_rand() * wn + lo + hm * (6.3e-5 * sin_d(fos_hum) + 7.9e-5 * sin_d(2.0 * fos_hum)));
             }
             fos_hum += 60.0 / FS;
             fos_hum -= (double)(uint32_t)fos_hum;

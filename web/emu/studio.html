@@ -77,6 +77,21 @@ header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; backg
 .transport .livet:empty { display: none; }
 .val .tapb { font: 13px var(--head); padding: 2px 6px; margin-left: 4px; min-height: 0; }
 .val .tapb.hot { background: var(--yellow); color: var(--night); }
+/* the tour and the pop-up tips (Ed, Dec 6: "tour tips to the studio version in the same manner we did for the classic"):
+   index.html's card */
+.tour { position: fixed; z-index: 60; left: 50%; bottom: 24px; transform: translateX(-50%); width: min(440px, calc(100vw - 24px));
+        background: var(--panel); border: 3px solid var(--yellow); box-shadow: 0 0 0 3px var(--night), 0 10px 40px rgba(0, 0, 0, .55); }
+.tour[hidden] { display: none; }
+.tour .top { display: flex; align-items: baseline; gap: 10px; padding: 6px 12px; }
+.tour .top b { font: 22px/1 var(--head); color: var(--yellow); font-weight: normal; }
+.tour .top span { margin-left: auto; color: var(--dim); }
+.tour p { margin: 0; padding: 10px 14px 2px; font-size: 16px; line-height: 1.35; }
+.tour p kbd { font: inherit; color: var(--yellow); }
+.tour .row { display: flex; gap: 8px; padding: 10px 12px 12px; align-items: center; }
+.tour .row .skip { margin-right: auto; background: none; border: 0; color: var(--soft); text-decoration: underline; min-height: 0; box-shadow: none; }
+.tour-hi { outline: 3px solid var(--yellow) !important; outline-offset: 3px; animation: tourhi 1.1s ease-in-out infinite; }
+@keyframes tourhi { 50% { outline-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .tour-hi { animation: none; } }
 @media (max-width: 900px) { .transport { flex-wrap: wrap; max-width: 100%; } }   /* (REC LIVE made it wider than a phone) */
 .mode { display: flex; border: 2px solid var(--rule); }
 .mode .btn { min-width: 0; padding: 0 8px; font-size: 16px; min-height: 32px; }
@@ -564,7 +579,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
         <button type="button" role="menuitem" data-act="accomp">Accompaniment…</button>
         <hr>
         <button type="button" role="menuitem" data-act="share" id="sharebtn">Share this song…</button>
-        <button type="button" role="menuitem" data-act="code">Open a song code…</button>
+        <button type="button" role="menuitem" data-act="code" title="A share link or a song code, opened here in the Studio">Open a link…</button>
         <hr>
         <button type="button" role="menuitem" data-act="psave" title="Download the song, its samples, the pads and POLISH as a .spgb file (signed by this browser)">Save project (.spgb)</button>
         <button type="button" role="menuitem" data-act="popen" title="Open a .spgb project file: it replaces what's here">Open project…</button>
@@ -603,6 +618,8 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
       </div></div>
     <div class="dd"><button class="btn" type="button" aria-haspopup="true" aria-expanded="false">HELP</button>
       <div class="ddm" role="menu" hidden>
+        <button type="button" role="menuitem" data-act="tour">Take the tour</button>
+        <button type="button" role="menuitemcheckbox" data-act="tips" id="popbtn" aria-checked="true" title="A short tip the first time you open each window">Pop-up tips: ON</button>
         <button type="button" role="menuitem" data-act="keys">Keys and mouse</button>
         <button type="button" role="menuitem" data-act="ref">Reference (PDF)</button>
         <button type="button" role="menuitem" data-act="terms">Terms &amp; privacy</button>
@@ -805,10 +822,16 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
   <p class="shareinfo">Anyone with the code or the link can open the song. <a href="../terms.html" target="_blank" rel="noopener">What's stored, and how to remove a code</a>.</p>
   <form method="dialog" class="genrow" style="justify-content:flex-end"><button class="btn" value="">CLOSE</button><button class="btn" type="button" id="sharecopycode">COPY CODE</button><button class="btn hot" type="button" id="sharecopy">COPY LINK</button></form>
 </dialog>
+<div class="tour" id="tour" role="dialog" aria-labelledby="tourtitle" aria-live="polite" hidden>
+  <div class="top strip"><b id="tourtitle">WELCOME</b><span id="tourstep"></span></div>
+  <p id="tourtext"></p>
+  <div class="row"><button class="btn skip" type="button" id="tourskip">Skip the tour</button>
+    <button class="btn" type="button" id="tourback">BACK</button><button class="btn hot" type="button" id="tournext">NEXT</button></div>
+</div>
 <dialog id="codedlg">
-  <h2>OPEN A SONG CODE</h2>
-  <p>A code (SPGB_ and 7 letters or numbers) or a share link. It opens on the main page, which asks before it replaces your song; this one is saved first.</p>
-  <input id="codein" class="sharelink" spellcheck="false" autocomplete="off" placeholder="SPGB_…" aria-label="The code or link">
+  <h2>OPEN A LINK</h2>
+  <p>Paste a share link or a song code (SPGB_ and 7 letters or numbers). It opens here and replaces the song you have open (you're asked first); your saved projects and sounds stay.</p>
+  <input id="codein" class="sharelink" spellcheck="false" autocomplete="off" placeholder="https://spgb.app/#SPGB_…" aria-label="The link or code">
   <p id="codeinfo" class="shareinfo"></p>
   <form method="dialog" class="genrow" style="justify-content:flex-end"><button class="btn" value="">CANCEL</button><button class="btn hot" type="button" id="codego">OPEN IT</button></form>
 </dialog>
@@ -827,7 +850,7 @@ import * as SPK from "../spk_samples.js";
 import { PROJ_FORMAT, PROJ_MAX, projSign, projVerify, projChecked, stamp, download } from "../project.js";
 import { zip as zipFiles, wav24 } from "../bounce.js";
 import { smfRead, stepsOf } from "../midifile.js";
-import { packSong } from "../worklet.js";
+import { packSong, unpackSong } from "../worklet.js";
 import { crashLog, crashShow, bootMark, bootOk, resetAppAsk, safeStartOffer } from "../crash.js";
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -1144,8 +1167,13 @@ const dds = [...document.querySelectorAll(".dd")];
 function ddClose() { dds.forEach((d) => { d.querySelector(".ddm").hidden = true; d.firstElementChild.setAttribute("aria-expanded", "false"); }); }
 dds.forEach((d) => {
   const b = d.firstElementChild, m = d.querySelector(".ddm");
-  b.onclick = () => { const open = m.hidden; ddClose(); if (open) { m.hidden = false; b.setAttribute("aria-expanded", "true"); m.querySelector("button").focus(); } };
-  b.onpointerenter = () => { if (dds.some((x) => !x.querySelector(".ddm").hidden) && m.hidden) b.click(); };
+  // (Dec 6: with one menu open, the pointer onto another opens it, and the click that follows a moment later toggled it
+  // shut again: a click within 600 ms of that hover keeps it open. Firefox's menu checks caught it now and then)
+  b.onclick = (e) => {
+    if (!m.hidden && e.detail && performance.now() - (d.hovered || 0) < 600) { d.hovered = 0; return; }
+    const open = m.hidden; ddClose(); if (open) { m.hidden = false; b.setAttribute("aria-expanded", "true"); m.querySelector("button").focus(); }
+  };
+  b.onpointerenter = () => { if (dds.some((x) => !x.querySelector(".ddm").hidden) && m.hidden) { b.click(); d.hovered = performance.now(); } };
   m.onclick = (e) => { const it = e.target.closest("button"); if (it && it.dataset.act) { ddClose(); menuAct(it.dataset.act); } };
 });
 addEventListener("pointerdown", (e) => { if (!e.target.closest(".dd")) ddClose(); if (!e.target.closest(".pick")) pickClose(); });
@@ -1166,6 +1194,8 @@ function menuAct(a) {
   else if (a === "keys") $("keysdlg").showModal();
   else if (a === "psave") projSave();
   else if (a === "live") liveToggle();
+  else if (a === "tour") tourShow(0);
+  else if (a === "tips") tipsToggle();
   else if (a === "wav") wavOpen("wav");
   else if (a === "midiout") wavOpen("midi");
   else if (a === "midiin") { if (leadOn) toast("PICK A CHANNEL FIRST: LEAD RECORDS FROM THE KEYS", 3000); else $("midiin").click(); }
@@ -1471,11 +1501,206 @@ async function shareSong() {
 }
 $("sharecopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("sharelink").value); } catch {} $("sharecopy").textContent = "COPIED"; setTimeout(() => { $("sharecopy").textContent = "COPY LINK"; }, 1500); });
 $("sharecopycode").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("sharecode").textContent); } catch {} $("sharecopycode").textContent = "COPIED"; setTimeout(() => { $("sharecopycode").textContent = "COPY CODE"; }, 1500); });
-$("codego").addEventListener("click", () => {
-  const text = $("codein").value.trim(), code = codeOf(text), link = /#song=[A-Za-z0-9_-]+/.exec(text);
-  if (!code && !link) { $("codeinfo").textContent = "That isn't a song code: it looks like SPGB_ and 7 letters or numbers."; return; }
-  $("codedlg").close(); leave(code ? "#" + code : link[0]);
+// THE TOUR and THE POP-UP TIPS (Ed, Dec 6: "tour tips to the studio version in the same manner we did for the classic
+// (contextually based off if the user goes there)"): index.html's way. A short tour the first time the sound is on
+// (STUDIOTOUR: the Studio's own, a visitor who took the main page's tour still gets this one), then a card the first time
+// each window is opened (STUDIOTIPS, seen ones kept); "No more tips" or HELP ▸ Pop-up tips turns them off on both pages
+// (TIPOFFKEY is the main page's). HELP ▸ Take the tour brings the tour back
+const STUDIOTOUR = "spelunkr-groovebox-studiotour", STUDIOTIPS = "spelunkr-groovebox-studiotips", TIPOFFKEY = "spelunkr-groovebox-popups";
+const TOUR = [
+  { t: "WELCOME TO THE STUDIO", el: "#playb", x: () => "This is the groovebox laid out like a computer studio: everything on one screen. "
+      + "Press <kbd>▶</kbd> (or the space bar) to hear what's here. Five quick cards and you're off." },
+  { t: "1 · PICK A SOUND", el: ".browser", x: () => "The <b>BROWSER</b> holds every sound. Pick a channel in the CHANNEL RACK, then click a sound here: "
+      + "it goes on that channel and plays a note. <kbd>SOUNDS</kbd> (or F8) hides and shows it." },
+  { t: "2 · MAKE A BEAT", el: "#rack", x: () => "The <b>CHANNEL RACK</b>: a row a channel, a box a step. Click a step to turn it on, Shift-click for a harder hit. "
+      + "Play the picked channel on your computer keyboard: Z to M and Q to U." },
+  { t: "3 · RECORD", el: ".transport", x: () => "<kbd>●</kbd> records what you play on the keys into the pattern; <kbd>SNAP</kbd> puts it right on the beat. "
+      + "<kbd>REC LIVE</kbd> records everything you hear, tweaks and all, to a WAV file." },
+  { t: "4 · BUILD THE SONG", el: ".playlist", x: () => "Patterns <kbd>A</kbd> to <kbd>F</kbd> are your loops. The <b>PLAYLIST</b> strings them into a song: "
+      + "<kbd>+ SECTION</kbd> adds one, and <kbd>SONG</kbd> mode plays it start to finish." },
+  { t: "5 · THERE'S MORE", el: ".tabs", x: () => "The tabs open the PIANO ROLL, MIXER, SAMPLER, JAM pads, POLISH and VAPOR; the first time you open each, a short tip explains it. "
+      + "<kbd>HELP</kbd> has this tour again. Everything you make lives in this browser, so <kbd>FILE</kbd> ▸ <kbd>Save project</kbd> keeps a copy. "
+      + "<kbd>CLASSIC</kbd> switches to the tracker layout. Have fun!" },
+];
+const POPTIPS = {
+  rack: { t: "CHANNEL RACK", el: "#rack", x: () => "Each row is a channel, each box a step of the pattern. Click a step: on or off; Shift-click: a hard hit; right-click: off. "
+      + "Click a channel's name to pick it: the keys, the BROWSER and the other windows work on the picked one." },
+  roll: { t: "PIANO ROLL", el: "#roll", x: () => "The picked channel's notes, high to low. Click to add one, drag it to move it, drag its right edge to make it longer, right-click to delete it. "
+      + "Shift-click makes a slide; drag in HOW HARD to set each note's strength." },
+  mix: { t: "MIXER", el: '.view[data-v="mix"]', x: () => "A strip a channel: its level, its <kbd>PAN</kbd>, <kbd>M</kbd> to mute it and <kbd>S</kbd> to solo it, and how much of it goes to <b>VERB</b>, <b>ECHO</b>, <b>CHORUS</b> and <b>DRIVE</b>." },
+  chan: { t: "CHANNEL", el: '.view[data-v="chan"]', x: () => "Everything about the picked channel's sound: its <b>SOUND</b> knobs, its <b>ENVELOPE</b>, the <b>WOBBLE</b> and the <b>ARPEGGIO</b>. "
+      + "Drag a knob up or down; double-click it to send it back." },
+  smp: { t: "SAMPLER", el: '.view[data-v="smp"]', x: () => "Your own sounds. Load a file, <kbd>DIG A TAPE</kbd> for 30 random seconds of an old in-store tape, or <kbd>DIG A CRATE</kbd> for a drum break. "
+      + "It comes in chopped at the hits: drag the lines, then put it on a channel as a synth, as chops on the keys, or as a kit." },
+  jam: { t: "JAM", el: '.view[data-v="jam"]', x: () => "For playing over your song. Hold an X/Y pad and drag: <b>FILTER · GATE</b> and <b>ECHO · FLANGE</b> on the picked channel. "
+      + "Everything you play is remembered: <kbd>KEEP THAT</kbd> makes the take part of the song." },
+  fx: { t: "POLISH", el: '.view[data-v="fx"]', x: () => "Finishing touches for the whole mix. <b>COMPRESSOR</b> tightens a channel, <b>SIDECHAIN</b> makes the others pump with the kick, "
+      + "<b>EQ</b> shapes the tone (try the presets), <b>EXCITER</b> adds sparkle. Turn one on and pick its settings." },
+  vap: { t: "VAPOR", el: '.view[data-v="vap"]', x: () => "Makes the whole song sound like old gear. <b>DIGITAL VAPOR</b>: slow the record, warp the tape, add crackle and crunch (<kbd>VAPORIZE</kbd> rolls new amounts). "
+      + "<b>ANALOG VAPOR</b>: a real Fostex cassette deck, at REAL SPEED, SLOW or SLOWER. OFF takes it off." },
+};
+let tipSeen = {}, tipsOn = true, tipNow = null, tipWait = 0, tourAt = -1, tourEl = null;
+try { tipSeen = JSON.parse(localStorage.getItem(STUDIOTIPS) || "{}") || {}; tipsOn = localStorage.getItem(TIPOFFKEY) !== "off"; } catch {}
+const tourDue = () => { try { return localStorage.getItem(STUDIOTOUR) !== "done"; } catch { return true; } };
+function tipMaybe(id) {                                   // (a moment later, once the window is drawn; one at a time, never over the tour)
+  if (!tipsOn || tipSeen[id] || tipNow || !POPTIPS[id] || !node || !$("tour").hidden || tipWait) return;
+  tipWait = setTimeout(() => {
+    tipWait = 0;
+    if (tipSeen[id] || tipNow || !$("tour").hidden || !node || lay.view !== id) return;
+    const e = document.querySelector(POPTIPS[id].el);
+    if (!e || !e.getClientRects().length) return;
+    tipSeen[id] = 1;
+    try { localStorage.setItem(STUDIOTIPS, JSON.stringify(tipSeen)); } catch {}
+    tourShow(-2, { ...POPTIPS[id], id });
+  }, 700);
+}
+function tourShow(i, tip) {                               // (tip: a POPTIPS card in the same box: GOT IT / No more tips)
+  if (tourEl) tourEl.classList.remove("tour-hi");
+  tourEl = null; tourAt = i; tipNow = tip || null;
+  if (!tip && i === -3) { $("tour").hidden = true; return; }
+  if (!tip && (i < 0 || i >= TOUR.length)) {
+    $("tour").hidden = true;
+    try { localStorage.setItem(STUDIOTOUR, "done"); } catch {}
+    return;
+  }
+  const st = tip || TOUR[i];
+  $("tour").hidden = false;
+  $("tourtitle").textContent = st.t;
+  $("tourstep").textContent = tip ? "TIP" : `${i + 1} of ${TOUR.length}`;
+  $("tourtext").innerHTML = st.x();
+  $("tourback").hidden = !!tip || i === 0;
+  $("tournext").textContent = tip ? "GOT IT" : i === TOUR.length - 1 ? "DONE" : "NEXT";
+  $("tourskip").hidden = !tip && i === TOUR.length - 1;
+  $("tourskip").textContent = tip ? "No more tips" : "Skip the tour";
+  tourEl = document.querySelector(st.el);
+  if (tourEl && !tourEl.getClientRects().length) tourEl = null;   // (the browser hidden, say: the card alone)
+  if (tourEl) tourEl.classList.add("tour-hi");
+  tourPlace();
+  if (!tip) $("tournext").focus({ preventScroll: true });
+}
+function tourPlace() {                                    // (the card where it doesn't cover what it points at)
+  const card = $("tour");
+  card.style.top = card.style.left = card.style.bottom = card.style.transform = "";
+  if (!tourEl) return;
+  const a = tourEl.getBoundingClientRect(), c = card.getBoundingClientRect(), h = c.height, w = c.width;
+  if (!(a.left < c.right && a.right > c.left && a.top < c.bottom && a.bottom > c.top)) return;
+  const put = (top, left) => { card.style.bottom = "auto"; card.style.top = Math.round(top) + "px"; if (left !== undefined) { card.style.left = Math.round(left) + "px"; card.style.transform = "none"; } };
+  if (a.bottom + 10 + h <= innerHeight - 6 && a.height < innerHeight * .5) put(a.bottom + 10);
+  else if (a.top - 10 - h >= 6) put(a.top - 10 - h);
+  else if (a.right + 12 + w <= innerWidth - 6) put(Math.max(6, Math.min(innerHeight - h - 6, a.top + 12)), a.right + 12);
+  else if (a.left - w - 12 >= 6) put(Math.max(6, Math.min(innerHeight - h - 6, a.top + 12)), a.left - w - 12);
+  else put(innerHeight - h - 12, innerWidth - w - 12);   // (it covers the window: the bottom right corner, out of the way)
+}
+function tipsShow() { $("popbtn").textContent = "Pop-up tips: " + (tipsOn ? "ON" : "OFF"); $("popbtn").setAttribute("aria-checked", String(tipsOn)); }
+function tipsToggle() {
+  tipsOn = !tipsOn;
+  if (tipsOn) tipSeen = {};                               // (on again: every tip comes back)
+  try { localStorage.setItem(TIPOFFKEY, tipsOn ? "on" : "off"); localStorage.setItem(STUDIOTIPS, JSON.stringify(tipSeen)); } catch {}
+  tipsShow();
+  toast(tipsOn ? "POP-UP TIPS ON: each shows the next time you open its window" : "POP-UP TIPS OFF", 3000);
+}
+tipsShow();
+$("tournext").addEventListener("click", () => (tipNow ? tourShow(-3) : tourShow(tourAt + 1)));
+$("tourback").addEventListener("click", () => tourShow(tourAt - 1));
+$("tourskip").addEventListener("click", () => {
+  if (!tipNow) return tourShow(-1);
+  tipsOn = false;
+  try { localStorage.setItem(TIPOFFKEY, "off"); } catch {}
+  tipsShow(); tourShow(-3);
+  toast("POP-UP TIPS OFF: HELP ▸ Pop-up tips turns them back on", 4000);
 });
+$("tour").addEventListener("keydown", (e) => { if (e.key === "Escape") { tourShow(tipNow ? -3 : -1); e.stopPropagation(); } e.stopPropagation(); });
+addEventListener("resize", () => { if (!$("tour").hidden) tourPlace(); });
+window.__tour = { show: (i, id) => tourShow(i, id ? { ...POPTIPS[id], id } : undefined), ids: () => Object.keys(POPTIPS), n: TOUR.length, at: () => tourAt, tip: () => tipNow && tipNow.id };   // (tests)
+// OPEN A LINK (Ed, Dec 6: "for links let's just default to opening them in classic and then add the ability for studio
+// have an open link in the file menu"): a link someone sends still opens on the classic page (spgb.app/#… stays there);
+// FILE ▸ Open a link… opens one here: the code fetched (or the #song= unpacked), the engine restarted on it (the main
+// page's restart(sectors, song): the song over this browser's memory), its samples into their slots (a tape's or a
+// crate's dug up again, as the main page's sampleOf), its locked pads and POLISH kept for the main page and the mix
+function tapeSrcOk(o) {                                   // (index.html's: ids and names as archive.org has them)
+  const id = String(o.id || ""), f = String(o.f || ""), at = Math.floor(+o.at), n = Math.floor(+o.n);
+  if (!/^[A-Za-z0-9._-]{1,100}$/.test(id) || !f || f.length > 300 || /(^|\/)\.\.(\/|$)/.test(f) || !/\.mp3$/i.test(f)) return null;
+  if (!(at >= 0 && n > 0 && n <= 4 << 20)) return null;
+  return { id, f, at, n, t: String(o.t || id).slice(0, 120), d: String(o.d || "").slice(0, 10), s: +o.s || 0, sec: +o.sec || 0 };
+}
+async function tapeSound(src) {                           // (index.html's; tapeDig's steps)
+  const r = await fetch(tapeUrl(src.id, src.f), { headers: { Range: `bytes=${src.at}-${src.at + src.n - 1}` } });
+  if (r.status !== 206 && r.status !== 200) throw new Error(`archive.org said ${r.status}`);
+  let u8 = new Uint8Array(await r.arrayBuffer());
+  if (r.status === 200) u8 = u8.subarray(src.at, src.at + src.n);
+  const sy = mp3Sync(u8);
+  if (!sy) throw new Error("that part of the tape isn't MP3 audio");
+  const { pcm } = await smpDecode(new Blob([u8.subarray(sy.at)]));
+  const lead = Math.round(2 * sy.spf * SPK.RATE / sy.sr);
+  if (pcm.length < lead + SPK.RATE * 5) throw new Error("that part of the tape came out too short");
+  return pcm.slice(lead, lead + SPK.RATE * SPK.MAX_SECONDS);
+}
+async function sampleOf(o) {                              // (index.html's: a code's sample, the sound or where it came from)
+  if (typeof o.pcm16 === "string") { const u8 = SPK.u8of(o.pcm16); return unstored({ ...o, pcm16: new Int16Array(u8.buffer, 0, u8.length >> 1) }); }
+  const src = o.src && (o.src.k === "crate" ? SPK.crateSrcOk(o.src) : tapeSrcOk(o.src));
+  if (!src) return null;
+  const pcm = src.k === "crate" ? await SPK.crateSound(src) : await tapeSound(src);
+  let pk = 0;
+  for (const v of pcm) pk = Math.max(pk, Math.abs(v));
+  if (pk > 0) for (let i = 0; i < pcm.length; i++) pcm[i] *= 0.9 / pk;
+  const sm = unstored({ ...o, pcm16: new Int16Array(0) });
+  sm.pcm = pcm; sm.src = src;
+  sm.trim = [Math.min(sm.trim[0], pcm.length), Math.min(sm.trim[1], pcm.length)];
+  return sm;
+}
+async function fetchCode(code) {                          // (index.html's)
+  if (!SHARE_API) throw new Error("song codes aren't set up on this copy of the groovebox");
+  const r = await fetch(`${SHARE_API.replace(/\/+$/, "")}/s/${code}`);
+  if (r.status === 404) {
+    const j = await r.json().catch(() => ({}));
+    throw new Error(j.expired ? `the code ${code} has expired: codes last a month from when they were shared (the person who shared it can SHARE it again)`
+      : `no song with the code ${code}: it may have expired (codes last a month), or check the letters (no 0, O, 1 or I in a code)`);
+  }
+  if (!r.ok) throw new Error(`the song store said ${r.status}`);
+  const j = JSON.parse(new TextDecoder().decode(await gz(new Uint8Array(await r.arrayBuffer()), new DecompressionStream("gzip"))));
+  if (j.format !== "spgb-share" || typeof j.song !== "string") throw new Error("that code doesn't hold a groovebox song");
+  return { song: await unpackSong(j.song), samples: Array.isArray(j.samples) ? j.samples : [], pads: j.pads || null, polish: j.polish || null };
+}
+let linkBusy = false;
+async function openLink(text) {
+  const code = codeOf(text), link = /#song=([A-Za-z0-9_-]+)/.exec(text || "");
+  if (!code && !link) { $("codeinfo").textContent = "That isn't a share link or a song code: a code looks like SPGB_ and 7 letters or numbers."; return; }
+  if (!node || node.down || linkBusy) return;
+  linkBusy = true; $("codego").disabled = true; $("codeinfo").textContent = "Opening…";
+  let o;
+  try {
+    try { o = code ? await fetchCode(code) : { song: await unpackSong(link[1]), samples: [], pads: null, polish: null }; }
+    catch (err) {
+      $("codeinfo").textContent = code ? `Couldn't open ${code}: ${err instanceof TypeError ? "the song store couldn't be reached" : err && err.message || err}.`
+        : "This song link is damaged or cut short: ask for it again (copy the whole link).";
+      return;
+    }
+    const sl = o.samples.filter((x) => x && x.k >= 0 && x.k < SPK.NSLOT), mine = sl.filter((x) => smp[x.k]).map((x) => x.k + 1);
+    const also = sl.length ? ` It brings ${sl.length} sample${sl.length > 1 ? "s" : ""}${mine.length ? `, replacing yours in slot${mine.length > 1 ? "s" : ""} ${mine.join(", ")}` : ""}.` : "";
+    if (!confirm("Open the shared song? It replaces the music you have open; your saved projects stay." + also)) { $("codeinfo").textContent = ""; return; }
+    $("codedlg").close();
+    if (G && (G.play || G.song.running)) stop();
+    if (live) liveStop();
+    const later = [];
+    for (const x of sl) {                                  // (the sounds it carries now; a tape's or a crate's dug up after)
+      if (typeof x.pcm16 === "string") { try { smp[x.k] = await sampleOf(x); } catch { smp[x.k] = null; } }
+      else { smp[x.k] = null; if (x.src) later.push(x); }
+      await idbPut(x.k, stored(smp[x.k]));
+    }
+    try { if (o.pads) localStorage.setItem(PADKEY, JSON.stringify(o.pads)); } catch {}
+    try { if (o.polish) localStorage.setItem(POLKEY, JSON.stringify(o.polish)); else localStorage.removeItem(POLKEY); localStorage.removeItem(GENKEY); } catch {}
+    polLoad();
+    await reboot(loadFlash(), o.song);
+    smpShow();
+    for (const x of later) sampleOf(x).then((sm) => {
+      if (!sm) return;
+      smp[x.k] = sm; idbPut(x.k, stored(sm)); smpSend(x.k); smpShow();
+    }).catch((err) => toast(`Couldn't dig up the sample for slot ${x.k + 1}: ${err && err.message || err}. It stays silent.`, 6000));
+    play();
+    toast(code ? `Playing ${code}. What you change saves here, as your own.` : "Playing the shared song. What you change saves here, as your own.", 5000);
+  } finally { linkBusy = false; $("codego").disabled = false; }
+}
+$("codego").addEventListener("click", () => openLink($("codein").value.trim()));
 $("codein").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("codego").click(); } e.stopPropagation(); });
 $("classicbtn").addEventListener("click", (e) => { if (node && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); leave(); } });
 function afterBig() { const last = undo.length && undo[undo.length - 1].dev ? undo[undo.length - 1] : null; undo.length = redo.length = 0; if (last) undo.push(last); setTimeout(async () => { await readTracks(); await readSteps(); drawAll(); chanShow(); }, 400); }
@@ -1513,6 +1738,7 @@ function setView(v) {
   if (v === "jam") { jamFor = ""; jamLive(); }
   fxLock(v === "jam");
   slotsShow(); slotsLight();
+  tipMaybe(v);
 }
 document.querySelectorAll(".tab").forEach((t) => t.onclick = () => { if (!arranging) setView(t.dataset.v); });
 $("snapb").onclick = () => recSnapSet(!recSnap); recSnapShow();
@@ -2627,7 +2853,7 @@ function vapShow() {                                     // the VAPOR window (Ed
     g.append(knobBox("TRIM", () => G.vtrim, (v) => { vapHold = performance.now(); G.vtrim = v; send({ type: "vaportrim", db: v }); }, { max: 18, fmt: (v) => "+" + v + " dB" }),
              knobBox("EQ LO", () => G.veq[0], (v) => { vapHold = performance.now(); G.veq[0] = v; send({ type: "vaporeq", lo: G.veq[0], hi: G.veq[1] }); }, { max: 20, center: 10, def: 10, fmt: (v) => eqGain(0, v).toFixed(1) + " dB" }),
              knobBox("EQ HI", () => G.veq[1], (v) => { vapHold = performance.now(); G.veq[1] = v; send({ type: "vaporeq", lo: G.veq[0], hi: G.veq[1] }); }, { max: 20, center: 10, def: 10, fmt: (v) => eqGain(1, v).toFixed(1) + " dB" }));
-    row.append(g, chipsEl("BOLBY NR", [["ON", "The deck's noise reduction: less hiss"], ["OFF", "All the hiss"]], G.vnr ? 0 : 1, (i) => { vapHold = performance.now(); G.vnr = i ? 0 : 1; send({ type: "vapornr", nr: !i }); fxShow(); }));
+    row.append(g, chipsEl("BOLBY NR", [["ON", "The deck's noise reduction: three quarters off the hiss and hum"], ["OFF", "All the hiss"]], G.vnr ? 0 : 1, (i) => { vapHold = performance.now(); G.vnr = i ? 0 : 1; send({ type: "vapornr", nr: !i }); fxShow(); }));
     m.append(row);
   }
   V.append(m);
@@ -3243,7 +3469,7 @@ wasmEarly.catch(() => {});
 let smooth = false; try { smooth = localStorage.getItem("spelunkr-groovebox-smooth") === "on" || (localStorage.getItem("spelunkr-groovebox-smooth") === null && matchMedia("(pointer: coarse)").matches); } catch {}
 // the engine (Dec 3: also OPEN PROJECT's restart, with the file's memory): a fresh node on the running AudioContext
 let wasmBytes = null;
-async function bootNode(sectors, chime = true) {
+async function bootNode(sectors, chime = true, song = null) {
   const n = new AudioWorkletNode(ac, "felucca", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
   await new Promise((res, rej) => {
     n.port.onmessage = (e) => {
@@ -3267,7 +3493,7 @@ async function bootNode(sectors, chime = true) {
       else if (m.type === "info" || m.type === "snapshot" || m.type === "mimport") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
     };
     n.onprocessorerror = () => engineDown(n, { where: "the audio worklet", message: "processorerror" });
-    n.port.postMessage({ type: "load", wasm: wasmBytes, sectors, master: masterV, plain: 1, chime });
+    n.port.postMessage({ type: "load", wasm: wasmBytes, sectors, master: masterV, plain: 1, chime, ...(song ? { song } : {}) });
   });
   n.lastFrame = performance.now(); n.lastAudio = ac.currentTime;
   node = n;
@@ -3279,11 +3505,11 @@ async function bootNode(sectors, chime = true) {
   send({ type: "midisel", on: true });                   // (a MIDI keyboard: the picked channel)
 }
 // OPEN PROJECT: the old engine off, a new one on the file's memory (the samples, the pads and POLISH already stored)
-async function reboot(sectors) {
+async function reboot(sectors, song = null) {                // (song: a shared one, over the memory: OPEN A LINK)
   const old = node;
   node = null;
   if (old) { old.port.postMessage({ type: "off" }); old.disconnect(); old.port.onmessage = null; }
-  await bootNode(sectors, false);
+  await bootNode(sectors, false, song);
   undo.length = redo.length = 0;
   await info(); await readTracks(); await readSteps(); await readSends();
   await browserBuild();
@@ -3324,6 +3550,7 @@ async function switchOn() {
     await browserBuild();
     $("start").hidden = true;
     midiOn(false);
+    if (tourDue()) setTimeout(() => tourShow(0), 700);     // first visit: the tour (then each window's tip as it's opened)
     setView(lay.view || "rack");
     setInterval(() => { if (!document.hidden && !dragging()) { readSteps(); leadRead(); } }, 1500);
     setInterval(() => { if (!document.hidden) readSends(); }, 4000);

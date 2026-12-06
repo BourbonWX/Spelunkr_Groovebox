@@ -23,7 +23,7 @@ const fail = (what) => { bad.push(what); console.log("FAIL " + what); };
 
 async function switchOn(p, skin, theme) {
   await p.goto(BASE + "?classic");   // (a plain visit goes on to the Studio now: this browser picks CLASSIC)
-  await p.evaluate(([sk, th]) => { localStorage.clear(); localStorage.setItem("spelunkr-groovebox-skin", sk); localStorage.setItem("spelunkr-groovebox-theme", th); localStorage.setItem("spelunkr-groovebox-tour", "done"); localStorage.setItem("spelunkr-groovebox-view", "classic"); }, [skin, theme]);
+  await p.evaluate(([sk, th]) => { localStorage.clear(); localStorage.setItem("spelunkr-groovebox-skin", sk); localStorage.setItem("spelunkr-groovebox-theme", th); localStorage.setItem("spelunkr-groovebox-tour", "done"); localStorage.setItem("spelunkr-groovebox-studiotour", "done"); localStorage.setItem("spelunkr-groovebox-view", "classic"); }, [skin, theme]);
   await p.reload(); await sleep(400);
   await p.locator("#go").click(); await sleep(4200);
 }
@@ -84,7 +84,7 @@ for (const view of ["desk", "narrow", "phone"]) for (const sk of SKINS) for (con
   const ctx = await b.newContext({ viewport: { width: 1440, height: 900 } });
   const p = await ctx.newPage();
   const errs = []; p.on("pageerror", (e) => errs.push(e.message));
-  await p.goto(BASE + "studio/"); await p.evaluate(() => localStorage.clear()); await p.reload(); await sleep(400);
+  await p.goto(BASE + "studio/"); await p.evaluate(() => { localStorage.clear(); localStorage.setItem("spelunkr-groovebox-studiotour", "done"); localStorage.setItem("spelunkr-groovebox-popups", "off"); }); await p.reload(); await sleep(400);
   await p.locator("#go").click(); await sleep(4500);
   const gm = p.locator('#blist .eng[data-e="32"]');
   const n = await gm.count() ? await gm.locator("> button small").textContent() : "0";
