@@ -6,6 +6,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* The Studio first (Ed, Dec 3: "the studio version to be the default screen visitors see ... and then have the option to
+   go to the ... tracker layout"): a plain visit goes on to studio/, unless this browser last picked CLASSIC (the layout
+   toggle; ?classic says so and is kept, ?classic=once just this visit). A link with a #hash (a shared song, a code) and
+   the hardware box (?box=) stay here: this page opens them. */
+(function () {
+  var q = new URLSearchParams(location.search), key = "spelunkr-groovebox-view", c = q.get("classic");
+  try {
+    if (c !== null) {
+      if (c !== "once") localStorage.setItem(key, "classic");
+      q.delete("classic");
+      var rest = q.toString();
+      history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
+      return;
+    }
+    if (location.hash.length > 1 || q.has("box") || localStorage.getItem(key) === "classic") return;
+  } catch (e) { if (c !== null) return; }
+  location.replace("studio/" + location.search);
+})();
+</script>
 <title>Spelunkr Groovebox</title>
 <meta name="description" content="Make vaporwave, lo-fi and chiptune tracks in your browser: a groovebox tracker for spelunkr.tv viewers. Save, share a link, export WAV.">
 <meta name="theme-color" content="#1C0A57">
@@ -104,9 +124,14 @@ header nav .btn.on { background: var(--rec); color: var(--night); border-color: 
 header { position: relative; z-index: 30; }
 /* CLASSIC / STUDIO (Ed, Nov 30: "a toggle all the way on the top right of both interfaces ... a true toggle"): one
  * square showing the layout you're on, vertical lines for the tracker, horizontal for the studio; a click switches */
-.views { display: flex; flex: none; margin-left: auto; }
-.views .vw { display: grid; place-items: center; width: 44px; height: 40px; border: 2px solid var(--rule2); background: var(--yellow); color: var(--indigo); text-decoration: none; cursor: pointer; }
-.views .vw svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+/* the layout switch (Ed, Dec 6: "next to the Help button ... read Classic when in studio mode ... studio" in the
+   classic one): a word, the layout it goes to, after HELP */
+.views { display: flex; flex: none; }
+/* (Ed, Dec 6 08:28: "keep the Classic / Studio button right aligned so that it stands out"): the menus' row fills the
+   header, the switch at its right end; a phone's grid of menu buttons puts it in a cell like the others */
+header nav { flex: 1; }
+header nav > .views { margin-left: auto; }
+.views .vw { width: 100%; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--rule2); background: var(--yellow); color: var(--indigo); text-decoration: none; cursor: pointer; letter-spacing: .04em; }
 .views .vw:hover { background: var(--orange); }
 .views .vw:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 
@@ -656,6 +681,7 @@ dialog .buttons { display: flex; gap: 8px; justify-content: flex-end; margin-top
   .logo { width: auto; } .logo b { width: 36px; height: 36px; font-size: 32px; } .logo span { font-size: 21px; }
   .scenes { order: 2; margin-left: auto; } .scenes button { font-size: 20px; padding: 3px 10px; } .scenes button small { display: none; }
   .power { order: 4; }
+  header nav > .views { margin-left: 0; }
   header nav { order: 3; width: 100%; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
   header nav .btn { font-size: 19px; padding: 4px 6px; justify-content: center; }
   .songbar { padding: 6px 10px; gap: 6px 14px; }
@@ -1261,6 +1287,7 @@ body.phone.phmenu #phsheet { display: block; position: fixed; inset: 0; z-index:
 .phsheethd b { flex: 1; font: 26px/1 var(--head); color: var(--yellow); }
 .phsheethd .btn { min-height: 44px; }
 body.phone #phsheet header { padding: 10px; }
+body.phone #phsheet header nav > .views { margin-left: 0; }
 body.phone #phsheet header nav { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 body.phone #phsheet header nav .btn { min-height: 44px; font-size: 19px; padding: 4px 6px; justify-content: center; }
 body.phone #phsheet .dd > .ddbtn { width: 100%; }
@@ -1690,10 +1717,10 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
         <button class="btn ddi" id="popbtn" type="button" role="menuitemcheckbox" aria-checked="true" title="The short tips that pop up the first time you open something new">POP-UP TIPS: ON<small>a tip the first time you open something</small></button>
       </div>
     </div>
+    <div class="views">
+      <a class="btn vw" id="studiobtn" href="studio/" aria-label="Layout: CLASSIC, the tracker. Switch to STUDIO" title="CLASSIC (the tracker): click for STUDIO, the same song as a playlist, a channel rack, a piano roll and a mixer">STUDIO</a>
+    </div>
   </nav>
-  <div class="views">
-    <a class="vw" id="studiobtn" href="studio/" aria-label="Layout: CLASSIC, the tracker. Switch to STUDIO" title="CLASSIC (the tracker): click for STUDIO, the same song as a playlist, a channel rack, a piano roll and a mixer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="1.5"/><path d="M8.5 6v12M12 6v12M15.5 6v12"/></svg></a>
-  </div>
 </header>
 <!-- the song bar (Ed, Nov 22: out of the menus): tempo, tap, swing, key -->
 <div class="songbar" id="songbar">
@@ -5752,6 +5779,7 @@ function boxSay(t, ms = 6000, info = false) {             // a line over the box
 }
 // the STUDIO toggle (/studio, Ed, Nov 30 2026: top right): the song saved first, so the studio opens it as it is now
 $("studiobtn").addEventListener("click", async (e) => {
+  try { localStorage.setItem("spelunkr-groovebox-view", "studio"); } catch {}   // (the next visit opens the Studio)
   if (!node || e.ctrlKey || e.metaKey || e.shiftKey) return;
   e.preventDefault();
   try { const m = await ask("save"); if (m.sectors) saveFlash(m.sectors); } catch {}

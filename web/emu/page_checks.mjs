@@ -22,8 +22,8 @@ let cards = 0;
 const fail = (what) => { bad.push(what); console.log("FAIL " + what); };
 
 async function switchOn(p, skin, theme) {
-  await p.goto(BASE);
-  await p.evaluate(([sk, th]) => { localStorage.clear(); localStorage.setItem("spelunkr-groovebox-skin", sk); localStorage.setItem("spelunkr-groovebox-theme", th); localStorage.setItem("spelunkr-groovebox-tour", "done"); }, [skin, theme]);
+  await p.goto(BASE + "?classic");   // (a plain visit goes on to the Studio now: this browser picks CLASSIC)
+  await p.evaluate(([sk, th]) => { localStorage.clear(); localStorage.setItem("spelunkr-groovebox-skin", sk); localStorage.setItem("spelunkr-groovebox-theme", th); localStorage.setItem("spelunkr-groovebox-tour", "done"); localStorage.setItem("spelunkr-groovebox-view", "classic"); }, [skin, theme]);
   await p.reload(); await sleep(400);
   await p.locator("#go").click(); await sleep(4200);
 }

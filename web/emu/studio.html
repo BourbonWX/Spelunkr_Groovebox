@@ -69,6 +69,15 @@ header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; backg
 #playb.on { background: var(--play); color: var(--night); }
 #recb { color: var(--rec); background: var(--night); border: 2px solid var(--rec); }
 #recb.on { background: var(--rec); color: var(--night); }
+/* REC LIVE (Ed, Dec 3: "the live record"): what you hear, to a WAV, as the main page's RECORD LIVE */
+.transport .liveb { font-size: 15px; padding: 0 8px; letter-spacing: .04em; color: var(--rec); }
+.transport .liveb.on { background: var(--rec); color: var(--night); animation: liveblink 1s steps(2, start) infinite; }
+@keyframes liveblink { 50% { background: var(--night); color: var(--rec); } }
+.transport .livet { font: 18px var(--mono); color: var(--rec); min-width: 0; font-variant-numeric: tabular-nums; }
+.transport .livet:empty { display: none; }
+.val .tapb { font: 13px var(--head); padding: 2px 6px; margin-left: 4px; min-height: 0; }
+.val .tapb.hot { background: var(--yellow); color: var(--night); }
+@media (max-width: 900px) { .transport { flex-wrap: wrap; max-width: 100%; } }   /* (REC LIVE made it wider than a phone) */
 .mode { display: flex; border: 2px solid var(--rule); }
 .mode .btn { min-width: 0; padding: 0 8px; font-size: 16px; min-height: 32px; }
 .lcd { background: var(--night); border: 2px solid var(--rule); padding: 2px 8px; min-width: 92px; font-variant-numeric: tabular-nums; color: var(--yellow); font: 24px/1.2 var(--mono); text-align: center; }
@@ -87,6 +96,13 @@ header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; backg
 .meter i { display: block; height: 7px; background: var(--night); position: relative; overflow: hidden; border: 1px solid var(--rule); }
 .meter i b { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, var(--play) 0 70%, var(--gold) 70% 88%, var(--rec) 88%); }
 .spacer { flex: 1; }
+/* two rows (Ed, Dec 6, his mock-up at 08:28): the logo, the transport, the position, TEMPO, SWING; under them, from the
+   logo's left edge, MIDI, SOUNDS, the menus, the patterns, the meter, and the layout switch alone at the right end
+   ("keep the Classic / Studio button right aligned so that it stands out more") */
+header { flex-wrap: wrap; row-gap: 6px; }
+.hbreak { flex-basis: 100%; height: 0; }
+header .meter { flex: 1 1 40px; width: auto; max-width: 190px; }
+header .views { margin-left: auto; }
 
 @media (max-width: 1700px) and (min-width: 901px) {
   .logo span { display: none; }
@@ -94,9 +110,10 @@ header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; backg
 }
 /* CLASSIC / STUDIO (Ed, Nov 30: "a toggle all the way on the top right of both interfaces ... a true toggle"): one
  * square showing the layout you're on, vertical lines for the tracker, horizontal for the studio; a click switches */
-.views { display: flex; flex: none; margin-left: auto; }
-.views .vw { display: grid; place-items: center; width: 44px; height: 40px; border: 2px solid var(--rule2); background: var(--yellow); color: var(--indigo); text-decoration: none; cursor: pointer; }
-.views .vw svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+/* the layout switch (Ed, Dec 6: "next to the Help button ... read Classic when in studio mode ... studio" in the
+   classic one): a word, the layout it goes to, after HELP */
+.views { display: flex; flex: none; }
+.views .vw { display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--rule2); background: var(--yellow); color: var(--indigo); text-decoration: none; cursor: pointer; letter-spacing: .04em; }
 .views .vw:hover { background: var(--orange); }
 .views .vw:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
 /* the work area */
@@ -504,7 +521,28 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
 </head>
 <body>
 <header>
-  <a class="logo" href="../" title="Back to the groovebox's main page"><b><i>SP</i><i>GB</i></b><i class="mtb"><small>MULTITRACKER</small><strong>SP-GB</strong></i><i class="qyb"><small>MUSIC SEQUENCER</small><strong>SP-GB</strong></i><span>STUDIO<small>Spelunkr Groovebox</small></span></a>
+  <a class="logo" href="./" title="Spelunkr Groovebox"><b><i>SP</i><i>GB</i></b><i class="mtb"><small>MULTITRACKER</small><strong>SP-GB</strong></i><i class="qyb"><small>MUSIC SEQUENCER</small><strong>SP-GB</strong></i><span>STUDIO<small>Spelunkr Groovebox</small></span></a>
+  <div class="transport" role="group" aria-label="Transport">
+    <div class="mode" role="radiogroup" aria-label="What PLAY plays">
+      <button class="btn" type="button" id="modepat" role="radio" title="PLAY plays the pattern, looped (L switches)">PAT</button>
+      <button class="btn" type="button" id="modesong" role="radio" title="PLAY plays the song in the playlist (L switches)">SONG</button>
+    </div>
+    <button class="btn" type="button" id="playb" title="Play / stop (Space)" aria-label="Play">▶</button>
+    <button class="btn" type="button" id="stopb" title="Stop" aria-label="Stop">■</button>
+    <button class="btn" type="button" id="recb" title="Record what you play on the keys into the pattern of the picked channel (R)" aria-label="Record" aria-pressed="false">●</button>
+    <button class="btn snapb" type="button" id="snapb" aria-pressed="false" title="REC SNAP: what you record live lands right on its step (off: just where you played it, the browser's delay taken off)">SNAP</button>
+    <button class="btn liveb" type="button" id="liveb" aria-pressed="false" title="REC LIVE: record what you hear, live, to a WAV file (everything you play and turn). Click again to stop: the WAV downloads">REC LIVE</button>
+    <span class="livet" id="livet" aria-live="off"></span>
+  </div>
+  <div class="lcd" id="pos" title="Where the song is: section · bar · step">—</div>
+  <div class="val" title="Tempo: drag up or down, the wheel, or the arrows"><label for="bpm">TEMPO</label><output id="bpm">120</output>
+    <span style="display:grid"><button class="arr" type="button" data-v="bpm" data-d="1" aria-label="Faster">▲</button><button class="arr" type="button" data-v="bpm" data-d="-1" aria-label="Slower">▼</button></span>
+    <button class="btn tapb" type="button" id="tapb" title="TAP: tap along with the beat you want, 3 or 4 times: the tempo follows">TAP</button></div>
+  <div class="val" title="Swing"><label for="swing">SWING</label><output id="swing">0</output>
+    <span style="display:grid"><button class="arr" type="button" data-v="swing" data-d="5" aria-label="More swing">▲</button><button class="arr" type="button" data-v="swing" data-d="-5" aria-label="Less swing">▼</button></span></div>
+  <div class="hbreak" aria-hidden="true"></div>
+  <button class="btn midib" type="button" id="midibtn" title="MIDI: plug in a keyboard or pad controller; it plays the picked channel. Click to connect">MIDI</button>
+  <button class="btn" type="button" id="brbtn" title="The browser of sounds (F8)">SOUNDS</button>
   <nav class="menus" aria-label="Menus">
     <div class="dd"><button class="btn" type="button" aria-haspopup="true" aria-expanded="false">FILE</button>
       <div class="ddm" role="menu" hidden>
@@ -518,6 +556,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
         <button type="button" role="menuitem" data-act="psave" title="Download the song, its samples, the pads and POLISH as a .spgb file (signed by this browser)">Save project (.spgb)</button>
         <button type="button" role="menuitem" data-act="popen" title="Open a .spgb project file: it replaces what's here">Open project…</button>
         <hr>
+        <button type="button" role="menuitem" data-act="live" id="liveact" title="Record what you hear, live, to a WAV file (everything you play and turn)">Record live</button>
         <button type="button" role="menuitem" data-act="wav" title="Render the song (or the pattern) to a WAV, with stems if you like">Export WAV…</button>
         <button type="button" role="menuitem" data-act="midiout" title="The song (or the pattern) as a MIDI file: every channel's notes, for a DAW">Export MIDI…</button>
         <button type="button" role="menuitem" data-act="midiin" title="A MIDI file's notes into the picked channel's pattern">Import MIDI…</button>
@@ -557,28 +596,10 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
         <button type="button" role="menuitem" data-act="reset" title="Wipe this app's storage in this browser and start fresh">Reset the app…</button>
       </div></div>
   </nav>
-  <div class="transport" role="group" aria-label="Transport">
-    <div class="mode" role="radiogroup" aria-label="What PLAY plays">
-      <button class="btn" type="button" id="modepat" role="radio" title="PLAY plays the pattern, looped (L switches)">PAT</button>
-      <button class="btn" type="button" id="modesong" role="radio" title="PLAY plays the song in the playlist (L switches)">SONG</button>
-    </div>
-    <button class="btn" type="button" id="playb" title="Play / stop (Space)" aria-label="Play">▶</button>
-    <button class="btn" type="button" id="stopb" title="Stop" aria-label="Stop">■</button>
-    <button class="btn" type="button" id="recb" title="Record what you play on the keys into the pattern of the picked channel (R)" aria-label="Record" aria-pressed="false">●</button>
-    <button class="btn snapb" type="button" id="snapb" aria-pressed="false" title="REC SNAP: what you record live lands right on its step (off: just where you played it, the browser's delay taken off)">SNAP</button>
-  </div>
-  <div class="lcd" id="pos" title="Where the song is: section · bar · step">—</div>
-  <div class="val" title="Tempo: drag up or down, the wheel, or the arrows"><label for="bpm">TEMPO</label><output id="bpm">120</output>
-    <span style="display:grid"><button class="arr" type="button" data-v="bpm" data-d="1" aria-label="Faster">▲</button><button class="arr" type="button" data-v="bpm" data-d="-1" aria-label="Slower">▼</button></span></div>
-  <div class="val" title="Swing"><label for="swing">SWING</label><output id="swing">0</output>
-    <span style="display:grid"><button class="arr" type="button" data-v="swing" data-d="5" aria-label="More swing">▲</button><button class="arr" type="button" data-v="swing" data-d="-5" aria-label="Less swing">▼</button></span></div>
   <div class="pats" role="group" aria-label="Patterns"><span>PATTERN</span></div>
   <div class="meter" title="The output, left and right" aria-hidden="true"><i><b id="ml"></b></i><i><b id="mr"></b></i></div>
-  <div class="spacer"></div>
-  <button class="btn midib" type="button" id="midibtn" title="MIDI: plug in a keyboard or pad controller; it plays the picked channel. Click to connect">MIDI</button>
-  <button class="btn" type="button" id="brbtn" title="The browser of sounds (F8)">SOUNDS</button>
   <div class="views">
-    <a class="vw" id="classicbtn" href="../" aria-label="Layout: STUDIO. Switch to CLASSIC, the tracker" title="STUDIO: click for CLASSIC, the groovebox with its tracker screen"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="1.5"/><path d="M6 8.5h12M6 12h12M6 15.5h12"/></svg></a>
+    <a class="btn vw" id="classicbtn" href="../?classic" aria-label="Layout: STUDIO. Switch to CLASSIC, the tracker" title="STUDIO: click for CLASSIC, the groovebox with its tracker screen">CLASSIC</a>
   </div>
 </header>
 
@@ -690,10 +711,10 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
 <div class="start" id="start">
   <div>
     <h1>SPELUNKR STUDIO</h1>
-    <p>The groovebox laid out like a computer studio: a playlist for the song, a channel rack for the beats, a piano roll for the notes, a mixer. Same sounds, same song as the main page: what you make here is there too, and back.</p>
+    <p>The groovebox laid out like a computer studio: a playlist for the song, a channel rack for the beats, a piano roll for the notes, a mixer. Same sounds, same song as the classic tracker layout (the square at the top right switches): what you make here is there too, and back.</p>
     <button class="btn hot" type="button" id="go">SWITCH ON</button>
     <p id="status"></p>
-    <p><a href="../">The main page</a></p>
+    <p><a href="../?classic">The classic tracker layout</a></p>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -791,7 +812,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
 <script type="module">
 import * as SPK from "../spk_samples.js";
 import { PROJ_FORMAT, PROJ_MAX, projSign, projVerify, projChecked, stamp, download } from "../project.js";
-import { zip as zipFiles } from "../bounce.js";
+import { zip as zipFiles, wav24 } from "../bounce.js";
 import { smfRead, stepsOf } from "../midifile.js";
 import { packSong } from "../worklet.js";
 import { crashLog, crashShow, bootMark, bootOk, resetAppAsk, safeStartOffer } from "../crash.js";
@@ -1042,6 +1063,58 @@ const setSwing = (v) => { swingV = clamp(v, 0, 100); $("swing").value = swingV; 
 valDrag($("bpm"), () => bpmV, setBpm);
 valDrag($("swing"), () => swingV, setSwing);
 document.querySelectorAll(".val .arr").forEach((b) => b.onclick = () => b.dataset.v === "bpm" ? setBpm(bpmV + +b.dataset.d) : setSwing(swingV + +b.dataset.d));
+// TAP (Ed, Dec 3; the main page's): the tempo of the last taps, a pause over 2 s starts again
+let taps = [];
+function tapTempo() {
+  const t = performance.now();
+  if (taps.length && t - taps[taps.length - 1] > 2000) taps = [];
+  taps.push(t); taps = taps.slice(-6);
+  $("tapb").classList.add("hot"); setTimeout(() => $("tapb").classList.remove("hot"), 90);
+  if (taps.length >= 2) setBpm(Math.round(60000 * (taps.length - 1) / (taps[taps.length - 1] - taps[0])));
+}
+$("tapb").addEventListener("pointerdown", (e) => { e.preventDefault(); tapTempo(); });
+$("tapb").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); tapTempo(); } });
+// REC LIVE (Ed, Dec 3; the main page's RECORD LIVE): the worklet sends what it plays ("rec"), 30 minutes at most; stopped
+// (or the engine gone) the take downloads as a 24-bit WAV
+const LIVE_MAX = 44100 * 60 * 30;
+let live = null;
+function liveShow(on) {
+  $("liveb").classList.toggle("on", on); $("liveb").setAttribute("aria-pressed", on ? "true" : "false");
+  $("liveb").textContent = on ? "■ STOP" : "REC LIVE";
+  $("liveact").textContent = on ? "Stop recording" : "Record live";
+  if (!on) $("livet").textContent = "";
+}
+function liveToggle() {
+  if (live) { liveStop(); return; }
+  if (!node || node.down) { toast("SWITCH THE SOUND ON FIRST", 2500); return; }
+  live = { l: [], r: [], n: 0, node };
+  liveShow(true); $("livet").textContent = "0:00";
+  send({ type: "rec", on: true });
+  toast("RECORDING WHAT YOU HEAR · STOP SAVES IT", 3000);
+}
+function liveStop() {
+  if (!live || live.stopping) return;
+  live.stopping = true;
+  if (live.node === node && !node.down) { send({ type: "rec", on: false }); setTimeout(() => { if (live && live.stopping) liveDone(); }, 1500); }
+  else liveDone();
+}
+function liveTake(m) {
+  if (!live) return;
+  live.l.push(m.l); live.r.push(m.r); live.n += m.l.length;
+  $("livet").textContent = mmss(live.n / 44100);
+  if (m.last) liveDone();
+  else if (live.n >= LIVE_MAX) liveStop();
+}
+function liveDone() {
+  const r = live;
+  live = null;
+  liveShow(false);
+  if (!r || !r.n) return;
+  const join = (parts) => { const out = new Float32Array(r.n); let o = 0; for (const p of parts) { out.set(p.subarray(0, Math.min(p.length, r.n - o)), o); o += p.length; if (o >= r.n) break; } return out; };
+  download(new Blob([wav24(join(r.l), join(r.r), r.n, 44100)], { type: "audio/wav" }), `spelunkr-take-${stamp()}.wav`, toast);
+  toast(`RECORDED ${mmss(r.n / 44100)}: SAVED AS A WAV`, 3500);
+}
+$("liveb").addEventListener("click", liveToggle);
 for (let p = 0; p < NBANK; p++) {
   const b = el("button", "btn", "ABCDEF"[p]);
   b.type = "button"; b.dataset.p = p;
@@ -1079,6 +1152,7 @@ function menuAct(a) {
   else if (a === "layreset") tabsReset();
   else if (a === "keys") $("keysdlg").showModal();
   else if (a === "psave") projSave();
+  else if (a === "live") liveToggle();
   else if (a === "wav") wavOpen("wav");
   else if (a === "midiout") wavOpen("midi");
   else if (a === "midiin") { if (leadOn) toast("PICK A CHANNEL FIRST: LEAD RECORDS FROM THE KEYS", 3000); else $("midiin").click(); }
@@ -1093,7 +1167,7 @@ async function leave(hash = "") {                         // (to the main page: 
     const m = await new Promise((res) => { const id = ++sxId; pend.set("s" + id, res); node.port.postMessage({ type: "save", id: "s" + id }); setTimeout(() => res({}), 2500); });
     if (m.sectors) saveFlash(m.sectors);
   }
-  location.href = "../" + hash;
+  location.href = hash ? "../" + hash : "../?classic";   // (CLASSIC: this browser's pick from now on; a code: just opened there)
 }
 // SAVE / OPEN PROJECT (Ed, Dec 3: the main page's, here too; project.js signs and checks): the music (the device's
 // memory, saved stopped), the samples whole, the locked FX pads (the main page's PADKEY) and POLISH. OPEN puts it all
@@ -1390,7 +1464,6 @@ $("codego").addEventListener("click", () => {
   $("codedlg").close(); leave(code ? "#" + code : link[0]);
 });
 $("codein").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("codego").click(); } e.stopPropagation(); });
-document.querySelector(".logo").addEventListener("click", (e) => { if (node) { e.preventDefault(); leave(); } });
 $("classicbtn").addEventListener("click", (e) => { if (node && !(e.ctrlKey || e.metaKey || e.shiftKey)) { e.preventDefault(); leave(); } });
 function afterBig() { const last = undo.length && undo[undo.length - 1].dev ? undo[undo.length - 1] : null; undo.length = redo.length = 0; if (last) undo.push(last); setTimeout(async () => { await readTracks(); await readSteps(); drawAll(); chanShow(); }, 400); }
 
@@ -3174,6 +3247,7 @@ async function bootNode(sectors, chime = true) {
       } else if (m.type === "sx") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m.out); } }
       else if (m.type === "lead") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
       else if (m.type === "gen") genReply(m);
+      else if (m.type === "rec") liveTake(m);
       else if (m.type === "jamkept") toast(m.n ? `KEPT: ${m.n} moves` : "NOTHING TO KEEP");
       else if (m.type === "saved") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
       else if (m.type === "share") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
@@ -3207,6 +3281,7 @@ function engineDown(n, info) {
   if (n !== node || n.down) return;
   n.down = true;
   bootOk();
+  if (live) liveStop();                                  // (what was recorded before it stopped still downloads)
   crashShow(info, { state: () => ({ page: "studio", playing: G && G.play ? "yes" : "no", tempo: G && G.bpm,
                                     tracks: G && (G.tracks || []).map((t) => `${t.sound || "?"} (${t.engine || "?"})`).join(" | "),
                                     samples: smp.map((x, k) => x ? `${k + 1}:${x.name} ${(x.pcm.length / SPK.RATE).toFixed(1)}s` : "").filter(Boolean).join(" | ") || "none",
@@ -3222,7 +3297,7 @@ setInterval(() => {
 addEventListener("pagehide", () => { if (node && !node.down && performance.now() - (node.lastFrame || 0) < 3000) bootOk(); });
 document.addEventListener("visibilitychange", () => { if (node && ac) { node.lastFrame = performance.now(); node.lastAudio = ac.currentTime; } });
 window.__crash = { test: (why) => send({ type: "__crash", why }) };   // (tests: crash_ui.mjs)
-safeStartOffer(document.querySelector("#start > div"), { start: () => {}, onSafe: () => { location.href = "../"; }, normal: () => $("go").click() });   // (SAFE START is the main page's)
+safeStartOffer(document.querySelector("#start > div"), { start: () => {}, onSafe: () => { location.href = "../?classic=once"; }, normal: () => $("go").click() });   // (SAFE START is the main page's)
 async function switchOn() {
   const go = $("go"); go.disabled = true; go.textContent = "STARTING…";
   try {
