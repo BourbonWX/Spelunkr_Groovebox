@@ -88,12 +88,12 @@ for (const view of ["desk", "narrow", "phone"]) for (const sk of SKINS) for (con
   await p.locator("#go").click(); await sleep(4500);
   const gm = p.locator('#blist .eng[data-e="32"]');
   const n = await gm.count() ? await gm.locator("> button small").textContent() : "0";
-  if (n !== "128") fail(`studio: GM in the browser with 128 sounds (${n})`);
+  if (n !== "82") fail(`studio: GM in the browser with 82 sounds (${n}; Dec 8: 46 of the 128 off the lists)`);
   await p.locator("#rack .cname:not(.lane)").nth(2).click(); await sleep(500);
   await gm.locator("> button").click(); await sleep(200);
-  await gm.locator('li button[data-p="80"]').click(); await sleep(1200);
+  await gm.locator('li button[data-p="104"]').click(); await sleep(1200);   // (SITAR: 80, SQUARE LEAD, off the lists since Dec 8)
   const t = await p.evaluate(() => __studio.trk()[__studio.sel()]);
-  if (!t || t.eng !== 32 || t.preset !== 80) fail(`studio: a GM sound on SYNTH 1 (${t && t.eng}, ${t && t.preset})`);
+  if (!t || t.eng !== 32 || t.preset !== 104) fail(`studio: a GM sound on SYNTH 1 (${t && t.eng}, ${t && t.preset})`);
   await p.evaluate(() => { window.__pk = 0; __studio.node.port.addEventListener("message", (e) => { if (e.data && e.data.pk) window.__pk = Math.max(window.__pk, ...e.data.pk); }); });
   await p.keyboard.down("q"); await sleep(600); await p.keyboard.up("q"); await sleep(300);
   const pk = await p.evaluate(() => window.__pk);
