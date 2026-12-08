@@ -1362,8 +1362,20 @@ static int param_kept(uint32_t i)
 /* a retired preset kept as an alias, so stored preset numbers stay valid: SAMPLE 1, once TRANH, is PIANO
  * (tools/gen_samples.py SMP_SET_ORIG). It loads as the original; browsing skips it. -> the preset k stands for.
  * (SAMPLE 4, once PERC, is past SMP_NPRESETS: apply_preset_to loads it as DRUM) */
+static uint32_t preset_alias(const engine_t *e, uint32_t k)   /* the preset a stored number k loads (SAMPLE's aliases) */
+{
+    return e->presets == SMP_PRESET_TABLE && k < SMP_NSETS ? SMP_SET_ORIG[k] : k;
+}
+/* .. and as browsing sees it: an alias, or (Dec 8) a sound off the lists, stands for another (!= k: skipped) */
 static uint32_t preset_orig(const engine_t *e, uint32_t k)
 {
+    if (preset_off_p(e, k)) {                           /* (Dec 8: a sound off the lists browses as an alias would: skipped;
+                                                         * as the current one, the engine's first on them stands for it) */
+        uint32_t i;
+        for (i = 0; i < e->npresets && preset_off_p(e, i); i++)
+            ;
+        return i < e->npresets ? i : 0u;
+    }
     return e->presets == SMP_PRESET_TABLE && k < SMP_NSETS ? SMP_SET_ORIG[k] : k;
 }
 
@@ -1371,14 +1383,12 @@ static uint32_t preset_orig(const engine_t *e, uint32_t k)
 static uint32_t preset_rank(const engine_t *e, uint32_t k)
 {
     uint32_t i, n = 0;
-    if (e->presets != SMP_PRESET_TABLE)
-        return k;
-    for (i = 0; i < k; i++)
+    for (i = 0; i < k && i < e->npresets; i++)
         n += preset_orig(e, i) == i;
     return n;
 }
 
-#define preset_shown(e) (ENGINES[e]->npresets - (ENGINES[e]->presets == SMP_PRESET_TABLE ? SMP_NALIAS : 0u))
+static uint32_t preset_shown(uint32_t e) { return preset_rank(ENGINES[e], ENGINES[e]->npresets); }   /* (Dec 8: a function) */
 
 #if !FELUCCA_FM4
 /* DIGITAL (engine 1, retired): t's sound = p, values as DIGITAL has them, converted to FM6 with a patch of its own
@@ -1525,7 +1535,8 @@ static void apply_preset_to(track_t *t, uint32_t pi)
         load_end(t);
         return;
     }
-    pi = preset_orig(e, pi % e->npresets);
+    pi = preset_alias(e, pi % e->npresets);           /* (Dec 8: a sound off the lists loads as itself: a favourite, an
+                                                       * old number, a MORPH target) */
     t->preset = (uint8_t)pi;
     for (i = 0; i < P_E0; i++)                        /* the rest of the sound to its defaults: a preset */
         if (!param_kept(i))                           /* sounds the same after any edit */

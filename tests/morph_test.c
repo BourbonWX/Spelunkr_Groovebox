@@ -207,9 +207,10 @@ int main(void)
         ui_power_on();
         stop_transport();
         track_select(3);
-        apply_preset_to(t, 4); t->engine = t->eng_req; frames(5);
+        apply_preset_to(t, 0); t->engine = t->eng_req; frames(5);   /* (Dec 8: SAMPLE's 4 and 8 on scrapped sets: a saved sound of
+                                                                     * one loads as an engine's now, retire.c snd_dropped) */
         f = (uint32_t)up_store(ux, "SOFT ONE");
-        apply_preset_to(t, 8); t->engine = t->eng_req; frames(5);
+        apply_preset_to(t, 2); t->engine = t->eng_req; frames(5);
         f |= (uint32_t)up_store(uy, "BRIGHT ONE");
         set_engine_of(t, ENGI_MORPH); t->engine = t->eng_req; frames(5);   /* (Spelunkr: DEBRIS hidden) */
         f |= (uint32_t)up_store(um, "OTHER ENG");     /* (another engine's: never a target here) */

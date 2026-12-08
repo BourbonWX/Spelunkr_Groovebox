@@ -1454,7 +1454,8 @@ static const char *eng_abbr(const char *name)
                                        {"GEN KIT", "GKIT"}, {"FMTONE", "FTON"},   /* RONDO */
                                        {"WAVES", "WAVS"},    /* 1.1 */
                                        {"SID", "SID"},       /* 1.3 */
-                                       {"GENESIS", "GEN"}, {"MOD KIT", "MKIT"}, {"MORPH", "MRPH"}, {"MOD", "MOD"}};   /* 1.2, 1.5 */
+                                       {"GENESIS", "GEN"}, {"MOD KIT", "MKIT"}, {"MORPH", "MRPH"}, {"MOD", "MOD"},
+                                       {"E.PIANO", "EP"}, {"GLORP", "GLRP"}};   /* Dec 7 */   /* 1.2, 1.5 */
     uint32_t i;
     for (i = 0; i < sizeof A / sizeof A[0]; i++)
         if (str_eq(name, A[i][0]))

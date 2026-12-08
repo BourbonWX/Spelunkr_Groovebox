@@ -31,8 +31,8 @@ int main(void)
     uint32_t k;
     track_t *t;
     ui_power_on();
-    bad += check("power-on (Spelunkr): FEED 2 SAMPLE, 3 GENESIS, 4 SAMPLE, FEED 1 the kit",
-                 trk[1].eng_req == ENGI_SAMPLE && trk[2].eng_req == ENGI_GENESIS && trk[3].eng_req == ENGI_SAMPLE &&
+    bad += check("power-on (Spelunkr): FEED 2 E.PIANO (Dec 8), 3 GENESIS, 4 SAMPLE, FEED 1 the kit",
+                 trk[1].eng_req == ENGI_EPIANO && trk[2].eng_req == ENGI_GENESIS && trk[3].eng_req == ENGI_SAMPLE &&
                  ENG_KIT(trk[0].eng_req % NENGINES));
     track_select(3);
     t = TSEL;

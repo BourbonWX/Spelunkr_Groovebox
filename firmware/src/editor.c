@@ -626,6 +626,13 @@ static void ed_handle(const uint8_t *f, uint32_t n)   /* f: the bytes between F0
             ed_b(from >> 7);
             ed_b(n);
             ed_b(n >> 7);
+            for (i = 0; i < cnt; i += 7u) {                /* (Dec 8) the page's sounds off the lists, 7 a byte (engines.c
+                                                         * preset_off): the pages keep their numbers, show them not */
+                uint32_t b = 0, j;
+                for (j = 0; j < 7u && i + j < cnt; j++)
+                    b |= (uint32_t)preset_off(a[0], from + i + j) << j;
+                ed_b(b);
+            }
         }
         break;
     }

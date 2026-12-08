@@ -661,16 +661,18 @@ static const struct {
                                                            * (bars of 12 triplet 8ths: the tracks' DIV 8T); its written
                                                            * grooves, bass lines and chord rhythms 12 steps */
 } STYLE[ST_N] = {
-    /* (Spelunkr: the drums the sampled kits, CK_PRESETS 40.. CRATE BEDROOM VAPOR 808 LINN GATED NES GAMEBOY SNES) */
-    {116, 18, 0, 1, {45, 46, 47, 16, 13, 26, 20, 36}, {32, 26, 13, 27, 20, 36, 45, 46}, 0, 30, 25, 20, 0,       /* CHIPTUNE 116..150 */
+    /* (Spelunkr: the drums the sampled kits, CK_PRESETS 40.. CRATE BEDROOM VAPOR 808 LINN GATED NES GAMEBOY SNES; Dec 8: the
+     * scrapped ones' places taken by the synthesized: 54 HARAJUKU 51 SHIBUYA 84 57 NES KIT 58 GB KIT 59 SNES KIT 52 MACROSS CLUB,
+     * FM EIGHT / NINE's too) */
+    {116, 18, 0, 1, {57, 58, 59, 16, 13, 26, 20, 36}, {32, 26, 13, 27, 20, 36, 57, 58}, 0, 30, 25, 20, 0,       /* CHIPTUNE 116..150 */
      {GV_STR8, GV_MOTORIK, GV_DISCO, GV_STR8, GV_MOTORIK, GV_DISCO, GV_DISCO, GV_MOTORIK}, {1, 1, 3, 0},
      {CR_ARP, CR_ARP, CR_STAB, CR_HELD, CP(10), CP(11), CP(11), CP(10)}, {BM_OCTAVE, BM_OCTAVE, BM_GROOVE, BM_KICK, BP(12), BP(4), BP(4), BP(12)}, {4, 5, 4, 2},
      {2, 3}, {3, 3}, {8, 9}, {0, 0, 2, 2, 0, 0, 3, 2, 4, 0, 4, 2, 0, 1, 3, 1}, 25, 0, 0, {0, 2}},
-    {70, 11, 8, 18, {42, 41, 42, 17, 25, 40, 18, 5}, {31, 22, 5, 1, 17, 23, 25, 41}, 75, 75, 40, 30, 1,        /* CHILLWAVE 70..90 */
+    {70, 11, 8, 18, {54, 41, 54, 17, 25, 40, 18, 5}, {31, 22, 5, 1, 17, 23, 25, 41}, 75, 75, 40, 30, 1,        /* CHILLWAVE 70..90 */
      {GV_HALF, GV_DREAMY, GV_SHAKER, GV_MACHINE, GV_HALF, GV_DREAMY, GV_MACHINE, GV_SHAKER}, {0, 2, 3, 0},
      {CR_HELD, CR_HELD, CR_PUSH, CP(6), CP(10), CP(3), CP(3), CP(10)}, {BM_KICK, BM_808, BM_OCTAVE, BM_GROOVE, BP(11), BP(0), BP(0), BP(11)}, {0, 1, 2, 3},
      {1, 2}, {2, 3}, {4, 5}, {0, 0, 1, 2, 0, 1, 2, 3, 0, 1, 4, 3, 1, 0, 2, 1}, 0, 40, 1, {0, 0}},
-    {96, 15, 0, 14, {43, 44, 42, 8, 7, 33, 1, 48}, {26, 15, 34, 7, 8, 33, 11, 48}, 30, 50, 35, 15, 0,        /* ELECTRO / 808 96..124 */
+    {96, 15, 0, 14, {51, 44, 54, 8, 7, 54, 1, 52}, {26, 15, 52, 7, 8, 54, 11, 52}, 30, 50, 35, 15, 0,        /* ELECTRO / 808 96..124 */
      {GV_MACHINE, GV_TRAP, GV_BREAK, GV_NEWWAVE, GV_MACHINE, GV_TRAP, GV_NEWWAVE, GV_BREAK}, {1, 3, 1, 0},
      {CR_STAB, CR_OFF, CR_OFF, CR_HELD, CP(6), CP(13), CP(13), CP(6)}, {BM_808, BM_808, BM_KICK, BM_GROOVE, BP(5), BP(8), BP(8), BP(5)}, {6, 7, 6, 3},
      {3, 3}, {3, 3}, {6, 7}, {0, 0, 2, 4, 0, 0, 4, 3, 0, 2, 5, 4, 0, 2, 3, 1}, 0, 0, 2, {1, 2}},
@@ -678,17 +680,17 @@ static const struct {
      {GV_BOOMBAP, GV_LOFI, GV_BOSSA, GV_BOOMBAP, GV_LOFI, GV_BOOMBAP, GV_BOSSA, GV_LOFI}, {0, 0, 3, 2},
      {CR_PUSH, CR_HELD, CR_PUSH, CR_STAB, CP(2), CP(3), CP(3), CP(2)}, {BM_KICK, BM_WALK, BM_WALK, BM_GROOVE, BP(8), BP(0), BP(0), BP(8)}, {0, 1, 2, 3},
      {2, 3}, {3, 2}, {5, 4}, {0, 0, 1, 3, 0, 1, 2, 4, 2, 3, 6, 3, 0, 1, 3, 2}, 0, 100, 0, {0, 0}},
-    {62, 12, 4, 12, {42, 41, 43, 42, 25, 17, 44, 24}, {25, 17, 24, 18, 22, 23, 42, 41}, 70, 80, 65, 35, 1,      /* VAPORWAVE: (never its own song now:
+    {62, 12, 4, 12, {54, 41, 51, 54, 25, 17, 44, 24}, {25, 17, 24, 18, 22, 23, 54, 41}, 70, 80, 65, 35, 1,      /* VAPORWAVE: (never its own song now:
                                                                                   * another genre's, VAPOR on; kept for the
                                                                                   * ids) */
      {GV_HALF, GV_DREAMY, GV_LOFI, GV_BOOMBAP, GV_BOSSA, GV_MACHINE, GV_MACHINE, GV_BOSSA}, {0, 2, 0, 3},
      {CR_HELD, CR_HELD, CP(6), CP(7), CP(3), CP(10), CP(10), CP(3)}, {BM_808, BM_KICK, BP(11), BP(0), BP(7), BP(8), BP(8), BP(7)}, {0, 1, 2, 3},
      {1, 2}, {2, 3}, {4, 5}, {0, 0, 1, 2, 0, 1, 2, 3, 0, 1, 4, 3, 1, 0, 2, 1}, 0, 40, 1, {0, 0}},
-    {96, 13, 0, 8, {43, 44, 15, 40, 31, 32, 30, 41}, {15, 32, 31, 30, 43, 10, 44, 33}, 5, 40, 85, 65, 1,        /* CITY POP 96..120 */
+    {96, 13, 0, 8, {51, 44, 15, 40, 31, 32, 30, 41}, {15, 32, 31, 30, 51, 10, 44, 54}, 5, 40, 85, 65, 1,        /* CITY POP 96..120 */
      {GV_DISCO, GV_MOTOWN, GV_FUNK, GV_STR8, GV_BOSSA, GV_NEWWAVE, GV_NEWWAVE, GV_BOSSA}, {1, 0, 3, 1},
      {CP(13), CP(3), CP(5), CR_PUSH, CP(0), CP(9), CP(9), CP(0)}, {BP(3), BP(12), BP(5), BP(0), BP(6), BP(4), BP(4), BP(6)}, {6, 0, 7, 2},
      {2, 3}, {3, 3}, {6, 7}, {0, 0, 2, 2, 0, 0, 3, 2, 2, 0, 3, 2, 0, 1, 2, 1}, 0, 0, 1, {0, 0}},
-    {110, 10, 0, 6, {15, 43, 44, 15, 32, 48, 8, 40}, {15, 32, 8, 26, 48, 34, 43, 10}, 0, 20, 85, 60, 1,        /* FUTURE FUNK 110..128 */
+    {110, 10, 0, 6, {15, 51, 44, 15, 32, 52, 8, 40}, {15, 32, 8, 26, 52, 52, 51, 10}, 0, 20, 85, 60, 1,        /* FUTURE FUNK 110..128 */
      {GV_DISCO, GV_DISCO, GV_FUNK, GV_MOTORIK, GV_BREAK, GV_AFRO, GV_AFRO, GV_BREAK}, {1, 1, 3, 0},
      {CP(6), CP(7), CP(8), CP(13), CP(5), CR_OFF, CR_OFF, CP(5)}, {BP(4), BP(12), BP(2), BP(6), BP(3), BM_OCTAVE, BM_OCTAVE, BP(3)}, {4, 6, 7, 5},
      {3, 2}, {3, 3}, {8, 7}, {0, 0, 1, 1, 2, 0, 1, 2, 3, 0, 1, 2, 2, 0, 1, 2}, 75, 0, 2, {0, 0}},
@@ -699,31 +701,31 @@ static const struct {
      {GV_AMEN, GV_AMEN, GV_BREAK, GV_AMEN, GV_BIGBEAT, GV_2STEP_DNB, GV_2STEP_DNB, GV_BIGBEAT}, {1, 3, 1, 0},
      {CR_HELD, CR_HELD, CP(10), CR_PUSH, CP(3), CP(1), CP(1), CP(3)}, {BP(14), BP(14), BP(11), BM_808, BP(15), BP(0), BP(0), BP(15)}, {0, 1, 6, 3},
      {2, 2}, {3, 3}, {6, 5}, {0, 0, 2, 4, 0, 0, 4, 3, 0, 2, 5, 4, 0, 2, 3, 1}, 0, 30, 0, {1, 2}},
-    {170, 4, 0, 1, {49, 48, 8, 49, 39, 2, 7, 11}, {11, 7, 49, 16, 8, 39, 2, 48}, 0, 90, 90, 30, 0,            /* DRUM & BASS 170..176 */
+    {170, 4, 0, 1, {49, 52, 8, 49, 39, 2, 7, 11}, {11, 7, 49, 16, 8, 39, 2, 52}, 0, 90, 90, 30, 0,            /* DRUM & BASS 170..176 */
      {GV_2STEP_DNB, GV_2STEP_DNB, GV_AMEN, GV_ROLLER, GV_BREAK, GV_HALFSTEP, GV_2STEP_DNB, GV_ROLLER}, {1, 1, 3, 0},
      {CR_HELD, CP(6), CR_STAB, CR_HELD, CP(13), CP(11), CP(11), CP(13)}, {BP(15), BP(14), BP(15), BM_808, BP(11), BP(14), BP(11), BM_808}, {6, 7, 0, 3},
      {1, 2}, {3, 3}, {6, 5}, {0, 0, 2, 4, 0, 0, 4, 3, 0, 2, 5, 4, 0, 2, 3, 1}, 0, 0, 0, {1, 2}},
-    {120, 5, 0, 12, {48, 48, 15, 43, 8, 11, 0, 44}, {48, 15, 10, 32, 11, 43, 0, 22}, 0, 50, 95, 40, 1,       /* HOUSE 120..128 */
+    {120, 5, 0, 12, {52, 52, 15, 51, 8, 11, 0, 44}, {52, 15, 10, 32, 11, 51, 0, 22}, 0, 50, 95, 40, 1,       /* HOUSE 120..128 */
      {GV_HOUSE, GV_HOUSE, GV_DISCO, GV_DEEPHOUSE, GV_HOUSE, GV_JACKIN, GV_DEEPHOUSE, GV_JACKIN}, {2, 2, 3, 1},
      {CP(14), CP(14), CP(4), CR_HELD, CP(13), CP(3), CP(3), CP(13)}, {BP(10), BP(10), BP(6), BP(5), BP(12), BP(4), BP(4), BP(12)}, {6, 7, 4, 0},
      {3, 2}, {3, 3}, {8, 7}, {0, 0, 1, 1, 2, 0, 1, 2, 3, 0, 1, 2, 2, 0, 1, 2}, 100, 0, 2, {0, 0}},
-    {134, 4, 0, 1, {48, 48, 42, 44, 8, 0, 2, 33}, {48, 11, 8, 7, 0, 33, 22, 44}, 0, 80, 95, 20, 0,             /* TRANCE 134..140 */
+    {134, 4, 0, 1, {52, 52, 54, 44, 8, 0, 2, 54}, {52, 11, 8, 7, 0, 54, 22, 44}, 0, 80, 95, 20, 0,             /* TRANCE 134..140 */
      {GV_TRANCE, GV_TRANCE, GV_HOUSE, GV_ROLLING, GV_TRANCE, GV_PSY, GV_ROLLING, GV_PSY}, {1, 2, 1, 1},
      {CP(15), CP(15), CR_HELD, CP(6), CP(11), CP(10), CP(10), CP(11)}, {BP(13), BP(13), BP(10), BP(13), BP(12), BP(10), BP(12), BP(10)}, {4, 5, 6, 7},
      {3, 2}, {3, 3}, {8, 7}, {0, 0, 1, 1, 2, 0, 1, 2, 3, 0, 1, 2, 2, 0, 1, 2}, 100, 0, 2, {1, 2}},
-    {130, 4, 30, 20, {48, 43, 48, 16, 11, 7, 42, 32}, {11, 48, 10, 32, 7, 16, 43, 31}, 0, 60, 90, 50, 1,      /* UK GARAGE 130..136, shuffled */
+    {130, 4, 30, 20, {52, 51, 52, 16, 11, 7, 54, 32}, {11, 52, 10, 32, 7, 16, 51, 31}, 0, 60, 90, 50, 1,      /* UK GARAGE 130..136, shuffled */
      {GV_UKG, GV_UKG, GV_UKG, GV_2STEP_DNB, GV_UKG, GV_FUNK, GV_FUNK, GV_2STEP_DNB}, {3, 1, 3, 0},
      {CP(16), CP(16), CP(13), CR_PUSH, CP(4), CR_HELD, CR_HELD, CP(4)}, {BP(16), BP(16), BP(14), BM_808, BP(5), BP(16), BP(5), BM_808}, {6, 7, 2, 3},
      {1, 2}, {3, 3}, {6, 7}, {0, 0, 2, 4, 0, 0, 4, 3, 0, 2, 5, 4, 0, 2, 3, 1}, 0, 30, 1, {0, 2}},
-    {125, 7, 0, 10, {49, 49, 40, 6, 39, 3, 12, 48}, {49, 10, 9, 6, 39, 18, 40, 3}, 0, 50, 90, 40, 0,            /* BREAKBEAT 125..137 */
+    {125, 7, 0, 10, {49, 49, 40, 6, 39, 3, 12, 52}, {49, 10, 9, 6, 39, 18, 40, 3}, 0, 50, 90, 40, 0,            /* BREAKBEAT 125..137 */
      {GV_BIGBEAT, GV_BREAK, GV_BIGBEAT, GV_AMEN, GV_FUNK, GV_BREAK, GV_FUNK, GV_AMEN}, {1, 0, 3, 1},
      {CP(13), CR_STAB, CR_OFF, CP(4), CP(6), CR_HELD, CR_HELD, CP(6)}, {BP(2), BP(5), BM_808, BP(6), BP(13), BP(12), BP(12), BP(13)}, {6, 7, 6, 2},
      {2, 3}, {3, 3}, {6, 7}, {0, 0, 2, 4, 0, 0, 4, 3, 0, 2, 5, 4, 0, 2, 3, 1}, 0, 30, 0, {1, 1}},
-    {90, 15, 0, 1, {44, 43, 30, 35, 8, 33, 42, 1}, {44, 43, 33, 18, 8, 30, 34, 42}, 20, 70, 85, 20, 0,        /* SYNTHWAVE 90..118, gated */
+    {90, 15, 0, 1, {44, 51, 30, 35, 8, 54, 54, 1}, {44, 51, 54, 18, 8, 30, 52, 54}, 20, 70, 85, 20, 0,        /* SYNTHWAVE 90..118, gated */
      {GV_NEWWAVE, GV_STR8, GV_MOTORIK, GV_NEWWAVE, GV_HALF, GV_STR8, GV_HALF, GV_MOTORIK}, {0, 1, 0, 3},
      {CR_HELD, CP(6), CP(17), CP(11), CR_ARP, CP(3), CP(3), CR_ARP}, {BP(17), BP(17), BP(12), BM_OCTAVE, BP(0), BP(17), BP(0), BM_OCTAVE}, {2, 6, 0, 4},
      {2, 2}, {2, 3}, {4, 5}, {0, 0, 2, 2, 0, 0, 3, 2, 4, 0, 4, 2, 0, 1, 3, 1}, 20, 0, 0, {0, 1}},
-    {150, 5, 0, 1, {48, 44, 48, 15, 43, 8, 30, 34}, {15, 48, 32, 43, 8, 34, 44, 10}, 0, 40, 95, 30, 0,         /* EUROBEAT 150..158 */
+    {150, 5, 0, 1, {52, 44, 52, 15, 51, 8, 30, 52}, {15, 52, 32, 51, 8, 52, 44, 10}, 0, 40, 95, 30, 0,         /* EUROBEAT 150..158 */
      {GV_DISCO, GV_HOUSE, GV_DISCO, GV_TRANCE, GV_DISCO, GV_HOUSE, GV_TRANCE, GV_HOUSE}, {1, 2, 1, 1},
      {CP(17), CP(14), CR_STAB, CP(6), CR_ARP, CP(17), CR_ARP, CP(6)}, {BP(12), BP(12), BM_OCTAVE, BP(17), BP(12), BP(4), BP(4), BP(17)}, {4, 5, 6, 7},
      {3, 2}, {3, 3}, {8, 7}, {0, 0, 1, 1, 2, 0, 1, 2, 3, 0, 1, 2, 2, 0, 1, 2}, 100, 0, 2, {0, 2}},
@@ -735,61 +737,61 @@ static const struct {
      {GV_BOOMBAP, GV_BOOMBAP, GV_LOFI, GV_HALF, GV_BOOMBAP, GV_FUNK, GV_FUNK, GV_HALF}, {0, 0, 3, 1},
      {CR_PUSH, CP(2), CR_STAB, CR_HELD, CP(3), CP(13), CP(13), CP(3)}, {BP(8), BM_KICK, BM_WALK, BP(8), BP(11), BP(1), BP(1), BP(11)}, {0, 1, 2, 3},
      {2, 3}, {3, 2}, {5, 4}, {0, 0, 1, 3, 0, 1, 2, 4, 2, 3, 6, 3, 0, 1, 3, 2}, 0, 100, 0, {0, 0}},
-    {126, 6, 0, 4, {48, 48, 11, 12, 2, 4, 28, 7}, {11, 48, 4, 12, 2, 28, 7, 22}, 0, 70, 95, 10, 0,           /* TECHNO 126..136 */
+    {126, 6, 0, 4, {52, 52, 11, 12, 2, 4, 28, 7}, {11, 52, 4, 12, 2, 28, 7, 22}, 0, 70, 95, 10, 0,           /* TECHNO 126..136 */
      {GV_TECHNO, GV_TECHNO, GV_HOUSE, GV_TECHNO, GV_MOTORIK, GV_TECHNO, GV_MOTORIK, GV_HOUSE}, {2, 1, 3, 2},
      {CP(14), CR_HELD, CP(6), CP(14), CP(13), CR_STAB, CR_STAB, CP(13)}, {BP(13), BP(10), BP(13), BM_808, BP(12), BP(14), BP(14), BP(12)}, {6, 7, 6, 7},
      {3, 2}, {3, 3}, {8, 7}, {0, 0, 1, 1, 2, 0, 1, 2, 3, 0, 1, 2, 2, 0, 1, 2}, 100, 0, 2, {1, 2}},
-    {158, 3, 0, 8, {42, 42, 16, 48, 8, 11, 19, 3}, {11, 16, 42, 7, 48, 8, 19, 10}, 0, 80, 95, 30, 1,           /* FOOTWORK 158..162 */
+    {158, 3, 0, 8, {54, 54, 16, 52, 8, 11, 19, 3}, {11, 16, 54, 7, 52, 8, 19, 10}, 0, 80, 95, 30, 1,           /* FOOTWORK 158..162 */
      {GV_FOOT, GV_FOOT, GV_JUKE, GV_TRAP, GV_FOOT2, GV_FOOT, GV_JUKE, GV_FOOT2}, {1, 3, 1, 1},
      {CR_HELD, CP(13), CP(4), CR_STAB, CP(16), CR_HELD, CP(16), CR_STAB}, {BP(18), BM_808, BM_KICK, BP(18), BP(14), BM_808, BP(14), BM_KICK}, {6, 7, 1, 2},
      {3, 3}, {3, 3}, {6, 7}, {0, 0, 2, 4, 0, 0, 4, 3, 0, 2, 5, 4, 0, 2, 3, 1}, 0, 0, 2, {1, 2}},
     /* (Nov 29: the CLASSICS; kits 43 LINN 41 BEDROOM 40 CRATE 47 SNES 45 NES 15 DISCO 30 FM ROCK 35 SID ROCK 38 SID JAZZ,
      * PERC 10 TRIBAL 9 DUST; every one played from its written groove) */
-    {112, 7, 0, 1, {43, 47, 41, 45, 30, 18, 40, 35}, {15, 10, 43, 40, 47, 41, 9, 31}, 0, 80, 100, 30, 0,          /* MARCH 112..124 */
+    {112, 7, 0, 1, {51, 59, 41, 57, 30, 18, 40, 35}, {15, 10, 51, 40, 59, 41, 9, 31}, 0, 80, 100, 30, 0,          /* MARCH 112..124 */
      {GV_MARCH, GV_PARADE, GV_CADENCE, GV_SOUSA, GV_MARCH, GV_PARADE, GV_CADENCE, GV_SOUSA}, {0, 0, 0, 0},
      {CP(18), CP(14), CP(27), CP(28), CP(18), CR_HELD, CP(27), CP(28)}, {BP(19), BP(19), BP(20), BP(28), BP(29), BP(19), BP(28), BP(29)}, {8, 8, 9, 6},
      {1, 1}, {1, 2}, {2, 2}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, {0, 0}, 0},
-    {120, 11, 0, 1, {43, 41, 47, 40, 18, 30, 45, 29}, {15, 43, 40, 10, 29, 41, 9, 47}, 0, 70, 100, 20, 0,         /* POLKA 120..140 */
+    {120, 11, 0, 1, {51, 41, 59, 40, 18, 30, 57, 29}, {15, 51, 40, 10, 29, 41, 9, 59}, 0, 70, 100, 20, 0,         /* POLKA 120..140 */
      {GV_POLKA, GV_POLKA2, GV_HOP, GV_BEERHALL, GV_POLKA, GV_POLKA2, GV_HOP, GV_BEERHALL}, {0, 0, 0, 0},
      {CP(14), CP(14), CP(4), CP(18), CP(29), CP(30), CP(13), CP(29)}, {BP(20), BP(20), BP(19), BP(30), BP(31), BP(20), BP(30), BP(31)}, {9, 9, 8, 4},
      {1, 1}, {1, 2}, {2, 2}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, {0, 0}, 0},
-    {120, 21, 0, 1, {43, 41, 47, 40, 31, 38, 18, 21}, {15, 43, 40, 10, 31, 41, 38, 9}, 0, 0, 100, 20, 0,          /* WALTZ 120..160, 3/4 */
+    {120, 21, 0, 1, {51, 41, 59, 40, 31, 38, 18, 21}, {15, 51, 40, 10, 31, 41, 38, 9}, 0, 0, 100, 20, 0,          /* WALTZ 120..160, 3/4 */
      {GV_WALTZ, GV_BRUSHWALTZ, GV_VIENNESE, GV_JAZZWALTZ, GV_MUSETTE, GV_WALTZ, GV_BRUSHWALTZ, GV_VIENNESE}, {0, 0, 0, 0},
      {CP(19), CP(19), CP(20), CP(31), CR_HELD, CP(32), CP(20), CP(32)}, {BP(21), BP(22), BP(32), BP(33), BP(21), BP(22), BP(32), BP(33)}, {0, 1, 2, 3},
      {1, 1}, {1, 2}, {2, 2}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, {0, 0}, 1},
-    {120, 21, 50, 10, {38, 41, 40, 43, 31, 9, 18, 47}, {9, 40, 41, 10, 31, 38, 43, 18}, 0, 60, 100, 60, 1,         /* SWING 120..160, swung */
+    {120, 21, 50, 10, {38, 41, 40, 51, 31, 9, 18, 59}, {9, 40, 41, 10, 31, 38, 51, 18}, 0, 60, 100, 60, 1,         /* SWING 120..160, swung */
      {GV_SWING, GV_BRUSHES, GV_SHUFFLE, GV_BIGBAND, GV_TWOBEAT, GV_SWING, GV_SHUFFLE, GV_BIGBAND}, {0, 0, 0, 0},
      {CP(23), CP(2), CP(23), CR_PUSH, CP(33), CP(34), CP(2), CP(33)}, {BM_WALK, BM_WALK, BM_WALK, BP(0), BP(34), BP(35), BM_WALK, BP(34)}, {10, 10, 1, 0},
      {1, 1}, {1, 2}, {2, 2}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, {0, 0}, 0},
-    {62, 8, 0, 1, {43, 41, 40, 47, 30, 18, 35, 31}, {15, 43, 40, 10, 41, 9, 31, 18}, 0, 0, 100, 30, 0,            /* SLOW ROCK 62..76, 12/8 */
+    {62, 8, 0, 1, {51, 41, 40, 59, 30, 18, 35, 31}, {15, 51, 40, 10, 41, 9, 31, 18}, 0, 0, 100, 30, 0,            /* SLOW ROCK 62..76, 12/8 */
      {GV_SLOWROCK, GV_DOOWOP, GV_BLUES128, GV_PROM, GV_SLOWROCK, GV_DOOWOP, GV_BLUES128, GV_PROM}, {0, 0, 0, 0},
      {CP(21), CP(22), CP(35), CP(36), CP(21), CR_HELD, CP(35), CP(36)}, {BP(23), BP(23), BP(21), BP(22), BP(36), BP(37), BP(36), BP(37)}, {2, 3, 0, 1},
      {1, 1}, {1, 2}, {2, 2}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, {0, 0}, 2},
-    {150, 13, 50, 10, {40, 43, 30, 35, 18, 41, 9, 15}, {15, 40, 43, 10, 41, 9, 30, 18}, 0, 60, 100, 40, 0,       /* ROCK & ROLL 150..174, shuffled */
+    {150, 13, 50, 10, {40, 51, 30, 35, 18, 41, 9, 15}, {15, 40, 51, 10, 41, 9, 30, 18}, 0, 60, 100, 40, 0,       /* ROCK & ROLL 150..174, shuffled */
      {GV_ROCKROLL, GV_TRAINBEAT, GV_JIVE, GV_STOMP, GV_RRBACKBEAT, GV_ROCKROLL, GV_JIVE, GV_STOMP}, {0, 0, 0, 0},
      {CP(17), CP(18), CP(37), CP(38), CP(3), CP(27), CP(17), CP(37)}, {BP(24), BP(24), BP(12), BP(38), BP(39), BP(24), BP(38), BP(39)}, {10, 11, 6, 7},
      {1, 1}, {1, 2}, {2, 2}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, {0, 0}, 0},
-    {104, 14, 10, 10, {41, 43, 40, 47, 30, 18, 35, 9}, {15, 43, 40, 10, 41, 9, 29, 18}, 0, 70, 100, 40, 0,       /* COUNTRY 104..130 */
+    {104, 14, 10, 10, {41, 51, 40, 59, 30, 18, 35, 9}, {15, 51, 40, 10, 41, 9, 29, 18}, 0, 70, 100, 40, 0,       /* COUNTRY 104..130 */
      {GV_COUNTRY, GV_CTRAIN, GV_CSHUFFLE, GV_CBRUSH, GV_BOOMCHICKA, GV_COUNTRY, GV_CTRAIN, GV_BOOMCHICKA}, {0, 0, 0, 0},
      {CP(18), CP(14), CP(39), CP(12), CP(5), CR_HELD, CP(39), CP(18)}, {BP(20), BP(20), BP(19), BP(40), BP(41), BP(20), BP(40), BP(41)}, {9, 8, 0, 1},
      {1, 1}, {1, 2}, {2, 2}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, {0, 0}, 0},
-    {96, 8, 0, 6, {40, 43, 41, 15, 10, 31, 18, 47}, {10, 15, 9, 40, 43, 41, 31, 32}, 0, 50, 100, 40, 1,             /* SAMBA 96..110 */
+    {96, 8, 0, 6, {40, 51, 41, 15, 10, 31, 18, 59}, {10, 15, 9, 40, 51, 41, 31, 32}, 0, 50, 100, 40, 1,             /* SAMBA 96..110 */
      {GV_SAMBA, GV_BATUCADA, GV_PAGODE, GV_SAMBAREGGAE, GV_PARTIDOALTO, GV_SAMBA, GV_BATUCADA, GV_PARTIDOALTO}, {0, 0, 0, 0},
      {CP(24), CP(24), CP(40), CP(41), CP(0), CP(5), CP(41), CP(40)}, {BP(25), BP(25), BP(1), BP(42), BP(43), BP(25), BP(42), BP(43)}, {11, 4, 6, 11},
      {2, 2}, {3, 3}, {4, 4}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, {0, 0}, 0},
-    {120, 11, 0, 6, {40, 41, 43, 38, 31, 9, 18, 47}, {10, 9, 40, 15, 31, 41, 43, 38}, 0, 60, 100, 40, 1,           /* BOSSA NOVA 120..140 */
+    {120, 11, 0, 6, {40, 41, 51, 38, 31, 9, 18, 59}, {10, 9, 40, 15, 31, 41, 51, 38}, 0, 60, 100, 40, 1,           /* BOSSA NOVA 120..140 */
      {GV_BOSSA, GV_BOSSA2, GV_BRUSHBOSSA, GV_BAIAO, GV_BOSSA, GV_BOSSA2, GV_BRUSHBOSSA, GV_BAIAO}, {0, 0, 0, 0},
      {CP(0), CP(0), CP(42), CP(43), CP(12), CR_HELD, CP(42), CP(43)}, {BP(7), BP(7), BP(1), BP(44), BP(45), BP(7), BP(44), BP(45)}, {0, 1, 11, 2},
      {1, 2}, {2, 3}, {4, 4}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, {0, 0}, 0},
-    {110, 9, 0, 1, {43, 41, 47, 40, 31, 18, 30, 21}, {15, 43, 40, 10, 41, 31, 9, 18}, 0, 70, 100, 50, 0,          /* TANGO 110..126 */
+    {110, 9, 0, 1, {51, 41, 59, 40, 31, 18, 30, 21}, {15, 51, 40, 10, 41, 31, 9, 18}, 0, 70, 100, 50, 0,          /* TANGO 110..126 */
      {GV_TANGO, GV_MARCATO, GV_MILONGA, GV_SINCOPA, GV_TANGO, GV_MARCATO, GV_MILONGA, GV_SINCOPA}, {0, 0, 0, 0},
      {CP(25), CP(25), CP(44), CP(45), CP(23), CP(1), CP(44), CP(45)}, {BP(26), BP(26), BP(1), BP(46), BP(47), BP(26), BP(46), BP(47)}, {8, 11, 6, 7},
      {1, 1}, {1, 2}, {2, 2}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, {0, 0}, 0},
-    {112, 8, 0, 6, {40, 43, 41, 15, 10, 31, 32, 47}, {10, 15, 9, 40, 43, 41, 31, 32}, 0, 60, 100, 40, 0,           /* CHA-CHA 112..126 */
+    {112, 8, 0, 6, {40, 51, 41, 15, 10, 31, 32, 59}, {10, 15, 9, 40, 51, 41, 31, 32}, 0, 60, 100, 40, 0,           /* CHA-CHA 112..126 */
      {GV_CHACHA, GV_CHACHA2, GV_GUIRO, GV_MAMBO, GV_CHACHA, GV_CHACHA2, GV_GUIRO, GV_MAMBO}, {0, 0, 0, 0},
      {CP(26), CP(26), CP(46), CP(47), CP(13), CP(0), CP(46), CP(47)}, {BP(27), BP(27), BP(1), BP(48), BP(49), BP(27), BP(48), BP(49)}, {11, 6, 7, 8},
      {2, 2}, {3, 3}, {4, 4}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, {0, 0}, 0},
-    {96, 8, 0, 6, {40, 41, 43, 15, 10, 31, 9, 18}, {10, 9, 15, 40, 43, 41, 31, 38}, 0, 70, 100, 40, 1,             /* RUMBA 96..110 */
+    {96, 8, 0, 6, {40, 41, 51, 15, 10, 31, 9, 18}, {10, 9, 15, 40, 51, 41, 31, 38}, 0, 70, 100, 40, 1,             /* RUMBA 96..110 */
      {GV_RUMBA, GV_BOLERO, GV_SON, GV_GUAGUANCO, GV_RUMBA, GV_BOLERO, GV_SON, GV_GUAGUANCO}, {0, 0, 0, 0},
      {CP(26), CP(1), CP(48), CP(43), CP(0), CR_HELD, CP(48), CP(43)}, {BP(1), BP(27), BP(7), BP(50), BP(51), BP(1), BP(50), BP(51)}, {0, 11, 2, 1},
      {2, 2}, {3, 3}, {4, 4}, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, 0, 0, 0, {0, 0}, 0},
@@ -1667,113 +1669,113 @@ static void rs_style_sound(track_t *t, uint32_t role, uint32_t cat)
 #define S_(e, n) {ENGI_##e, n}
     static const rs_snd_t CHIP[RR_N][10] = {
         {S_(SID, "SID ORGAN"), S_(SID, "SID KEYS"), S_(SID, "HARPSI"), S_(SID, "C64 ARP"), S_(GENESIS, "CLAV"),
-         S_(GENESIS, "GEN PIANO"), S_(GENESIS, "ORGAN"), S_(GENESIS, "HARP"), S_(SAMPLE, "8BIT KEYS"), S_(SID, "SID PLUCK")},
+         S_(GENESIS, "GEN PIANO"), S_(GENESIS, "ORGAN"), S_(GENESIS, "HARP"), S_(SID, "SID KEYS"), S_(SID, "SID PLUCK")},
         {S_(SID, "MONTY BASS"), S_(SID, "SID PULSE"), S_(SID, "SID TRI BASS"), S_(SID, "BUZZ BASS"), S_(SID, "DEEP PULSE"),
          S_(GENESIS, "GEN BASS"), S_(GENESIS, "SLAP BASS"), S_(GENESIS, "ROCK BASS"), S_(ANALOG, "SQR BASS"), S_(SID, "FUNK BASS")},
         {S_(SID, "ARCADE LEAD"), S_(SID, "TITLE SCREEN"), S_(SID, "PWM LEAD"), S_(SID, "SID SOLO"), S_(SID, "TRI FLUTE"),
          S_(GENESIS, "SQUARE LEAD"), S_(GENESIS, "HERO LEAD"), S_(GENESIS, "FLUTE"), S_(ANALOG, "SOLO SQUARE"), S_(SID, "SYNC LEAD")},
         {S_(SID, "RING BELL"), S_(SID, "C64 ARP"), S_(GENESIS, "MUSIC BOX"), S_(GENESIS, "MARIMBA"), S_(SAMPLE, "GLOCK"),
-         S_(SID, "SID PLUCK"), S_(GENESIS, "HARP"), S_(SAMPLE, "8BIT KEYS"), S_(SID, "HARPSI"), S_(GENESIS, "BELL PAD")},
+         S_(SID, "SID PLUCK"), S_(GENESIS, "HARP"), S_(SID, "SID KEYS"), S_(SID, "HARPSI"), S_(GENESIS, "BELL PAD")},
     };
     static const rs_snd_t CHILL[RR_N][10] = {
-        {S_(SAMPLE, "GLASS PAD"), S_(SAMPLE, "VHS VIBES"), S_(SAMPLE, "MALL EP"), S_(SAMPLE, "WORN TAPE"), S_(ANALOG, "SOFT PAD"),
-         S_(DCO, "WARM PAD"), S_(DCO, "PWM PAD"), S_(PFM, "GLASS PAD"), S_(GENESIS, "WARM PAD"), S_(SID, "DREAM PAD")},
+        {S_(PFM, "GLASS PAD"), S_(SAMPLE, "VHS VIBES"), S_(EPIANO, "DYNO EP"), S_(SAMPLE, "WORN TAPE"), S_(ANALOG, "SOFT PAD"),
+         S_(DCO, "WARM PAD"), S_(DCO, "PWM PAD"), S_(PFM, "GLASS PAD"), S_(EPIANO, "DREAM EP"), S_(SID, "DREAM PAD")},
         {S_(ANALOG, "SUB BASS"), S_(ANALOG, "MOOG BASS"), S_(ANALOG, "PWM BASS"), S_(PFM, "FM BASS"), S_(GENESIS, "SUB THUMP"),
-         S_(ANALOG, "SUB BASS"), S_(ANALOG, "SQR BASS"), S_(GLORP, "TOAD"), S_(SID, "DEEP PULSE"), S_(MORPH, "PULSAR")},
+         S_(GLORP, "LIQUID SUB"), S_(ANALOG, "SQR BASS"), S_(GLORP, "TOAD"), S_(SID, "DEEP PULSE"), S_(MORPH, "PULSAR")},
         {S_(SAMPLE, "SMOOTH SAX"), S_(SAMPLE, "NIGHT SAX"), S_(ANALOG, "WIND"), S_(PFM, "SATELLITE"), S_(MORPH, "CARRIER"),
-         S_(SAMPLE, "VIBES"), S_(ANALOG, "SAW LEAD"), S_(GENESIS, "FLUTE"), S_(SID, "TRI FLUTE"), S_(SAMPLE, "SMOOTH SAX")},
-        {S_(SAMPLE, "GLOCK"), S_(SAMPLE, "KALIMBA"), S_(SAMPLE, "MUSIC BOX"), S_(PFM, "CRYSTAL BELL"), S_(PFM, "CHIME ARRAY"),
-         S_(SAMPLE, "VIBES"), S_(PFM, "ICE TINE"), S_(SAMPLE, "DREAM VIBES"), S_(GENESIS, "BELL PAD"), S_(SAMPLE, "MARIMBA")},
+         S_(SAMPLE, "VIBES"), S_(ANALOG, "SAW LEAD"), S_(GENESIS, "FLUTE"), S_(SID, "TRI FLUTE"), S_(TAPEKEYS, "TAPE FLUTE")},
+        {S_(SAMPLE, "GLOCK"), S_(SAMPLE, "KALIMBA"), S_(PFM, "CRYSTAL BELL"), S_(PFM, "CRYSTAL BELL"), S_(PFM, "CHIME ARRAY"),
+         S_(SAMPLE, "VIBES"), S_(PFM, "ICE TINE"), S_(SAMPLE, "DREAM VIBES"), S_(GENESIS, "BELL PAD"), S_(GENESIS, "MARIMBA")},
     };
     static const rs_snd_t ELECTRO[RR_N][10] = {
         {S_(ANALOG, "POLY KEYS"), S_(ANALOG, "PLUCK"), S_(ANALOG, "BLIP"), S_(DCO, "POLY KEYS"), S_(PFM, "DIGITAL EP"),
          S_(PFM, "ICE TINE"), S_(GLORP, "WAH CHORDS"), S_(GLORP, "BUBBLE KEYS"), S_(MORPH, "COLD START"), S_(ANALOG, "DARK PAD")},
         {S_(ANALOG, "SUB BASS"), S_(ANALOG, "REESE"), S_(ACID, "303"), S_(ACID, "RUBBER 303"), S_(GLORP, "FROG BASS"),
-         S_(GLORP, "GLORP"), S_(MORPH, "PULSAR"), S_(MORPH, "DARK SIDE"), S_(PFM, "FM BASS"), S_(ANALOG, "MOOG BASS")},
+         S_(GLORP, "GLORP BASS"), S_(MORPH, "PULSAR"), S_(MORPH, "DARK SIDE"), S_(PFM, "FM BASS"), S_(ANALOG, "MOOG BASS")},
         {S_(ANALOG, "SYNC LEAD"), S_(ANALOG, "RAVE"), S_(ANALOG, "SAW LEAD"), S_(ANALOG, "SUPERSAW"), S_(GLORP, "GLOOP LEAD"),
          S_(PFM, "SATELLITE"), S_(MORPH, "TELEMETRY"), S_(SID, "SYNC SCREAM"), S_(ANALOG, "SOLO SQUARE"), S_(GLORP, "SWAMP TALK")},
         {S_(PFM, "CHIME ARRAY"), S_(ANALOG, "BLIP"), S_(PFM, "PULSE CLOCK"), S_(PFM, "CRYSTAL BELL"), S_(MORPH, "SPUTNIK"),
          S_(ANALOG, "PLUCK"), S_(MORPH, "DEAD STAR"), S_(PFM, "ICE TINE"), S_(SID, "RING BELL"), S_(MORPH, "NUMBERS")},
     };
     static const rs_snd_t LOFI[RR_N][10] = {
-        {S_(SAMPLE, "LOFI PIANO"), S_(SAMPLE, "MALL EP"), S_(SAMPLE, "UPRIGHT"), S_(SAMPLE, "WORN TAPE"), S_(SAMPLE, "FM PIANO"),
-         S_(SAMPLE, "DREAM VIBES"), S_(PFM, "DIGITAL EP"), S_(GENESIS, "GEN PIANO"), S_(SAMPLE, "LOFI PIANO"), S_(GLORP, "WAH CHORDS")},
+        {S_(SAMPLE, "LOFI PIANO"), S_(EPIANO, "DYNO EP"), S_(SAMPLE, "UPRIGHT"), S_(SAMPLE, "WORN TAPE"), S_(EPIANO, "RHODES"),
+         S_(SAMPLE, "DREAM VIBES"), S_(PFM, "DIGITAL EP"), S_(GENESIS, "GEN PIANO"), S_(EPIANO, "SUITCASE 76"), S_(GLORP, "WAH CHORDS")},
         {S_(ANALOG, "SUB BASS"), S_(ANALOG, "MOOG BASS"), S_(PFM, "FM BASS"), S_(GENESIS, "SUB THUMP"), S_(GENESIS, "SLAP BASS"),
-         S_(SID, "FUNK BASS"), S_(GLORP, "TOAD"), S_(ANALOG, "PWM BASS"), S_(SID, "SID TRI BASS"), S_(ANALOG, "SUB BASS")},
-        {S_(SAMPLE, "SMOOTH SAX"), S_(SAMPLE, "NIGHT SAX"), S_(SAMPLE, "KALIMBA"), S_(SAMPLE, "MUSIC BOX"), S_(SAMPLE, "MARIMBA"),
-         S_(SAMPLE, "VIBES"), S_(GENESIS, "FLUTE"), S_(GENESIS, "HARMONICA"), S_(SAMPLE, "GLOCK"), S_(SID, "TRI FLUTE")},
-        {S_(SAMPLE, "VIBES"), S_(SAMPLE, "GLOCK"), S_(SAMPLE, "KALIMBA"), S_(SAMPLE, "MUSIC BOX"), S_(SAMPLE, "MARIMBA"),
-         S_(PFM, "CRYSTAL BELL"), S_(SAMPLE, "DREAM VIBES"), S_(GENESIS, "MUSIC BOX"), S_(PFM, "ICE TINE"), S_(SAMPLE, "VIBES")},
+         S_(SID, "FUNK BASS"), S_(GLORP, "TOAD"), S_(ANALOG, "PWM BASS"), S_(SID, "SID TRI BASS"), S_(GLORP, "SUBMARINE DUB")},
+        {S_(SAMPLE, "SMOOTH SAX"), S_(SAMPLE, "NIGHT SAX"), S_(SAMPLE, "KALIMBA"), S_(PFM, "CRYSTAL BELL"), S_(GENESIS, "MARIMBA"),
+         S_(SAMPLE, "VIBES"), S_(GENESIS, "FLUTE"), S_(GENESIS, "HARMONICA"), S_(TAPEKEYS, "STRAWBERRY 67"), S_(SID, "TRI FLUTE")},
+        {S_(SAMPLE, "VIBES"), S_(SAMPLE, "GLOCK"), S_(SAMPLE, "KALIMBA"), S_(PFM, "CRYSTAL BELL"), S_(GENESIS, "MARIMBA"),
+         S_(PFM, "CRYSTAL BELL"), S_(SAMPLE, "DREAM VIBES"), S_(GENESIS, "MUSIC BOX"), S_(PFM, "ICE TINE"), S_(TAPEKEYS, "LOFI KEYS")},
     };
     static const rs_snd_t CITY[RR_N][10] = {    /* (EPs, clav and poly keys; slap and funk basses; brass and sax) */
-        {S_(SAMPLE, "MALL EP"), S_(PFM, "DIGITAL EP"), S_(SAMPLE, "FM PIANO"), S_(GENESIS, "CLAV"), S_(ANALOG, "POLY KEYS"),
-         S_(GENESIS, "GEN PIANO"), S_(PFM, "ICE TINE"), S_(DCO, "CITY STAB"), S_(GLORP, "WAH CHORDS"), S_(DCO, "DCO STRINGS")},
+        {S_(EPIANO, "DYNO EP"), S_(PFM, "DIGITAL EP"), S_(EPIANO, "RHODES"), S_(GENESIS, "CLAV"), S_(ANALOG, "POLY KEYS"),
+         S_(EPIANO, "PLASTIC LOVE"), S_(PFM, "ICE TINE"), S_(DCO, "CITY STAB"), S_(GLORP, "WAH CHORDS"), S_(DCO, "DCO STRINGS")},
         {S_(GENESIS, "SLAP BASS"), S_(SID, "FUNK BASS"), S_(PFM, "FM BASS"), S_(GENESIS, "GEN BASS"), S_(ANALOG, "MOOG BASS"),
-         S_(GENESIS, "SLAP BASS"), S_(ANALOG, "PWM BASS"), S_(ANALOG, "SQR BASS"), S_(SID, "SYNC BASS"), S_(PFM, "FM BASS")},
+         S_(GLORP, "TATSURO SLAP"), S_(ANALOG, "PWM BASS"), S_(ANALOG, "SQR BASS"), S_(SID, "SYNC BASS"), S_(GLORP, "BUBBLE FUNK")},
         {S_(ANALOG, "BRASS"), S_(GENESIS, "BRASS"), S_(SAMPLE, "SMOOTH SAX"), S_(SAMPLE, "NIGHT SAX"), S_(ANALOG, "SAW LEAD"),
          S_(PFM, "SATELLITE"), S_(ANALOG, "SOLO SQUARE"), S_(GENESIS, "FLUTE"), S_(ANALOG, "SYNC LEAD"), S_(DCO, "DCO LEAD")},
-        {S_(PFM, "ICE TINE"), S_(PFM, "CRYSTAL BELL"), S_(SAMPLE, "VIBES"), S_(SAMPLE, "MARIMBA"), S_(SAMPLE, "GLOCK"),
+        {S_(PFM, "ICE TINE"), S_(PFM, "CRYSTAL BELL"), S_(SAMPLE, "VIBES"), S_(GENESIS, "MARIMBA"), S_(SAMPLE, "GLOCK"),
          S_(PFM, "CHIME ARRAY"), S_(ANALOG, "PLUCK"), S_(SAMPLE, "DREAM VIBES"), S_(SAMPLE, "KALIMBA"), S_(PFM, "ICE TINE")},
     };
     static const rs_snd_t FUNK[RR_N][10] = {    /* (bright keys and chops, slap, brass and saws) */
         {S_(ANALOG, "POLY KEYS"), S_(GLORP, "WAH CHORDS"), S_(GENESIS, "CLAV"), S_(PFM, "DIGITAL EP"), S_(DCO, "CITY STAB"),
-         S_(ANALOG, "PLUCK"), S_(SAMPLE, "MALL EP"), S_(GLORP, "BUBBLE KEYS"), S_(DCO, "DCO BRASS"), S_(SAMPLE, "FM PIANO")},
+         S_(ANALOG, "PLUCK"), S_(EPIANO, "DYNO EP"), S_(GLORP, "BUBBLE KEYS"), S_(DCO, "DCO BRASS"), S_(EPIANO, "WURLI GRIT")},
         {S_(GENESIS, "SLAP BASS"), S_(SID, "FUNK BASS"), S_(SID, "SYNC BASS"), S_(PFM, "FM BASS"), S_(ANALOG, "MOOG BASS"),
-         S_(GENESIS, "GEN BASS"), S_(ANALOG, "SQR BASS"), S_(GENESIS, "SLAP BASS"), S_(ANALOG, "PWM BASS"), S_(SID, "FUNK BASS")},
+         S_(GENESIS, "GEN BASS"), S_(ANALOG, "SQR BASS"), S_(GLORP, "RUBBER"), S_(ANALOG, "PWM BASS"), S_(GLORP, "BUBBLE FUNK")},
         {S_(ANALOG, "BRASS"), S_(GENESIS, "BRASS"), S_(ANALOG, "SUPERSAW"), S_(ANALOG, "SYNC LEAD"), S_(ANALOG, "SAW LEAD"),
          S_(ANALOG, "RAVE"), S_(ANALOG, "SOLO SQUARE"), S_(GENESIS, "HERO LEAD"), S_(SAMPLE, "SMOOTH SAX"), S_(PFM, "SATELLITE")},
         {S_(ANALOG, "BLIP"), S_(ANALOG, "PLUCK"), S_(PFM, "ICE TINE"), S_(PFM, "CRYSTAL BELL"), S_(PFM, "CHIME ARRAY"),
-         S_(SAMPLE, "GLOCK"), S_(SAMPLE, "VIBES"), S_(SAMPLE, "MARIMBA"), S_(PFM, "PULSE CLOCK"), S_(SID, "C64 ARP")},
+         S_(SAMPLE, "GLOCK"), S_(SAMPLE, "VIBES"), S_(GENESIS, "MARIMBA"), S_(PFM, "PULSE CLOCK"), S_(SID, "C64 ARP")},
     };
     /* (Nov 29: the new genres' sounds; BOOM BAP takes LO-FI's; the stabs: SAMPLE ORCH HIT .. HOOVER) */
     static const rs_snd_t JUNGLE[RR_N][10] = {
-        {S_(ANALOG, "SOFT PAD"), S_(ANALOG, "STRINGS"), S_(SAMPLE, "GLASS PAD"), S_(SID, "DREAM PAD"), S_(ANALOG, "SWEEP PAD"),
-         S_(DCO, "DCO STRINGS"), S_(GENESIS, "WARM PAD"), S_(SAMPLE, "MALL EP"), S_(PFM, "DIGITAL EP"), S_(SAMPLE, "ORCH HIT")},
+        {S_(ANALOG, "SOFT PAD"), S_(ANALOG, "STRINGS"), S_(PFM, "GLASS PAD"), S_(SID, "DREAM PAD"), S_(ANALOG, "SWEEP PAD"),
+         S_(DCO, "DCO STRINGS"), S_(GENESIS, "WARM PAD"), S_(EPIANO, "DYNO EP"), S_(PFM, "DIGITAL EP"), S_(SAMPLE, "ORCH HIT")},
         {S_(ANALOG, "SUB BASS"), S_(ANALOG, "REESE"), S_(GENESIS, "SUB THUMP"), S_(SID, "DEEP PULSE"), S_(ANALOG, "SUB BASS"),
          S_(ANALOG, "REESE"), S_(ANALOG, "MOOG BASS"), S_(PFM, "FM BASS"), S_(ANALOG, "PWM BASS"), S_(ANALOG, "SUB BASS")},
         {S_(SAMPLE, "SMOOTH SAX"), S_(SAMPLE, "NIGHT SAX"), S_(GENESIS, "FLUTE"), S_(PFM, "SATELLITE"), S_(ANALOG, "SAW LEAD"),
-         S_(SAMPLE, "VIBES"), S_(ANALOG, "WIND"), S_(MORPH, "CARRIER"), S_(SID, "TRI FLUTE"), S_(SAMPLE, "HOOVER")},
+         S_(SAMPLE, "VIBES"), S_(ANALOG, "WIND"), S_(MORPH, "CARRIER"), S_(SID, "TRI FLUTE"), S_(DCO, "HOOVER 6")},
         {S_(PFM, "ICE TINE"), S_(PFM, "CRYSTAL BELL"), S_(SAMPLE, "VIBES"), S_(SAMPLE, "GLOCK"), S_(PFM, "CHIME ARRAY"),
-         S_(SAMPLE, "KALIMBA"), S_(SAMPLE, "DREAM VIBES"), S_(ANALOG, "BLIP"), S_(SAMPLE, "MARIMBA"), S_(SAMPLE, "MUSIC BOX")},
+         S_(SAMPLE, "KALIMBA"), S_(SAMPLE, "DREAM VIBES"), S_(ANALOG, "BLIP"), S_(GENESIS, "MARIMBA"), S_(PFM, "CRYSTAL BELL")},
     };
     static const rs_snd_t DNB[RR_N][10] = {
         {S_(ANALOG, "DARK PAD"), S_(ANALOG, "STRINGS"), S_(DCO, "PWM PAD"), S_(ANALOG, "SWEEP PAD"), S_(ANALOG, "POLY KEYS"),
-         S_(ANALOG, "PLUCK"), S_(MORPH, "COLD START"), S_(ANALOG, "SOFT PAD"), S_(PFM, "DIGITAL EP"), S_(SAMPLE, "GLASS PAD")},
-        {S_(ANALOG, "REESE"), S_(ANALOG, "REESE"), S_(ANALOG, "SUB BASS"), S_(ANALOG, "ACID 2"), S_(GLORP, "FROG BASS"),
+         S_(ANALOG, "PLUCK"), S_(MORPH, "COLD START"), S_(ANALOG, "SOFT PAD"), S_(PFM, "DIGITAL EP"), S_(PFM, "GLASS PAD")},
+        {S_(ANALOG, "REESE"), S_(ANALOG, "REESE"), S_(ANALOG, "SUB BASS"), S_(ACID, "SQUELCH"), S_(GLORP, "FROG BASS"),
          S_(MORPH, "DARK SIDE"), S_(MORPH, "PULSAR"), S_(PFM, "FM BASS"), S_(GLORP, "GLORP"), S_(ANALOG, "REESE")},
-        {S_(SAMPLE, "HOOVER"), S_(ANALOG, "SYNC LEAD"), S_(ANALOG, "RAVE"), S_(ANALOG, "SUPERSAW"), S_(MORPH, "TELEMETRY"),
+        {S_(DCO, "HOOVER 6"), S_(ANALOG, "SYNC LEAD"), S_(ANALOG, "RAVE"), S_(ANALOG, "SUPERSAW"), S_(MORPH, "TELEMETRY"),
          S_(PFM, "SATELLITE"), S_(SID, "SYNC SCREAM"), S_(ANALOG, "SOLO SQUARE"), S_(GLORP, "GLOOP LEAD"), S_(ANALOG, "SAW LEAD")},
         {S_(PFM, "CHIME ARRAY"), S_(ANALOG, "BLIP"), S_(PFM, "PULSE CLOCK"), S_(PFM, "CRYSTAL BELL"), S_(MORPH, "SPUTNIK"),
          S_(ANALOG, "PLUCK"), S_(MORPH, "DEAD STAR"), S_(PFM, "ICE TINE"), S_(SID, "RING BELL"), S_(MORPH, "NUMBERS")},
     };
     static const rs_snd_t HOUSE[RR_N][10] = {
-        {S_(GENESIS, "ORGAN"), S_(ANALOG, "POLY KEYS"), S_(PFM, "DIGITAL EP"), S_(SAMPLE, "MALL EP"), S_(SAMPLE, "FM PIANO"),
+        {S_(GENESIS, "ORGAN"), S_(ANALOG, "POLY KEYS"), S_(PFM, "DIGITAL EP"), S_(EPIANO, "DYNO EP"), S_(EPIANO, "RHODES"),
          S_(DCO, "DCO STRINGS"), S_(SAMPLE, "HOUSE PIANO"), S_(GLORP, "WAH CHORDS"), S_(ANALOG, "PLUCK"), S_(DCO, "POLY KEYS")},
         {S_(ANALOG, "MOOG BASS"), S_(ANALOG, "SUB BASS"), S_(PFM, "FM BASS"), S_(ANALOG, "PWM BASS"), S_(ANALOG, "SQR BASS"),
          S_(ACID, "303"), S_(GENESIS, "GEN BASS"), S_(GENESIS, "SUB THUMP"), S_(SID, "FUNK BASS"), S_(DCO, "DCO BASS")},
         {S_(ANALOG, "SAW LEAD"), S_(ANALOG, "BRASS"), S_(ANALOG, "SOLO SQUARE"), S_(SAMPLE, "SMOOTH SAX"), S_(GENESIS, "FLUTE"),
          S_(PFM, "SATELLITE"), S_(ANALOG, "SYNC LEAD"), S_(ANALOG, "RAVE"), S_(SAMPLE, "VIBES"), S_(GENESIS, "HERO LEAD")},
         {S_(ANALOG, "BLIP"), S_(ANALOG, "PLUCK"), S_(PFM, "ICE TINE"), S_(PFM, "CRYSTAL BELL"), S_(PFM, "CHIME ARRAY"),
-         S_(SAMPLE, "GLOCK"), S_(SAMPLE, "VIBES"), S_(SAMPLE, "MARIMBA"), S_(PFM, "PULSE CLOCK"), S_(SID, "C64 ARP")},
+         S_(SAMPLE, "GLOCK"), S_(SAMPLE, "VIBES"), S_(GENESIS, "MARIMBA"), S_(PFM, "PULSE CLOCK"), S_(SID, "C64 ARP")},
     };
     static const rs_snd_t TRANCE[RR_N][10] = {
         {S_(ANALOG, "SWEEP PAD"), S_(ANALOG, "STRINGS"), S_(DCO, "PWM PAD"), S_(ANALOG, "PWM STR"), S_(ANALOG, "POLY KEYS"),
          S_(ANALOG, "PLUCK"), S_(DCO, "WARM PAD"), S_(ANALOG, "SOFT PAD"), S_(GENESIS, "WARM PAD"), S_(SAMPLE, "HOUSE PIANO")},
         {S_(ANALOG, "SUB BASS"), S_(ACID, "SQUELCH"), S_(ANALOG, "MOOG BASS"), S_(ANALOG, "PWM BASS"), S_(ANALOG, "REESE"),
-         S_(ANALOG, "SQR BASS"), S_(PFM, "FM BASS"), S_(ANALOG, "ACID 2"), S_(ACID, "ACID SQUARE"), S_(SID, "DEEP PULSE")},
+         S_(ANALOG, "SQR BASS"), S_(PFM, "FM BASS"), S_(ACID, "SQUELCH"), S_(ACID, "ACID SQUARE"), S_(SID, "DEEP PULSE")},
         {S_(ANALOG, "SUPERSAW"), S_(ANALOG, "RAVE"), S_(ANALOG, "SAW LEAD"), S_(ANALOG, "SYNC LEAD"), S_(ANALOG, "SOLO SQUARE"),
          S_(SID, "PWM LEAD"), S_(PFM, "SATELLITE"), S_(GENESIS, "HERO LEAD"), S_(ANALOG, "SUPERSAW"), S_(SID, "TITLE SCREEN")},
         {S_(ANALOG, "PLUCK"), S_(ANALOG, "BLIP"), S_(PFM, "CRYSTAL BELL"), S_(PFM, "ICE TINE"), S_(PFM, "CHIME ARRAY"),
          S_(PFM, "PULSE CLOCK"), S_(SAMPLE, "GLOCK"), S_(SID, "C64 ARP"), S_(SID, "RING BELL"), S_(MORPH, "SPUTNIK")},
     };
     static const rs_snd_t UKG[RR_N][10] = {
-        {S_(PFM, "DIGITAL EP"), S_(SAMPLE, "MALL EP"), S_(GENESIS, "ORGAN"), S_(ANALOG, "POLY KEYS"), S_(SAMPLE, "FM PIANO"),
+        {S_(PFM, "DIGITAL EP"), S_(EPIANO, "DYNO EP"), S_(GENESIS, "ORGAN"), S_(ANALOG, "POLY KEYS"), S_(EPIANO, "RHODES"),
          S_(GLORP, "WAH CHORDS"), S_(DCO, "SOFT KEYS"), S_(ANALOG, "PLUCK"), S_(GENESIS, "CLAV"), S_(SAMPLE, "HOUSE PIANO")},
         {S_(ANALOG, "SUB BASS"), S_(ANALOG, "REESE"), S_(ANALOG, "MOOG BASS"), S_(PFM, "FM BASS"), S_(GENESIS, "SUB THUMP"),
          S_(ANALOG, "PWM BASS"), S_(GENESIS, "GEN BASS"), S_(ANALOG, "SQR BASS"), S_(SID, "FUNK BASS"), S_(DCO, "SUB SQUARE")},
         {S_(SAMPLE, "SMOOTH SAX"), S_(ANALOG, "SAW LEAD"), S_(GENESIS, "FLUTE"), S_(ANALOG, "BRASS"), S_(SAMPLE, "VIBES"),
          S_(PFM, "SATELLITE"), S_(SAMPLE, "NIGHT SAX"), S_(ANALOG, "SOLO SQUARE"), S_(GLORP, "GLOOP LEAD"), S_(SAMPLE, "KALIMBA")},
-        {S_(PFM, "ICE TINE"), S_(PFM, "CRYSTAL BELL"), S_(SAMPLE, "VIBES"), S_(SAMPLE, "MARIMBA"), S_(SAMPLE, "GLOCK"),
+        {S_(PFM, "ICE TINE"), S_(PFM, "CRYSTAL BELL"), S_(SAMPLE, "VIBES"), S_(GENESIS, "MARIMBA"), S_(SAMPLE, "GLOCK"),
          S_(PFM, "CHIME ARRAY"), S_(ANALOG, "PLUCK"), S_(SAMPLE, "DREAM VIBES"), S_(SAMPLE, "KALIMBA"), S_(PFM, "ICE TINE")},
     };
     static const rs_snd_t BREAKS[RR_N][10] = {
@@ -1782,38 +1784,38 @@ static void rs_style_sound(track_t *t, uint32_t role, uint32_t cat)
         {S_(ACID, "303"), S_(ACID, "ACID DRIVE"), S_(ANALOG, "REESE"), S_(ANALOG, "MOOG BASS"), S_(ANALOG, "SUB BASS"),
          S_(GLORP, "FROG BASS"), S_(GENESIS, "ROCK BASS"), S_(GENESIS, "SLAP BASS"), S_(PFM, "FM BASS"), S_(SID, "BUZZ BASS")},
         {S_(ANALOG, "RAVE"), S_(ANALOG, "SYNC LEAD"), S_(ANALOG, "SAW LEAD"), S_(SID, "SYNC SCREAM"), S_(GLORP, "SWAMP TALK"),
-         S_(GLORP, "GLOOP LEAD"), S_(ANALOG, "SOLO SQUARE"), S_(ACID, "SCREAM"), S_(ANALOG, "SUPERSAW"), S_(SAMPLE, "HOOVER")},
+         S_(GLORP, "GLOOP LEAD"), S_(ANALOG, "SOLO SQUARE"), S_(ACID, "SCREAM"), S_(ANALOG, "SUPERSAW"), S_(DCO, "HOOVER 6")},
         {S_(PFM, "CHIME ARRAY"), S_(ANALOG, "BLIP"), S_(PFM, "PULSE CLOCK"), S_(PFM, "CRYSTAL BELL"), S_(MORPH, "SPUTNIK"),
          S_(ANALOG, "PLUCK"), S_(MORPH, "DEAD STAR"), S_(PFM, "ICE TINE"), S_(SID, "RING BELL"), S_(MORPH, "NUMBERS")},
     };
     static const rs_snd_t SYNTH[RR_N][10] = {
         {S_(ANALOG, "POLY KEYS"), S_(DCO, "DCO STRINGS"), S_(DCO, "PWM PAD"), S_(ANALOG, "SWEEP PAD"), S_(PFM, "DIGITAL EP"),
-         S_(ANALOG, "SOFT PAD"), S_(ANALOG, "DARK PAD"), S_(SAMPLE, "BRASS STAB"), S_(DCO, "DCO BRASS"), S_(SID, "DREAM PAD")},
+         S_(ANALOG, "SOFT PAD"), S_(ANALOG, "DARK PAD"), S_(DCO, "DCO BRASS"), S_(DCO, "DCO BRASS"), S_(SID, "DREAM PAD")},
         {S_(ANALOG, "PWM BASS"), S_(ANALOG, "MOOG BASS"), S_(ANALOG, "SQR BASS"), S_(ANALOG, "SUB BASS"), S_(PFM, "FM BASS"),
          S_(GENESIS, "GEN BASS"), S_(SID, "DEEP PULSE"), S_(DCO, "SUB SQUARE"), S_(GENESIS, "ROCK BASS"), S_(DCO, "DCO BASS")},
         {S_(ANALOG, "SAW LEAD"), S_(ANALOG, "SOLO SQUARE"), S_(ANALOG, "SYNC LEAD"), S_(ANALOG, "BRASS"), S_(ANALOG, "SUPERSAW"),
          S_(GENESIS, "HERO LEAD"), S_(SID, "PWM LEAD"), S_(PFM, "SATELLITE"), S_(SAMPLE, "SMOOTH SAX"), S_(DCO, "DCO LEAD")},
         {S_(PFM, "ICE TINE"), S_(PFM, "CRYSTAL BELL"), S_(DCO, "ARP PLUCK"), S_(ANALOG, "BLIP"), S_(PFM, "CHIME ARRAY"),
-         S_(SAMPLE, "GLOCK"), S_(PFM, "PULSE CLOCK"), S_(SAMPLE, "VIBES"), S_(GENESIS, "BELL PAD"), S_(SAMPLE, "MUSIC BOX")},
+         S_(SAMPLE, "GLOCK"), S_(PFM, "PULSE CLOCK"), S_(SAMPLE, "VIBES"), S_(GENESIS, "BELL PAD"), S_(PFM, "CRYSTAL BELL")},
     };
     static const rs_snd_t EURO[RR_N][10] = {
         {S_(ANALOG, "POLY KEYS"), S_(SAMPLE, "HOUSE PIANO"), S_(GENESIS, "STRINGS"), S_(DCO, "DCO STRINGS"), S_(SID, "HARPSI"),
-         S_(GENESIS, "ORGAN"), S_(PFM, "DIGITAL EP"), S_(ANALOG, "PLUCK"), S_(SAMPLE, "BRASS STAB"), S_(SAMPLE, "ORCH HIT")},
+         S_(GENESIS, "ORGAN"), S_(PFM, "DIGITAL EP"), S_(ANALOG, "PLUCK"), S_(DCO, "DCO BRASS"), S_(SAMPLE, "ORCH HIT")},
         {S_(ANALOG, "SQR BASS"), S_(ANALOG, "PWM BASS"), S_(GENESIS, "GEN BASS"), S_(GENESIS, "ROCK BASS"), S_(SID, "SID PULSE"),
          S_(ANALOG, "MOOG BASS"), S_(PFM, "FM BASS"), S_(SID, "BUZZ BASS"), S_(SID, "SYNC BASS"), S_(DCO, "DCO BASS")},
         {S_(ANALOG, "SUPERSAW"), S_(ANALOG, "SAW LEAD"), S_(GENESIS, "HERO LEAD"), S_(ANALOG, "BRASS"), S_(ANALOG, "SYNC LEAD"),
          S_(ANALOG, "SOLO SQUARE"), S_(SID, "TITLE SCREEN"), S_(SID, "ARCADE LEAD"), S_(ANALOG, "RAVE"), S_(SID, "PWM LEAD")},
         {S_(SID, "C64 ARP"), S_(ANALOG, "PLUCK"), S_(ANALOG, "BLIP"), S_(PFM, "ICE TINE"), S_(SAMPLE, "GLOCK"),
-         S_(PFM, "CRYSTAL BELL"), S_(PFM, "CHIME ARRAY"), S_(SID, "RING BELL"), S_(PFM, "PULSE CLOCK"), S_(SAMPLE, "MUSIC BOX")},
+         S_(PFM, "CRYSTAL BELL"), S_(PFM, "CHIME ARRAY"), S_(SID, "RING BELL"), S_(PFM, "PULSE CLOCK"), S_(PFM, "CRYSTAL BELL")},
     };
     static const rs_snd_t TRIP[RR_N][10] = {
-        {S_(SAMPLE, "LOFI PIANO"), S_(SAMPLE, "WORN TAPE"), S_(SAMPLE, "GLASS PAD"), S_(ANALOG, "DARK PAD"), S_(DCO, "WARM PAD"),
-         S_(SAMPLE, "UPRIGHT"), S_(SAMPLE, "VHS VIBES"), S_(GENESIS, "ORGAN"), S_(ANALOG, "SOFT PAD"), S_(SAMPLE, "FM PIANO")},
+        {S_(SAMPLE, "LOFI PIANO"), S_(SAMPLE, "WORN TAPE"), S_(PFM, "GLASS PAD"), S_(ANALOG, "DARK PAD"), S_(DCO, "WARM PAD"),
+         S_(SAMPLE, "UPRIGHT"), S_(SAMPLE, "VHS VIBES"), S_(GENESIS, "ORGAN"), S_(ANALOG, "SOFT PAD"), S_(EPIANO, "RHODES")},
         {S_(ANALOG, "SUB BASS"), S_(ANALOG, "MOOG BASS"), S_(GENESIS, "SUB THUMP"), S_(SID, "DEEP PULSE"), S_(PFM, "FM BASS"),
          S_(ANALOG, "PWM BASS"), S_(SID, "SID TRI BASS"), S_(ANALOG, "SUB BASS"), S_(GLORP, "TOAD"), S_(GENESIS, "GEN BASS")},
         {S_(SAMPLE, "NIGHT SAX"), S_(SAMPLE, "SMOOTH SAX"), S_(ANALOG, "WIND"), S_(SAMPLE, "VIBES"), S_(GENESIS, "FLUTE"),
-         S_(MORPH, "CARRIER"), S_(GENESIS, "HARMONICA"), S_(SID, "TRI FLUTE"), S_(PFM, "SATELLITE"), S_(SAMPLE, "MUSIC BOX")},
-        {S_(SAMPLE, "VIBES"), S_(SAMPLE, "GLOCK"), S_(SAMPLE, "KALIMBA"), S_(SAMPLE, "MUSIC BOX"), S_(SAMPLE, "MARIMBA"),
+         S_(MORPH, "CARRIER"), S_(GENESIS, "HARMONICA"), S_(SID, "TRI FLUTE"), S_(PFM, "SATELLITE"), S_(PFM, "CRYSTAL BELL")},
+        {S_(SAMPLE, "VIBES"), S_(SAMPLE, "GLOCK"), S_(SAMPLE, "KALIMBA"), S_(PFM, "CRYSTAL BELL"), S_(GENESIS, "MARIMBA"),
          S_(PFM, "CRYSTAL BELL"), S_(SAMPLE, "DREAM VIBES"), S_(GENESIS, "MUSIC BOX"), S_(PFM, "ICE TINE"), S_(SAMPLE, "VIBES")},
     };
     static const rs_snd_t TECHNO[RR_N][10] = {
@@ -1827,25 +1829,25 @@ static void rs_style_sound(track_t *t, uint32_t role, uint32_t cat)
          S_(ANALOG, "PLUCK"), S_(MORPH, "DEAD STAR"), S_(PFM, "ICE TINE"), S_(SID, "RING BELL"), S_(MORPH, "NUMBERS")},
     };
     static const rs_snd_t FOOT[RR_N][10] = {
-        {S_(SAMPLE, "MALL EP"), S_(PFM, "DIGITAL EP"), S_(SAMPLE, "FM PIANO"), S_(SAMPLE, "VHS VIBES"), S_(ANALOG, "POLY KEYS"),
-         S_(DCO, "SOFT KEYS"), S_(SAMPLE, "GLASS PAD"), S_(SAMPLE, "LOFI PIANO"), S_(ANALOG, "PLUCK"), S_(SAMPLE, "HOUSE PIANO")},
+        {S_(EPIANO, "DYNO EP"), S_(PFM, "DIGITAL EP"), S_(EPIANO, "RHODES"), S_(SAMPLE, "VHS VIBES"), S_(ANALOG, "POLY KEYS"),
+         S_(DCO, "SOFT KEYS"), S_(PFM, "GLASS PAD"), S_(SAMPLE, "LOFI PIANO"), S_(ANALOG, "PLUCK"), S_(SAMPLE, "HOUSE PIANO")},
         {S_(ANALOG, "SUB BASS"), S_(GENESIS, "SUB THUMP"), S_(ANALOG, "SUB BASS"), S_(ANALOG, "REESE"), S_(SID, "DEEP PULSE"),
          S_(PFM, "FM BASS"), S_(ANALOG, "MOOG BASS"), S_(ANALOG, "PWM BASS"), S_(ANALOG, "SUB BASS"), S_(GENESIS, "GEN BASS")},
         {S_(SAMPLE, "SMOOTH SAX"), S_(SAMPLE, "VIBES"), S_(ANALOG, "SAW LEAD"), S_(SAMPLE, "KALIMBA"), S_(GENESIS, "FLUTE"),
-         S_(PFM, "SATELLITE"), S_(SAMPLE, "NIGHT SAX"), S_(ANALOG, "SOLO SQUARE"), S_(SAMPLE, "MARIMBA"), S_(ANALOG, "BRASS")},
-        {S_(SAMPLE, "GLOCK"), S_(SAMPLE, "KALIMBA"), S_(SAMPLE, "MUSIC BOX"), S_(PFM, "CRYSTAL BELL"), S_(PFM, "CHIME ARRAY"),
-         S_(SAMPLE, "VIBES"), S_(PFM, "ICE TINE"), S_(SAMPLE, "DREAM VIBES"), S_(GENESIS, "BELL PAD"), S_(SAMPLE, "MARIMBA")},
+         S_(PFM, "SATELLITE"), S_(SAMPLE, "NIGHT SAX"), S_(ANALOG, "SOLO SQUARE"), S_(GENESIS, "MARIMBA"), S_(ANALOG, "BRASS")},
+        {S_(SAMPLE, "GLOCK"), S_(SAMPLE, "KALIMBA"), S_(PFM, "CRYSTAL BELL"), S_(PFM, "CRYSTAL BELL"), S_(PFM, "CHIME ARRAY"),
+         S_(SAMPLE, "VIBES"), S_(PFM, "ICE TINE"), S_(SAMPLE, "DREAM VIBES"), S_(GENESIS, "BELL PAD"), S_(GENESIS, "MARIMBA")},
     };
     /* (Nov 29: the CLASSICS: a home keyboard's voices: organ, accordion (HARMONICA), brass, piano, strings, flute, bells) */
     static const rs_snd_t BAND[RR_N][10] = {                     /* MARCH, POLKA */
-        {S_(SAMPLE, "BRASS STAB"), S_(GENESIS, "ORGAN"), S_(SID, "SID ORGAN"), S_(GENESIS, "GEN PIANO"), S_(SAMPLE, "BRASS STAB"),
+        {S_(DCO, "DCO BRASS"), S_(GENESIS, "ORGAN"), S_(SID, "SID ORGAN"), S_(GENESIS, "GEN PIANO"), S_(DCO, "DCO BRASS"),
          S_(GENESIS, "ORGAN"), S_(GENESIS, "GEN PIANO"), S_(SID, "SID KEYS"), S_(GENESIS, "STRINGS"), S_(SAMPLE, "UPRIGHT")},
         {S_(GENESIS, "GEN BASS"), S_(GENESIS, "ROCK BASS"), S_(PFM, "FM BASS"), S_(SID, "SID TRI BASS"), S_(ANALOG, "MOOG BASS"),
          S_(GENESIS, "GEN BASS"), S_(SID, "MONTY BASS"), S_(GENESIS, "SUB THUMP"), S_(PFM, "FM BASS"), S_(GENESIS, "GEN BASS")},
         {S_(GENESIS, "FLUTE"), S_(GENESIS, "BRASS"), S_(SID, "TRI FLUTE"), S_(GENESIS, "HARMONICA"), S_(GENESIS, "BRASS"),
          S_(ANALOG, "BRASS"), S_(SID, "SID SOLO"), S_(GENESIS, "SQUARE LEAD"), S_(GENESIS, "HARMONICA"), S_(GENESIS, "FLUTE")},
-        {S_(SAMPLE, "GLOCK"), S_(SAMPLE, "MUSIC BOX"), S_(GENESIS, "MUSIC BOX"), S_(PFM, "CRYSTAL BELL"), S_(SAMPLE, "GLOCK"),
-         S_(SID, "RING BELL"), S_(SAMPLE, "VIBES"), S_(GENESIS, "MARIMBA"), S_(SAMPLE, "MARIMBA"), S_(PFM, "CHIME ARRAY")},
+        {S_(SAMPLE, "GLOCK"), S_(PFM, "CRYSTAL BELL"), S_(GENESIS, "MUSIC BOX"), S_(PFM, "CRYSTAL BELL"), S_(SAMPLE, "GLOCK"),
+         S_(SID, "RING BELL"), S_(SAMPLE, "VIBES"), S_(GENESIS, "MARIMBA"), S_(GENESIS, "MARIMBA"), S_(PFM, "CHIME ARRAY")},
     };
     static const rs_snd_t BALLROOM[RR_N][10] = {                 /* WALTZ, TANGO */
         {S_(GENESIS, "STRINGS"), S_(ANALOG, "STRINGS"), S_(GENESIS, "GEN PIANO"), S_(SAMPLE, "UPRIGHT"), S_(GENESIS, "HARP"),
@@ -1853,19 +1855,19 @@ static void rs_style_sound(track_t *t, uint32_t role, uint32_t cat)
         {S_(GENESIS, "GEN BASS"), S_(SID, "SID TRI BASS"), S_(PFM, "FM BASS"), S_(GENESIS, "GEN BASS"), S_(ANALOG, "MOOG BASS"),
          S_(GENESIS, "SUB THUMP"), S_(SID, "MONTY BASS"), S_(GENESIS, "ROCK BASS"), S_(PFM, "FM BASS"), S_(GENESIS, "GEN BASS")},
         {S_(GENESIS, "HARMONICA"), S_(GENESIS, "FLUTE"), S_(SAMPLE, "VIBES"), S_(GENESIS, "HARMONICA"), S_(SID, "TRI FLUTE"),
-         S_(SAMPLE, "SMOOTH SAX"), S_(GENESIS, "BRASS"), S_(SAMPLE, "MUSIC BOX"), S_(GENESIS, "FLUTE"), S_(GENESIS, "HARP")},
-        {S_(SAMPLE, "MUSIC BOX"), S_(GENESIS, "MUSIC BOX"), S_(SAMPLE, "GLOCK"), S_(GENESIS, "HARP"), S_(PFM, "CRYSTAL BELL"),
+         S_(SAMPLE, "SMOOTH SAX"), S_(GENESIS, "BRASS"), S_(PFM, "CRYSTAL BELL"), S_(GENESIS, "FLUTE"), S_(GENESIS, "HARP")},
+        {S_(PFM, "CRYSTAL BELL"), S_(GENESIS, "MUSIC BOX"), S_(SAMPLE, "GLOCK"), S_(GENESIS, "HARP"), S_(PFM, "CRYSTAL BELL"),
          S_(SAMPLE, "VIBES"), S_(SAMPLE, "KALIMBA"), S_(GENESIS, "BELL PAD"), S_(PFM, "ICE TINE"), S_(SAMPLE, "DREAM VIBES")},
     };
     static const rs_snd_t JAZZ[RR_N][10] = {                     /* SWING, BOSSA NOVA, SAMBA */
         {S_(SAMPLE, "UPRIGHT"), S_(GENESIS, "GEN PIANO"), S_(SAMPLE, "LOFI PIANO"), S_(SAMPLE, "VIBES"), S_(GENESIS, "ORGAN"),
-         S_(SAMPLE, "MALL EP"), S_(SAMPLE, "FM PIANO"), S_(PFM, "DIGITAL EP"), S_(SID, "SID ORGAN"), S_(SAMPLE, "UPRIGHT")},
+         S_(EPIANO, "DYNO EP"), S_(EPIANO, "RHODES"), S_(PFM, "DIGITAL EP"), S_(SID, "SID ORGAN"), S_(SAMPLE, "UPRIGHT")},
         {S_(SID, "SID TRI BASS"), S_(GENESIS, "GEN BASS"), S_(PFM, "FM BASS"), S_(GENESIS, "SUB THUMP"), S_(SID, "SID TRI BASS"),
          S_(GENESIS, "GEN BASS"), S_(ANALOG, "SUB BASS"), S_(PFM, "FM BASS"), S_(GENESIS, "SLAP BASS"), S_(GENESIS, "GEN BASS")},
         {S_(SAMPLE, "SMOOTH SAX"), S_(SAMPLE, "NIGHT SAX"), S_(GENESIS, "FLUTE"), S_(SAMPLE, "VIBES"), S_(GENESIS, "BRASS"),
-         S_(SID, "TRI FLUTE"), S_(GENESIS, "HARMONICA"), S_(SAMPLE, "MARIMBA"), S_(SAMPLE, "SMOOTH SAX"), S_(GENESIS, "FLUTE")},
-        {S_(SAMPLE, "VIBES"), S_(SAMPLE, "MARIMBA"), S_(SAMPLE, "GLOCK"), S_(GENESIS, "MARIMBA"), S_(SAMPLE, "KALIMBA"),
-         S_(PFM, "CRYSTAL BELL"), S_(SAMPLE, "DREAM VIBES"), S_(GENESIS, "HARP"), S_(SAMPLE, "VHS VIBES"), S_(SAMPLE, "MUSIC BOX")},
+         S_(SID, "TRI FLUTE"), S_(GENESIS, "HARMONICA"), S_(GENESIS, "MARIMBA"), S_(SAMPLE, "SMOOTH SAX"), S_(GENESIS, "FLUTE")},
+        {S_(SAMPLE, "VIBES"), S_(GENESIS, "MARIMBA"), S_(SAMPLE, "GLOCK"), S_(GENESIS, "MARIMBA"), S_(SAMPLE, "KALIMBA"),
+         S_(PFM, "CRYSTAL BELL"), S_(SAMPLE, "DREAM VIBES"), S_(GENESIS, "HARP"), S_(SAMPLE, "VHS VIBES"), S_(PFM, "CRYSTAL BELL")},
     };
     static const rs_snd_t OLDIES[RR_N][10] = {                   /* SLOW ROCK, ROCK & ROLL, COUNTRY */
         {S_(GENESIS, "GEN PIANO"), S_(SAMPLE, "UPRIGHT"), S_(GENESIS, "ORGAN"), S_(GENESIS, "CLAV"), S_(SID, "SID ORGAN"),
@@ -1874,18 +1876,18 @@ static void rs_style_sound(track_t *t, uint32_t role, uint32_t cat)
          S_(ANALOG, "MOOG BASS"), S_(SID, "MONTY BASS"), S_(GENESIS, "GEN BASS"), S_(GENESIS, "ROCK BASS"), S_(PFM, "FM BASS")},
         {S_(SAMPLE, "SMOOTH SAX"), S_(GENESIS, "HARMONICA"), S_(SAMPLE, "NIGHT SAX"), S_(SID, "SYNC LEAD"), S_(GENESIS, "BRASS"),
          S_(GENESIS, "SQUARE LEAD"), S_(SID, "SID SOLO"), S_(ANALOG, "SAW LEAD"), S_(GENESIS, "FLUTE"), S_(GENESIS, "HERO LEAD")},
-        {S_(SAMPLE, "VIBES"), S_(SAMPLE, "GLOCK"), S_(GENESIS, "MUSIC BOX"), S_(PFM, "CRYSTAL BELL"), S_(SAMPLE, "MARIMBA"),
+        {S_(SAMPLE, "VIBES"), S_(SAMPLE, "GLOCK"), S_(GENESIS, "MUSIC BOX"), S_(PFM, "CRYSTAL BELL"), S_(GENESIS, "MARIMBA"),
          S_(SID, "RING BELL"), S_(GENESIS, "HARP"), S_(SAMPLE, "VHS VIBES"), S_(SAMPLE, "KALIMBA"), S_(PFM, "CHIME ARRAY")},
     };
     static const rs_snd_t LATIN[RR_N][10] = {                    /* CHA-CHA, RUMBA */
-        {S_(GENESIS, "GEN PIANO"), S_(SAMPLE, "UPRIGHT"), S_(GENESIS, "ORGAN"), S_(SAMPLE, "MALL EP"), S_(SAMPLE, "LOFI PIANO"),
-         S_(GENESIS, "CLAV"), S_(SID, "SID ORGAN"), S_(SAMPLE, "FM PIANO"), S_(GENESIS, "HARP"), S_(SAMPLE, "UPRIGHT")},
+        {S_(GENESIS, "GEN PIANO"), S_(SAMPLE, "UPRIGHT"), S_(GENESIS, "ORGAN"), S_(EPIANO, "DYNO EP"), S_(SAMPLE, "LOFI PIANO"),
+         S_(GENESIS, "CLAV"), S_(SID, "SID ORGAN"), S_(EPIANO, "RHODES"), S_(GENESIS, "HARP"), S_(SAMPLE, "UPRIGHT")},
         {S_(GENESIS, "GEN BASS"), S_(SID, "SID TRI BASS"), S_(PFM, "FM BASS"), S_(GENESIS, "SLAP BASS"), S_(GENESIS, "SUB THUMP"),
          S_(ANALOG, "SUB BASS"), S_(GENESIS, "GEN BASS"), S_(PFM, "FM BASS"), S_(SID, "SID TRI BASS"), S_(GENESIS, "ROCK BASS")},
-        {S_(GENESIS, "BRASS"), S_(GENESIS, "FLUTE"), S_(SAMPLE, "SMOOTH SAX"), S_(SAMPLE, "MARIMBA"), S_(SID, "TRI FLUTE"),
+        {S_(GENESIS, "BRASS"), S_(GENESIS, "FLUTE"), S_(SAMPLE, "SMOOTH SAX"), S_(GENESIS, "MARIMBA"), S_(SID, "TRI FLUTE"),
          S_(SAMPLE, "VIBES"), S_(ANALOG, "BRASS"), S_(GENESIS, "BRASS"), S_(GENESIS, "HARMONICA"), S_(GENESIS, "FLUTE")},
-        {S_(SAMPLE, "MARIMBA"), S_(GENESIS, "MARIMBA"), S_(SAMPLE, "VIBES"), S_(SAMPLE, "KALIMBA"), S_(SAMPLE, "GLOCK"),
-         S_(PFM, "CRYSTAL BELL"), S_(SAMPLE, "MUSIC BOX"), S_(GENESIS, "HARP"), S_(SAMPLE, "DREAM VIBES"), S_(PFM, "ICE TINE")},
+        {S_(GENESIS, "MARIMBA"), S_(GENESIS, "MARIMBA"), S_(SAMPLE, "VIBES"), S_(SAMPLE, "KALIMBA"), S_(SAMPLE, "GLOCK"),
+         S_(PFM, "CRYSTAL BELL"), S_(PFM, "CRYSTAL BELL"), S_(GENESIS, "HARP"), S_(SAMPLE, "DREAM VIBES"), S_(PFM, "ICE TINE")},
     };
 #undef S_
     static const rs_snd_t (*const BY[ST_N])[10] = {CHIP, CHILL, ELECTRO, LOFI, CITY, CITY, FUNK, JUNGLE, DNB, HOUSE, TRANCE, UKG,

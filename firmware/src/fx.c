@@ -1138,7 +1138,9 @@ static const uint16_t ENG_VCOST[NENGINES] = {163, FELUCCA_FM4 ? 181 : 0, 162, 67
                                              300,           /* VULT (the comb, the ladder four times a sample: host) */
                                              120,           /* ACID (a saw, the ladder: host) */
                                              220,           /* DCO (saw + pulse + sub twice with the chorus, the ladder) */
-                                             70             /* GM (SAMPLE's playback) */
+                                             70,            /* GM (SAMPLE's playback) */
+                                             165, 320, 370  /* Dec 7 (ChipWave 0.5's): E.PIANO, MELLO, GLORP (liquid; 0.65 / 1.3 /
+                                                             * 1.5 x GENESIS a voice on the host, ChipWave's cw04_test) */
 };
 #endif
 

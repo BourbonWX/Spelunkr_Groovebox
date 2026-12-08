@@ -120,6 +120,26 @@ for (let k = 0; k < 128; k++) {
   for (let p = 0; p < 40; p++) play(exg, [], 0.05);
 }
 check(!gmBad, `GM: 128 programs sound, none clip, the tuned ones in tune (${gmBad} not)`);
+// (Dec 8) the FOSTEX's SPEED, 0..10: the pattern stretched by its speed (REAL SPEED 1, SLOW 0.8396, SLOWER 0.6817 and
+// straight between), the deck playing and clean at each, the state saying the step, an old kind its own step
+{
+  const ex = await device();
+  const base = ex.web_pattern_frames(), SP = [1, 0.839583, 0.681709];
+  const sp = (st) => (st <= 5 ? 1 - (1 - SP[1]) * st / 5 : SP[1] - (SP[1] - SP[2]) * (st - 5) / 5);
+  let bad = [];
+  for (let st = 0; st <= 10; st++) {
+    ex.web_vapor_speed(st);
+    const f = ex.web_pattern_frames(), a = play(ex, [[0, 1, 60, 110], [0.5, 1, 64, 110]], 1.0);
+    let pk = 0, fin = true; for (const x of a.l) { if (!Number.isFinite(x)) fin = false; pk = Math.max(pk, Math.abs(x)); }
+    if (Math.abs(f / base - 1 / sp(st)) > 0.01 || ex.web_vapor_get(5) !== st || ex.web_vapor_get(4) === 0 || !fin || pk > 0.99 || pk < 0.01)
+      bad.push(`${st}: x${(f / base).toFixed(3)} step ${ex.web_vapor_get(5)} peak ${pk.toFixed(2)}`);
+  }
+  ex.web_vapor_kind(2);
+  const k2 = ex.web_vapor_get(5);
+  ex.web_vapor_kind(4);
+  const k4 = ex.web_vapor_get(5);
+  check(!bad.length && k2 === 10 && k4 === 0, `the FOSTEX's SPEED: 11 steps, the pattern stretched by each, clean; SLOWER's kind 10, REAL SPEED's 0 ${bad.join("; ")}`);
+}
 // VAPOR on the master: SLOWED stretches the pattern, the four together stay clean numbers, a share link keeps them
 {
   const ex = await device();

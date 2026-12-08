@@ -106,6 +106,7 @@ static const char *const N_ENGNAME[] = {"ANALOG", FELUCCA_FM4 ? "DIGITAL" : "-",
                                              "VULT",              /* Phantom Tracker 0.9.10: 29 */
                                              "ACID", "DCO",       /* Spelunkr (Nov 29 2026): 30, 31 */
                                              "GM",                /* .. (Nov 30 2026): 32 */
+                                             "E.PIANO", "MELLO", "GLORP",    /* .. (Dec 7 2026): 33..35 (28's GLORP retired into 35, Dec 8) */
 };
 
 #define PD(l, f, mn, mx, df) {l, f, mn, mx, df, 0, 0}

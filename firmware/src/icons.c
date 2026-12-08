@@ -279,6 +279,7 @@ static uint32_t engine_icon(const char *name)
         {"MOD KIT", ICON_DRUM}, {"WAVE 32", ICON_W_RTRP}, {"MOD", ICON_SAMPLE},   /* 1.5 */
         {"MORPH", ICON_W_RTRP}, {"FOLDER", ICON_FOLD}, {"GRANULAR", ICON_GRAIN}, {"FM", ICON_ALGORITHM},   /* Phantom Cosmonaut */
         {"DEBRIS", ICON_GRAIN}, {"VOX", ICON_MOUTH}, {"NUMBERS", ICON_VOICE},
+        {"E.PIANO", ICON_PHYS}, {"MELLO", ICON_SAMPLE}, {"GLORP", ICON_MOUTH},   /* Dec 7 (ChipWave 0.5's) */
     };
     uint32_t i;
     for (i = 0; i < sizeof M / sizeof M[0]; i++)

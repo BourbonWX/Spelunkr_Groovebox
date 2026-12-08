@@ -28,29 +28,13 @@
   },
   {
    "name": "VAPOR 808",
-   "rows": [
-    "kits/VAPOR 808/0-BD.wav",
-    "kits/VAPOR 808/1-SD.wav",
-    "kits/VAPOR 808/2-CP.wav",
-    "kits/VAPOR 808/3-CH.wav",
-    "kits/VAPOR 808/4-OH.wav",
-    "kits/VAPOR 808/5-TM.wav",
-    "kits/VAPOR 808/6-RS.wav",
-    "kits/VAPOR 808/7-CB.wav"
-   ]
+   "rows": [],
+   "dropped": true
   },
   {
    "name": "LINN",
-   "rows": [
-    "kits/LINN/0-BD.wav",
-    "kits/LINN/1-SD.wav",
-    "kits/LINN/2-CP.wav",
-    "kits/LINN/3-CH.wav",
-    "kits/LINN/4-OH.wav",
-    "kits/LINN/5-TM.wav",
-    "kits/LINN/6-RS.wav",
-    "kits/LINN/7-CB.wav"
-   ]
+   "rows": [],
+   "dropped": true
   },
   {
    "name": "GATED",
@@ -67,55 +51,23 @@
   },
   {
    "name": "NES",
-   "rows": [
-    "kits/NES/0-BD.wav",
-    "kits/NES/1-SD.wav",
-    "kits/NES/2-CP.wav",
-    "kits/NES/3-CH.wav",
-    "kits/NES/4-OH.wav",
-    "kits/NES/5-TM.wav",
-    "kits/NES/6-RS.wav",
-    "kits/NES/7-CB.wav"
-   ]
+   "rows": [],
+   "dropped": true
   },
   {
    "name": "GAMEBOY",
-   "rows": [
-    "kits/GAMEBOY/0-BD.wav",
-    "kits/GAMEBOY/1-SD.wav",
-    "kits/GAMEBOY/2-CP.wav",
-    "kits/GAMEBOY/3-CH.wav",
-    "kits/GAMEBOY/4-OH.wav",
-    "kits/GAMEBOY/5-TM.wav",
-    "kits/GAMEBOY/6-RS.wav",
-    "kits/GAMEBOY/7-CB.wav"
-   ]
+   "rows": [],
+   "dropped": true
   },
   {
    "name": "SNES",
-   "rows": [
-    "kits/SNES/0-BD.wav",
-    "kits/SNES/1-SD.wav",
-    "kits/SNES/2-CP.wav",
-    "kits/SNES/3-CH.wav",
-    "kits/SNES/4-OH.wav",
-    "kits/SNES/5-TM.wav",
-    "kits/SNES/6-RS.wav",
-    "kits/SNES/7-CB.wav"
-   ]
+   "rows": [],
+   "dropped": true
   },
   {
    "name": "CLUB 909",
-   "rows": [
-    "kits/CLUB 909/0-BD.wav",
-    "kits/CLUB 909/1-SD.wav",
-    "kits/CLUB 909/2-CP.wav",
-    "kits/CLUB 909/3-CH.wav",
-    "kits/CLUB 909/4-OH.wav",
-    "kits/CLUB 909/5-TM.wav",
-    "kits/CLUB 909/6-RS.wav",
-    "kits/CLUB 909/7-CB.wav"
-   ]
+   "rows": [],
+   "dropped": true
   },
   {
    "name": "BREAKS",
@@ -238,120 +190,8 @@
   {
    "name": "FM PIANO",
    "kind": "oneshot",
-   "zones": [
-    {
-     "file": "insts/FM PIANO/00-24.wav",
-     "root16": 384,
-     "ls": 48509,
-     "le": 48509,
-     "looped": false
-    },
-    {
-     "file": "insts/FM PIANO/01-28.wav",
-     "root16": 448,
-     "ls": 48509,
-     "le": 48509,
-     "looped": false
-    },
-    {
-     "file": "insts/FM PIANO/02-32.wav",
-     "root16": 512,
-     "ls": 48509,
-     "le": 48509,
-     "looped": false
-    },
-    {
-     "file": "insts/FM PIANO/03-36.wav",
-     "root16": 576,
-     "ls": 48509,
-     "le": 48509,
-     "looped": false
-    },
-    {
-     "file": "insts/FM PIANO/04-40.wav",
-     "root16": 640,
-     "ls": 48509,
-     "le": 48509,
-     "looped": false
-    },
-    {
-     "file": "insts/FM PIANO/05-44.wav",
-     "root16": 704,
-     "ls": 48509,
-     "le": 48509,
-     "looped": false
-    },
-    {
-     "file": "insts/FM PIANO/06-48.wav",
-     "root16": 768,
-     "ls": 48509,
-     "le": 48509,
-     "looped": false
-    },
-    {
-     "file": "insts/FM PIANO/07-52.wav",
-     "root16": 832,
-     "ls": 48509,
-     "le": 48509,
-     "looped": false
-    },
-    {
-     "file": "insts/FM PIANO/08-56.wav",
-     "root16": 896,
-     "ls": 48509,
-     "le": 48509,
-     "looped": false
-    },
-    {
-     "file": "insts/FM PIANO/09-60.wav",
-     "root16": 960,
-     "ls": 48509,
-     "le": 48509,
-     "looped": false
-    },
-    {
-     "file": "insts/FM PIANO/10-64.wav",
-     "root16": 1024,
-     "ls": 48509,
-     "le": 48509,
-     "looped": false
-    },
-    {
-     "file": "insts/FM PIANO/11-68.wav",
-     "root16": 1088,
-     "ls": 48509,
-     "le": 48509,
-     "looped": false
-    },
-    {
-     "file": "insts/FM PIANO/12-72.wav",
-     "root16": 1152,
-     "ls": 48509,
-     "le": 48509,
-     "looped": false
-    },
-    {
-     "file": "insts/FM PIANO/13-76.wav",
-     "root16": 1216,
-     "ls": 48509,
-     "le": 48509,
-     "looped": false
-    },
-    {
-     "file": "insts/FM PIANO/14-80.wav",
-     "root16": 1280,
-     "ls": 48509,
-     "le": 48509,
-     "looped": false
-    },
-    {
-     "file": "insts/FM PIANO/15-84.wav",
-     "root16": 1344,
-     "ls": 48509,
-     "le": 48509,
-     "looped": false
-    }
-   ]
+   "zones": [],
+   "dropped": true
   },
   {
    "name": "VIBES",
@@ -439,78 +279,8 @@
   {
    "name": "MARIMBA",
    "kind": "oneshot",
-   "zones": [
-    {
-     "file": "insts/MARIMBA/00-41.wav",
-     "root16": 657,
-     "ls": 26459,
-     "le": 26459,
-     "looped": false
-    },
-    {
-     "file": "insts/MARIMBA/01-48.wav",
-     "root16": 769,
-     "ls": 26459,
-     "le": 26459,
-     "looped": false
-    },
-    {
-     "file": "insts/MARIMBA/02-54.wav",
-     "root16": 879,
-     "ls": 26459,
-     "le": 26459,
-     "looped": false
-    },
-    {
-     "file": "insts/MARIMBA/03-59.wav",
-     "root16": 945,
-     "ls": 26459,
-     "le": 26459,
-     "looped": false
-    },
-    {
-     "file": "insts/MARIMBA/04-65.wav",
-     "root16": 1041,
-     "ls": 26459,
-     "le": 26459,
-     "looped": false
-    },
-    {
-     "file": "insts/MARIMBA/05-72.wav",
-     "root16": 1152,
-     "ls": 26459,
-     "le": 26459,
-     "looped": false
-    },
-    {
-     "file": "insts/MARIMBA/06-79.wav",
-     "root16": 1264,
-     "ls": 26459,
-     "le": 26459,
-     "looped": false
-    },
-    {
-     "file": "insts/MARIMBA/07-83.wav",
-     "root16": 1328,
-     "ls": 26459,
-     "le": 26459,
-     "looped": false
-    },
-    {
-     "file": "insts/MARIMBA/08-89.wav",
-     "root16": 1424,
-     "ls": 26459,
-     "le": 26459,
-     "looped": false
-    },
-    {
-     "file": "insts/MARIMBA/09-96.wav",
-     "root16": 1537,
-     "ls": 26459,
-     "le": 26459,
-     "looped": false
-    }
-   ]
+   "zones": [],
+   "dropped": true
   },
   {
    "name": "GLOCK",
@@ -736,36 +506,8 @@
   {
    "name": "GLASS",
    "kind": "loop",
-   "zones": [
-    {
-     "file": "insts/GLASS/00-75.wav",
-     "root16": 1205,
-     "ls": 24255,
-     "le": 63901,
-     "looped": true
-    },
-    {
-     "file": "insts/GLASS/01-77.wav",
-     "root16": 1246,
-     "ls": 24255,
-     "le": 63929,
-     "looped": true
-    },
-    {
-     "file": "insts/GLASS/02-82.wav",
-     "root16": 1312,
-     "ls": 24255,
-     "le": 63960,
-     "looped": true
-    },
-    {
-     "file": "insts/GLASS/03-86.wav",
-     "root16": 1377,
-     "ls": 24255,
-     "le": 63923,
-     "looped": true
-    }
-   ]
+   "zones": [],
+   "dropped": true
   },
   {
    "name": "ORCH",
@@ -783,22 +525,8 @@
   {
    "name": "BRASS",
    "kind": "oneshot",
-   "zones": [
-    {
-     "file": "insts/BRASS/00-48.wav",
-     "root16": 768,
-     "ls": 19844,
-     "le": 19844,
-     "looped": false
-    },
-    {
-     "file": "insts/BRASS/01-60.wav",
-     "root16": 960,
-     "ls": 19844,
-     "le": 19844,
-     "looped": false
-    }
-   ]
+   "zones": [],
+   "dropped": true
   },
   {
    "name": "HOUSE",
@@ -872,15 +600,8 @@
   {
    "name": "HOOVER",
    "kind": "loop",
-   "zones": [
-    {
-     "file": "insts/HOOVER/00-48.wav",
-     "root16": 768,
-     "ls": 19845,
-     "le": 46173,
-     "looped": true
-    }
-   ]
+   "zones": [],
+   "dropped": true
   }
  ]
 }

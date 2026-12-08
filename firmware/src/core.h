@@ -55,7 +55,7 @@ static const uint8_t TRK_CAP[5] = {NVOICE, NVOICE, NVOICE, NVOICE, NVOICE};
 #define C1_PI(t) ((uint32_t)((t) - trk) % C1_NP)   /* a part's copy */
 #define ENGI_SLICE 13u           /* SLICE; Dungeon Tracker builds without it: 13 stays reserved (its sounds load as
                                   * SAMPLE, project.c proj_slice), so 14.. keep their numbers */
-#define NENGINES 33              /* Spelunkr (Nov 30 2026): GM (32). (Nov 29 2026): ACID (30), DCO (31). Phantom Tracker 0.9.10: VULT (29); 0.9.8: GLORP (28). Phantom Cosmonaut: FOLDER GRANULAR FM (22..24), DEBRIS VOX (25, 26), NUMBERS (27); RONDO: SLICE (13), then CYCLE KIT (14) and CYCLE TONE (15), eng_cycle.c; 1.1: WAVES (16);
+#define NENGINES 36              /* Spelunkr (Dec 7 2026): ChipWave 0.5's E.PIANO (33), MELLO (34), GLORP (35; Dec 8: the frog GLORP, 28, retired into it). (Nov 30 2026): GM (32). (Nov 29 2026): ACID (30), DCO (31). Phantom Tracker 0.9.10: VULT (29); 0.9.8: GLORP (28). Phantom Cosmonaut: FOLDER GRANULAR FM (22..24), DEBRIS VOX (25, 26), NUMBERS (27); RONDO: SLICE (13), then CYCLE KIT (14) and CYCLE TONE (15), eng_cycle.c; 1.1: WAVES (16);
                                   * 1.3: SID (17) */
 #define ENGI_DIGITAL 1u          /* reserved without FELUCCA_FM4: never selectable (eng_ok), its sounds load as FM6 */
 /* the engines one can pick (PRESETS, the EDIT layer, the editor), in the display order of engines.c ENGINE_ORDER.
@@ -65,7 +65,7 @@ static const uint8_t TRK_CAP[5] = {NVOICE, NVOICE, NVOICE, NVOICE, NVOICE};
 #define DT_RETIRE (RONDO_LAYOUT && !FELUCCA_FM4)   /* Dungeon Tracker 1.1: eight engines kept, the rest retired (retire.c);
                                                     * 1.5: the four families, FM WAVE PHYS SUB, two engines each */
 #if DT_RETIRE
-#define NENG_SHOWN 11            /* Spelunkr: the kits, SAMPLE, GENESIS SID, ANALOG MORPH, GLORP FM, ACID DCO (Nov 29), GM (Nov 30) (engines.c ENGINE_ORDER; the rest retired) */
+#define NENG_SHOWN 13            /* Spelunkr: the kits, SAMPLE, GENESIS SID, ANALOG MORPH, GLORP FM, ACID DCO (Nov 29), GM (Nov 30), E.PIANO MELLO (Dec 7), GLORP 35 in 28's place (Dec 8) (engines.c ENGINE_ORDER; the rest retired) */
 #define NENG_KEYS ((uint32_t)NENG_SHOWN)   /* the EDIT layer's white keys: the engines, INIT, CLEAN */
 #else
 #define NENG_SHOWN (NENGINES - 2)
@@ -186,8 +186,11 @@ static void params_by_count(int16_t *out, const int16_t *in, uint32_t np, const 
 #define ENGI_VULT 29u                    /* Phantom Tracker 0.9.10: VULT, Vult's PD oscillator, resonant comb and ladder (eng_vult.c) */
 #define ENGI_ACID 30u                    /* Spelunkr: ACID, after the TB-303 (eng_acid.c) */
 #define ENGI_DCO 31u                     /* Spelunkr: DCO, after the Juno-60 / 106 (eng_dco.c) */
+#define ENGI_EPIANO 33u                  /* Spelunkr (Dec 7 2026, from ChipWave 0.5): E.PIANO, RHODES / CP-80 / WURLI (eng_cw04.c) */
+#define ENGI_TAPEKEYS 34u                /* .. MELLO, a Mellotron (TAPE KEYS in the code) */
+#define ENGI_GLORP 35u                   /* .. GLORP: ChipWave's liquid bass with the frog GLORP's sounds merged in (Ed, Dec 8) */
 #define ENGI_GM 32u                      /* Spelunkr (Nov 30 2026): GM, FluidR3 GM's General MIDI sounds on SAMPLE's playback (eng_gm.c) */
-#define ENGI_GLORP 28u                   /* Phantom Tracker 0.9.8: GLORP, the frog synth: a vowel wah opened by the velocity (eng_glorp.c) */
+#define ENGI_FROG 28u                    /* (Dec 8 2026: retired -> GLORP 35, its sounds by name) Phantom Tracker 0.9.8: GLORP, the frog synth: a vowel wah opened by the velocity (eng_glorp.c) */
 #define ENG_SIG(e) ((e) == ENGI_MORPH || (e) == ENGI_PFM || (e) == ENGI_DEBRIS)   /* the SIGNAL engines */
 #define ENGI_MKIT 19u                    /* Dungeon Tracker 1.5: MOD KIT (retired in Phantom Cosmonaut: -> GEN KIT) */
 #define ENGI_MOD 21u                     /* 1.5: MOD (retired in Phantom Cosmonaut: -> MORPH) */

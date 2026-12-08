@@ -37,7 +37,7 @@ static const char *const PRESET_CAT[NENGINES] = {
     "FFFF",                      /* 11 NOISE: WIND, RAIN, ARCADE, METAL */
     "KUBLPUKU",                  /* 12 FM6: TINE EP, BELL, FM BASS, BRASS, PAD, MARIMBA, ORGAN, PLUCK */
     "DD",                        /* 13 SLICE: CHOP, STUTTER */
-    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",   /* 14 (Spelunkr: + CRATE .. SNES, sampled; Nov 29: + CLUB 909, BREAKS; Nov 30: GM KIT) the NOISE kit (0.9.12: + FM ROCK .. SID BREAKS; 0.9.11: + SIXTEEN BIT .. TIN CAN, on the engines' voices): CAPSULE .. DISCO; 0.9.7: GLITCH HOP CHILLWAVE TAPE DECK WONK (the sets'
+    "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",   /* 14 (Dec 7: + SHIBUYA 84 .. MIDNIGHT TAPE; Dec 8: + NES KIT .. SNES BREAKS) (Spelunkr: + CRATE .. SNES, sampled; Nov 29: + CLUB 909, BREAKS; Nov 30: GM KIT) the NOISE kit (0.9.12: + FM ROCK .. SID BREAKS; 0.9.11: + SIXTEEN BIT .. TIN CAN, on the engines' voices): CAPSULE .. DISCO; 0.9.7: GLITCH HOP CHILLWAVE TAPE DECK WONK (the sets'
                                   * places, synthesized) */
     "PKKPKBBBLLLUBBBBBBBBPPPPPKKKKKUUUULLLLLLLF",
                                  /* 15 FMTONE (RONDO): FM PAD, CHORD EP, STAB, GLASS PAD, ORGAN, FM BASS, SUB BASS,
@@ -76,6 +76,9 @@ static const char *const PRESET_CAT[NENGINES] = {
 #else
     "",
 #endif
+    "KKKKKKKKKKK",               /* 33 E.PIANO (Dec 7 2026, ChipWave 0.5's): RHODES .. 200A BARK */
+    "LLLPPPKKLP",                /* 34 MELLO: TAPE FLUTE .. TOKYO STRINGS */
+    "BBBBBBBLBBBBBBKKPL",        /* 35 GLORP (ChipWave's liquid bass): GLORP BASS .. SUBMARINE DUB; Dec 8: + the frog's GLORP .. SWAMP TALK */
 };
 static uint32_t preset_cat(uint32_t e, uint32_t k)    /* factory preset k of engine e */
 {

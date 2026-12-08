@@ -101,14 +101,26 @@ int main(void)
         for (i = 0; i < total; i++) {
             turn(EN_K2, 1);
             frames(10);
-            ok &= TSEL->preset == (prev + 1u) % total;
+            {                                           /* (Dec 8: the next sound on the lists: the ones off them skipped) */
+                const engine_t *en = ENGINES[TSEL->eng_req % NENGINES];
+                uint32_t nx = prev;
+                do nx = (nx + 1u) % en->npresets; while (preset_orig(en, nx) != nx);
+                ok &= TSEL->preset == nx;
+            }
             seen |= 1u << (TSEL->preset & 31u);
             prev = TSEL->preset;
             steps++;
         }
         btn_up(B_EDIT); frames(20);
         snprintf(what, sizeof what, "EDIT layer, LIST ROLE: No. steps every sound one by one (%u of %u, round)", steps, total);
-        bad += check(what, ok && seen == (total >= 32u ? 0xFFFFFFFFu : (1u << total) - 1u));
+        {                                               /* (Dec 8: every sound on the lists seen, by its own number) */
+            const engine_t *en = ENGINES[TSEL->eng_req % NENGINES];
+            uint32_t want = 0, kk;
+            for (kk = 0; kk < en->npresets && kk < 32u; kk++)
+                if (preset_orig(en, kk) == kk)
+                    want |= 1u << kk;
+            bad += check(what, ok && seen == want);
+        }
     }
 
     /* 2 */

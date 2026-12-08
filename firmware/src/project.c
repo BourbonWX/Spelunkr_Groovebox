@@ -585,6 +585,9 @@ static void proj_retired(project_t *q)
     for (k = 0; k < NTRK; k++) {
         proj_trk_t *d = &q->t[k];
         uint32_t pi;
+        uint8_t e0 = d->engine;
+        if (snd_dropped(k, &d->engine, &d->preset, d->p) && d->engine != e0)   /* (Dec 8: a scrapped sample set's sound) */
+            hit |= 1u << k;
         if (!eng_retired(d->engine))
             continue;
         {
@@ -596,8 +599,13 @@ static void proj_retired(project_t *q)
             d->preset = (uint8_t)pi;
         hit |= 1u << k;
     }
-    if (!hit)
+    for (k = 0; k < B_N; k++)                           /* (Dec 8: the B sides' too; their automation is the A side's) */
+        if (!ENG_KIT(q->bs[k].engine % NENGINES))
+            snd_dropped(k + 1u, &q->bs[k].engine, &q->bs[k].preset, q->bs[k].p);
+    if (!hit) {
+        q->sum = proj_sum(q);
         return;
+    }
     for (i = n = 0; i < q->motion.count && i < MOTION_MAX; i++) {
         const motion_event_t *e = &q->motion.event[i];
         if (((hit >> (e->place >> 6)) & 1u) && !cmd_id(MOTION_ID(e)) && MOTION_ID(e) >= P_E0)

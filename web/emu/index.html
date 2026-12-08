@@ -1359,6 +1359,13 @@ body.phone.land .fader { height: 120px; }
 .vdesc { flex: 1 1 100%; margin: 0; padding: 4px 14px 10px; font: 17px/1.35 var(--mono); color: var(--text); opacity: .85; }
 .vfos .vdesc { padding: 4px 14px 0; }
 .vdesc a { color: var(--yellow); text-decoration: underline; text-underline-offset: 3px; }
+/* the FOSTEX's SPEED (Ed, Dec 8 2026: "a slider for the speed ... from normal (0%) all the way to slower (100%) maybe by
+ * increments of 10%"): 0 REAL SPEED, 50 SLOW, 100 SLOWER, the measured three; between them the deck's speed and tone */
+.vfospeed { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 14px; padding: 4px 14px; }
+.vfospeed label { font: 22px/1 var(--head); }
+.vfospeed input[type=range] { width: 100%; accent-color: var(--orange); min-height: 32px; }
+.vfospeed output { font: 18px/1 var(--mono); min-width: 13ch; text-align: right; }
+.vfmarks { grid-column: 2; display: flex; justify-content: space-between; font: 13px/1 var(--mono); opacity: .75; }
 .vfosbtns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .vtrim { flex: 1 1 160px; display: flex; } .vtrim .stepper { flex: 1; }
 .vfosbtns .btn { min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 26px/1 var(--head); }
@@ -1814,10 +1821,11 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
         <div class="vfos" id="vfos" hidden>
           <div class="cass" aria-hidden="true"><i class="reel"></i><span class="tapewin"></span><i class="reel"></i></div>
           <p class="vdesc">Run your song through a <a href="https://www.muzines.co.uk/articles/fostex-x28/7544" target="_blank" rel="noopener">Fostex X-28</a> for authentic tape saturation.</p>
-          <div class="vfosbtns" role="group" aria-label="The Fostex's speed">
-            <button class="btn" type="button" id="vfreal" aria-pressed="false">REAL SPEED<small>no slowing · the tape's tone</small></button>
-            <button class="btn" type="button" id="vfslow" aria-pressed="true">SLOW<small>the knob at 12 o'clock · −3 semitones</small></button>
-            <button class="btn" type="button" id="vfslower" aria-pressed="false">SLOWER<small>all the way down · −6.6 semitones</small></button>
+          <div class="vfospeed" role="group" aria-label="The Fostex's speed">
+            <label for="vfspeed">SPEED</label>
+            <input type="range" id="vfspeed" min="0" max="100" step="10" value="50">
+            <output id="vfspeedv" for="vfspeed">50% · SLOW</output>
+            <div class="vfmarks" aria-hidden="true"><span>REAL SPEED</span><span>SLOW</span><span>SLOWER</span></div>
           </div>
           <div class="vfosopt" role="group" aria-label="ANALOG VAPOR's switches">
             <button class="btn" type="button" id="vfnr" aria-pressed="true"><span class="bb" aria-hidden="true"><i>B</i><i>B</i></span>BOLBY NR</button>
@@ -2367,7 +2375,16 @@ function vaporize() {
 // VAPOR's kind (Ed, Nov 27 2026: "a VAPOR drop down ... CLEAN and Bourby's Fostex and the fostex just has 2 settings
 // SLOW and SLOWER"): CLEAN, the knobs above; BOURBY'S FOSTEX, his cassette deck modelled from his test tape
 // (felucca_web.c), at SLOW or SLOWER. The CLEAN amounts stay as they were under it. OFF: all of VAPOR off
-let vapKind = 0, vapFosSlower = false, vapFosReal = false, vapNr = true, vapTrim = 12;
+let vapKind = 0, vapFosSlower = false, vapFosReal = false, vapNr = true, vapTrim = 12, vapSpeed = 5;   // (vapSpeed: 0..10, Dec 8)
+const FOS_SP = [1, 0.839583, 0.681709];                   // (felucca_web.c fos_sp: REAL SPEED, SLOW, SLOWER; straight between)
+const fosSp = (st) => (st <= 5 ? 1 - (1 - FOS_SP[1]) * st / 5 : FOS_SP[1] - (FOS_SP[1] - FOS_SP[2]) * (st - 5) / 5);
+function speedShow() {
+  const st = vapSpeed, semi = 12 * Math.log2(fosSp(st)), nm = st === 0 ? " · REAL SPEED" : st === 5 ? " · SLOW" : st === 10 ? " · SLOWER" : "";
+  $("vfspeed").value = String(st * 10);
+  $("vfspeedv").textContent = st * 10 + "%" + nm;
+  $("vfspeed").title = `SPEED: ${st * 10}% of the way from the song's own speed to the Fostex's slowest (${semi.toFixed(1)} semitones)`;
+  $("vfos").classList.toggle("slower", st >= 8);
+}
 // MINIDISC VAPOR (MD-VE, felucca_web.c md_*; Ed, Nov 29 2026: his notes on the MZ-B100's DSP): REC MODE (the engine's 0 LP4,
 // 1 LP2, 2 SP, 3 MONO), SPEED (0..6: 80..110 %, the pitch kept), SOUND (0 OFF, 1 / 2 MEGA BASS, 3 V-UP: not in MONO),
 // OUTPUT (0 PHONES, 1 the 28 mm SPEAKER). First pick: LP4, 100 %, OFF, PHONES
@@ -2430,10 +2447,7 @@ function vapKindShow(k) {                                // (the engine's: 0 CLE
   mdShow();
   $("vapgo").style.display = vapKind ? "none" : "";
   $("vaphint").style.display = vapKind ? "none" : "";
-  $("vfreal").setAttribute("aria-pressed", String(vapFosReal));
-  $("vfslow").setAttribute("aria-pressed", String(!vapFosSlower && !vapFosReal));
-  $("vfslower").setAttribute("aria-pressed", String(vapFosSlower));
-  $("vfos").classList.toggle("slower", vapFosSlower);
+  speedShow();
   $("vapclean").disabled = !vapKind && !vapEls.some((e) => e.v);
 }
 function vapKindSet(k) {                                  // 0 CLEAN, 1 FOSTEX SLOW, 2 FOSTEX SLOWER, 4 FOSTEX REAL SPEED
@@ -2448,11 +2462,13 @@ $("vapclean").addEventListener("click", vapClean);
 $("vapkind").addEventListener("change", () => {
   const v = +$("vapkind").value;
   if (v === 2) { mdSend(); vapKindSet(3); return; }
-  vapKindSet(v ? (vapFosReal ? 4 : vapFosSlower ? 2 : 1) : 0);
+  vapKindSet(v ? 1 : 0);
+  if (v) send({ type: "vaporspeed", s: vapSpeed });      // (the deck on at the slider's speed)
 });
-$("vfreal").addEventListener("click", () => { vapFosSlower = false; vapFosReal = true; vapKindSet(4); });
-$("vfslow").addEventListener("click", () => { vapFosSlower = vapFosReal = false; vapKindSet(1); });
-$("vfslower").addEventListener("click", () => { vapFosSlower = true; vapFosReal = false; vapKindSet(2); });
+$("vfspeed").addEventListener("input", () => {
+  vapSpeed = Math.max(0, Math.min(10, Math.round(+$("vfspeed").value / 10)));
+  vapTouched = performance.now(); speedShow(); send({ type: "vaporspeed", s: vapSpeed });
+});
 
 // ------------------------------------------------------------------ POLISH (Ed, Nov 25: "some mastering options, maybe the
 // option to put compression on one of the tracks, a simple 3 channel EQ and an exciter with a handful of options for
@@ -3043,7 +3059,8 @@ function showGuide(g) {
   if (g.vapor && performance.now() - vapTouched > 600) {   // VAPOR as the song has it (a load, a shared link)
     g.vapor.forEach((v, k) => { if (vapEls[k].v !== v) vapShow(vapEls[k], v); });
     const vk = g.vkind || 0;
-    if ((fosKind(vk) ? 1 : vk === 3 && MD_ON ? 2 : 0) !== vapKind || (fosKind(vk) && ((vk === 2) !== vapFosSlower || (vk === 4) !== vapFosReal))) vapKindShow(vk);
+    if ((fosKind(vk) ? 1 : vk === 3 && MD_ON ? 2 : 0) !== vapKind) vapKindShow(vk);
+    if (g.vspeed !== undefined && g.vspeed !== vapSpeed) { vapSpeed = g.vspeed; speedShow(); }
     if (g.vnr !== undefined && !!g.vnr !== vapNr) { vapNr = !!g.vnr; vapOptShow(); }
     if (g.vtrim !== undefined && g.vtrim !== vapTrim) { vapTrim = g.vtrim; trimShow(); }
     if (Array.isArray(g.vmd) && g.vmd.length === 4 && g.vkind === 3 && g.vmd.some((x, i) => x !== vapMd[i]) && performance.now() - vapTouched > 1500) { vapMd = g.vmd.slice(); mdShow(); }
@@ -6083,10 +6100,8 @@ const TIPS = {
   "#vfeqlo": "EQ LO: the X-28's bass knob, measured on a real deck: up to 12 dB of cut or boost, a gentle shelf reaching up past 600 Hz. After the tape, as on the deck: its rumble and hum move with it.",
   "#vfeqhi": "EQ HI: the X-28's treble knob, measured on a real deck: up to 12 dB of cut or boost, a wide shelf from 1 to 2 kHz up. After the tape, as on the deck: turn it up and the hiss comes up with the shine.",
   "#vftrim": "TRIM: how hot the finished mix (POLISH and its exciter included) goes onto the tape, 0 to +18 dB, as the X-28's TRIM. Higher: the tape squeezes, vibes and drums grow harmonics, the hiss sinks; the loudness stays. +12 to start.",
-  "#vapkind": "The kind of VAPOR: DIGITAL VAPOR, the four knobs; ANALOG VAPOR, a Fostex X-28 cassette 4-track measured from a test tape, at REAL SPEED, SLOW or SLOWER.",
-  "#vfreal": "REAL SPEED: the tape played back at the speed it was recorded: the X-28's tone, squeeze, flutter and hiss, with your song's tempo and key left alone.",
-  "#vfslow": "SLOW: the Fostex's pitch knob at 12 o'clock: about 3 semitones down, the tape's tone and flutter.",
-  "#vfslower": "SLOWER: the pitch knob all the way down: about 6.6 semitones down, darker, the flutter slower.",
+  "#vapkind": "The kind of VAPOR: DIGITAL VAPOR, the four knobs; ANALOG VAPOR, a Fostex X-28 cassette 4-track measured from a test tape, its SPEED from 0% (the song's own) to 100% (SLOWER).",
+  "#vfspeed": "SPEED, in steps of 10%: 0% plays the tape back at the speed it was recorded (the X-28's tone, squeeze, flutter and hiss, your song's tempo and key left alone); 50% is SLOW, the pitch knob at 12 o'clock, about 3 semitones down; 100% is SLOWER, all the way down, about 6.6 semitones, darker, the flutter slower.",
   "#padsgo": "PADS: this track's chops as 12 pads over the screen, like an MPC. Tap one to play it; with RECORD on, your taps go into the pattern.",
   "#padbka": "BANK A: the chops on C3 to B3.", "#padbkb": "BANK B: the second sample's chops, on C4 to B4.",
   "#padsx": "Close the pads: the screen again.",
@@ -6265,7 +6280,7 @@ function genFill() {
 // each part's sound, or the genre's pick (Ed, Dec 2: the Studio's pickers here too): the sound lists come over the
 // editor protocol (felucca_web.c web_sysex, EDITOR_PROTOCOL.md INFO and NAMES), sent with "gen" (web_gen_force)
 const GEN_INST = [[0, "DRUMS", true], [4, "PERC", true], [1, "CHORDS · SYNTH 1", false], [2, "BASS · SYNTH 2", false], [3, "YOUR TUNE · SYNTH 3", false]];
-const GEN_ENG = [14, 4, 18, 17, 0, 20, 28, 24, 30, 31, 32], GEN_KIT = new Set([10, 14]);   // (as /studio SHOWN_ENG, KIT_ENG)
+const GEN_ENG = [14, 4, 18, 17, 0, 20, 35, 24, 30, 31, 32, 33, 34], GEN_KIT = new Set([10, 14]);   // (as /studio SHOWN_ENG, KIT_ENG)
 const genSxPend = new Map(); let genSxId = 0, genEngNames = null; const genNames = {};
 function genSx(frames) {                              // [[cmd, ...args]] -> each frame's reply arguments
   if (!node) return Promise.resolve(frames.map(() => []));
@@ -6291,7 +6306,7 @@ async function genNamesOf(e) {                        // (NAMES, in pages of 48 
     const a = (await genSx([[10, e, from & 127, from >> 7]]))[0];
     if (!a || a.length < 2) break;
     const [nm, i] = genStrs(a, 2, a[1]), [, j] = genStrs(a, i, 2);
-    out.push(...nm);
+    nm.forEach((x, q) => { const b = a[j + 4 + ((q / 7) | 0)]; out.push(b !== undefined && b !== 0xF7 && (b >> (q % 7)) & 1 ? "~" + x : x); });   // (Dec 8: "~": off the lists, editor.c)
     total = a.length >= j + 4 ? a[j + 2] | a[j + 3] << 7 : out.length;
     if (!a[1]) break;
     from += a[1];
@@ -6307,7 +6322,7 @@ async function genInstFill(pick) {
       if (kit !== GEN_KIT.has(e)) continue;
       const nm = await genNamesOf(e); if (!nm.length) continue;
       const og = document.createElement("optgroup"); og.label = await genEngName(e);
-      nm.forEach((n, i) => og.append(new Option(n, String((e << 8 | i) + 1))));
+      nm.forEach((n, i) => { if (n[0] !== "~") og.append(new Option(n, String((e << 8 | i) + 1))); });
       sl.append(og);
     }
     sl.value = String((pick.snd && pick.snd[k]) || 0); if (sl.value === "") sl.value = "0";
@@ -6455,7 +6470,7 @@ const TOUR = [
 const TIPKEY = "spelunkr-groovebox-tipsseen", TIPOFFKEY = "spelunkr-groovebox-popups";
 const POPTIPS = {
   vapor: { t: "VAPOR", el: ".vapor", x: () => "Makes the whole song sound like old gear. <b>DIGITAL VAPOR</b>: slow the record, warp the tape, add crackle and crunch "
-      + "(<kbd>VAPORIZE</kbd> rolls new amounts). <b>ANALOG VAPOR</b>: a real Fostex cassette deck, at REAL SPEED, SLOW or SLOWER. <kbd>OFF</kbd> takes it off." },
+      + "(<kbd>VAPORIZE</kbd> rolls new amounts). <b>ANALOG VAPOR</b>: a real Fostex cassette deck, its SPEED from the song's own (0%) to SLOWER (100%) in steps of 10%. <kbd>OFF</kbd> takes it off." },
   samples: { t: "SAMPLES", el: "#tapedig", x: () => "Your own sounds. <kbd>LOAD A FILE</kbd>, <kbd>📼 DIG A TAPE</kbd> for 30 random seconds of an old Kmart in-store tape, or <kbd>📦 DIG A CRATE</kbd> for a classic drum break. "
       + "It comes in chopped at the hits: drag the yellow and pink lines, click the wave to add a chop, <kbd>ZOOM</kbd> to work closer. "
       + "Then put it on a track: as a synth, as chops on the keys, or as a drum kit." },

@@ -21,10 +21,12 @@ static int32_t fav_row(uint32_t e)
     case ENGI_SID: return 13;
     case ENGI_PFM: return 6;
     case ENGI_CKIT: return 7;
-    case ENGI_GLORP: return 11;          /* (0.9.3 VOX's row) */
     case ENGI_VULT: return 9;            /* (PHYS's, retired) */
     case ENGI_ACID: return 12;           /* (Spelunkr: FM6's, retired) */
     case ENGI_DCO: return 8;             /* (GRAIN's, retired) */
+    case ENGI_EPIANO: return 3;          /* (Dec 7: PHASE's, retired) */
+    case ENGI_TAPEKEYS: return 5;        /* (VOICE's, retired) */
+    case ENGI_GLORP: return 11;          /* (0.9.3 VOX's row; Dec 8: the merged GLORP's, the frog's before) */
     case ENGI_GM: return 14;             /* (Nov 30: a row of its own; 15 keeps the palette) */
     default: return e < 14u ? (int32_t)e : -1;
     }

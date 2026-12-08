@@ -211,22 +211,52 @@ enum { CKM_NOISE, CKM_FM, CKM_CHIP, CKM_COMB, CKM_BLOOP, CKM_N };
  * CKM_N + s is set s + 1, each lane its own (a sampled kick under an FM snare, ..) */
 #include "spk_kits.h"
 #define CKM_ALL (CKM_N + FK_NSET + SPK_NU)                 /* the MODEL values (+ the user samples' kits, core.h) */
+/* Spelunkr (Dec 7 2026): ChipWave 0.5's synthesized 808 909 LINN PING (eng_cwdrums.c) after every set, so the sets and
+ * the user kits keep their MODEL numbers in saved songs. A set added later goes after PING (CKM_END), not before */
+#define CKM_TR8 (CKM_ALL + 0)
+#define CKM_TR9 (CKM_ALL + 1)
+#define CKM_LINN (CKM_ALL + 2)
+#define CKM_PING (CKM_ALL + 3)
+#define CKM_END (CKM_ALL + 4)
 #if SPK_NU
 static const char *const N_CK_MODEL[] = {"NOISE", "FM", "CHIP", "COMB", "BLOOP", FK_SET_NAMES_OLD, spk_name[0], spk_name[1],
                                          spk_name[2], spk_name[3], spk_name[4], spk_name[5], spk_name[6], spk_name[7],
 #if FK_NSET > FK_NOLD
                                          FK_SET_NAMES_NEW,
 #endif
+                                         "808", "909", "LINN", "PING",   /* (Dec 7: CKM_TR8 ..) */
                                          0};   /* (Nov 29: the sets past the first eight after the user kits, so a
                                                 * song's user kits keep their MODEL numbers) */
 _Static_assert(SPK_NU == 8, "N_CK_MODEL names 8 user kits");
 #else
-static const char *const N_CK_MODEL[] = {"NOISE", "FM", "CHIP", "COMB", "BLOOP", FK_SET_NAMES_INIT, 0};
+static const char *const N_CK_MODEL[] = {"NOISE", "FM", "CHIP", "COMB", "BLOOP", FK_SET_NAMES_INIT, "808", "909", "LINN", "PING", 0};
 #endif
+/* the built-in sampled set MODEL m plays (0-based, spk_kits.h's order), -1: none (a model, a user kit) */
+static int32_t fk_set_of(int32_t m)
+{
+    if (m >= CKM_N && m < CKM_N + FK_NOLD)
+        return m - CKM_N;
+    if (m >= CKM_N + FK_NOLD + SPK_NU && m < CKM_ALL)
+        return m - CKM_N - SPK_NU;
+    return -1;
+}
+#ifndef FK_DROP_MASK
+#define FK_DROP_MASK 0u
+#define FK_DROP_TO {0}
+#endif
+/* (Dec 8 2026, Ed: "scrap those samples") a dropped set's MODEL: the model it plays now (spk_kits.h FK_DROP_TO), 0 none */
+static uint32_t fk_dropped(int32_t m)
+{
+    static const uint8_t TO[] = FK_DROP_TO;
+    int32_t s = fk_set_of(m);
+    return s >= 0 && s < (int32_t)NELEM(TO) && ((FK_DROP_MASK >> s) & 1u) ? TO[s] : 0u;
+}
 static uint32_t ck_model(const int16_t *p, uint32_t lane)
 {
     int32_t m = p[P_LN4 + (lane & 3u)];
-    return m >= 1 && m < CKM_N ? (uint32_t)m : CKM_NOISE;
+    if ((m >= 1 && m < CKM_N) || (m >= CKM_TR8 && m < CKM_END))
+        return (uint32_t)m;
+    return fk_dropped(m);                                 /* (a dropped set's: its model; else NOISE) */
 }
 
 static inline int32_t nk_noise(uint32_t *r)
@@ -262,7 +292,7 @@ static const int8_t FK_IDX[8] = {-1, -1, -1, -1, 2, 4, 6, 8};
 static uint32_t fk_set(const int16_t *p, uint32_t lane)   /* the set lane `lane` plays (1..), 0 = a model's synthesis */
 {
     int32_t m = p[P_LN4 + (lane & 3u)];
-    return m >= CKM_N && m < CKM_ALL ? (uint32_t)(m - CKM_N + 1) : 0u;
+    return m >= CKM_N && m < CKM_ALL && !fk_dropped(m) ? (uint32_t)(m - CKM_N + 1) : 0u;   /* (Dec 8: a dropped set none) */
 }
 /* the row a GM note plays on a set (0..7: BD SD CP CH OH TM RS CB), -1: the lane's own row at the note's GM pitch */
 static int32_t fk_row(uint32_t note)
@@ -425,12 +455,17 @@ static void fk_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vm
  *   BLOOP  GLORP's mouth on a hit: a glottal pulse through a resonant band-pass that opens from OO towards COLOR's
  *          height (600 Hz .. 3 kHz) and closes twice as fast as the hit; SHAPE the resonance (Q 4 .. 20); SWEEP the dip
  *          (f2 the filter's low, flt its band) */
+#include "eng_cwdrums.c"                                 /* Spelunkr (Dec 7 2026): ChipWave 0.5's 808 909 LINN PING */
 static void ck_model_render(uint32_t model, uint32_t lane, uint32_t sl, uint32_t note, track_t *t, int32_t *y, uint32_t n, uint32_t inc,
-                            int32_t a0, int32_t da, int32_t col, int32_t shp, int32_t didx, uint32_t ph2, uint32_t *pph0,
+                            int32_t a0, int32_t da, int32_t col, int32_t shp, int32_t swp, int32_t didx, uint32_t ph2, uint32_t *pph0,
                             uint32_t *pph1, int32_t *pf2, int32_t *pflt, uint32_t *pnz)
 {
     uint32_t i, ph0 = *pph0, ph1 = *pph1, nz = *pnz;
     int32_t f2 = *pf2, flt = *pflt;
+    if (model >= CKM_TR8) {                               /* (Dec 7: ChipWave 0.5's models) */
+        cwd_render(model, lane, note, t, y, n, inc, a0, da, col, shp, swp, ph2, pph0, pph1, pf2, pflt, pnz);
+        return;
+    }
     switch (model) {
     case CKM_FM:
         if (lane == CK_HAT) {                             /* 0.9.12 (Ed: "the rhythmic dings ... sound so similar"): the hats
@@ -675,7 +710,8 @@ static void ck_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vm
     if (n > CTL)
         n = CTL;
     /* pitch: the voice's, the kit's TUNE, the hit's, then SWEEP's drop on top (the pitch envelope's own speed) */
-    sw16 = lane == CK_KICK ? p[CK_SWEEP(sl)] * 768 / 127 : lane == CK_HAT && !model ? 0 : p[CK_SWEEP(sl)] * 384 / 127;
+    sw16 = model >= CKM_TR8 ? 0 : lane == CK_KICK ? p[CK_SWEEP(sl)] * 768 / 127 : lane == CK_HAT && !model ? 0 :
+           p[CK_SWEEP(sl)] * 384 / 127;                   /* (Dec 7: ChipWave's models sweep themselves) */
     pe1 = cyc_mul30(pe0, cyc_kb((lane == CK_KICK ? 48 : lane == CK_SNARE ? 48 : 54) + (p[CK_DECAY(sl)] - 64) / 6));
     p16 = (int32_t)CK_BASE[lane] * 16 + (p[CK_PITCH(sl)] - 64) * 6 + p[P_E0] * 3 + v->s[6];
     inc = pitch_inc((uint32_t)clamp(p16 + (int32_t)(((int64_t)sw16 * pe0) >> 30), 0, 2047));
@@ -688,7 +724,7 @@ static void ck_render(track_t *t, voice_t *v, int32_t *out, uint32_t n, const vm
     }
     da = (a1 - a0) / (int32_t)n;
     if (model)                                            /* 0.9.10: an engine-flavoured voice */
-        ck_model_render(model, lane, sl, rnote ? rnote : v->note, t, y, n, inc, a0, da, col, shp, didx, ph2, &ph0, &ph1, &f2, &flt, &nz);
+        ck_model_render(model, lane, sl, rnote ? rnote : v->note, t, y, n, inc, a0, da, col, shp, clamp(p[CK_SWEEP(sl)], 0, 127), didx, ph2, &ph0, &ph1, &f2, &flt, &nz);
     else
     switch (lane) {
     case CK_KICK: {                                       /* a sine swept down; COLOR bends it on itself (a knock, an
@@ -855,6 +891,32 @@ static const ck_kit_t CK_KITS[] = {
     {{{64, 127, 0, 0, 0, 127, CK_NEWSET(0)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(0)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(0)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(0)}}},   /* CLUB 909 */
     {{{64, 127, 0, 0, 0, 127, CK_NEWSET(1)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(1)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(1)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(1)}}},   /* BREAKS */
     {{{64, 127, 0, 0, 0, 127, CK_NEWSET(2)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(2)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(2)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(2)}}},   /* GM KIT (Nov 30: FluidR3's standard kit) */
+    /* Spelunkr (Dec 7 2026): ChipWave 0.5's cookbook kits (Ed's "DSP & Preset Cookbook", kits 11..16) on the 808 909 LINN PING models
+     * (eng_cwdrums.c); PITCH from the guide's Hz (0.375 st a step: kick 64 = 49 Hz, snare 64 = 165 Hz, perc 64 = 294 Hz) */
+    {{{67, 70, 26, 127, 30, 127, CKM_LINN}, {72, 72, 26, 0, 30, 112, CKM_LINN}, {66, 30, 0, 0, 10, 84, CKM_LINN}, {72, 60, 26, 30, 30, 100, CKM_LINN}}},   /* SHIBUYA 84: the LinnDrum, N = 2 */
+    {{{68, 76, 80, 127, 70, 127, CKM_TR9}, {69, 66, 60, 50, 70, 110, CKM_TR9}, {66, 34, 90, 0, 64, 86, CKM_TR9}, {64, 64, 64, 70, 64, 104, CKM_TR9}}},   /* MACROSS CLUB: the 909 */
+    {{{59, 92, 76, 110, 60, 127, CKM_LINN}, {60, 58, 60, 0, 90, 112, CKM_PING}, {64, 26, 40, 0, 0, 76, CKM_PING}, {58, 60, 102, 40, 80, 100, CKM_LINN}}},    /* DUSTY SP-404: Linn N = 4, DR-55 */
+    {{{61, 100, 70, 100, 20, 127, CKM_TR8}, {68, 62, 10, 40, 60, 112, CKM_TR8}, {64, 30, 70, 0, 50, 84, CKM_TR8}, {70, 70, 64, 80, 64, 104, CKM_TR8}}},  /* HARAJUKU: the 808 */
+    {{{85, 60, 50, 0, 0, 127, CKM_PING}, {70, 54, 40, 0, 100, 112, CKM_PING}, {64, 22, 0, 0, 0, 72, CKM_PING}, {64, 60, 80, 0, 64, 100, CKM_PING}}},         /* DR. BEDROOM: the DR-55 */
+    {{{79, 80, 60, 100, 80, 127, CKM_TR9}, {73, 84, 0, 0, 20, 112, CKM_LINN}, {73, 32, 60, 0, 64, 80, CKM_TR8}, {73, 70, 64, 60, 64, 100, CKM_TR8}}},     /* MIDNIGHT TAPE: +3.5 st for VAPOR's slowdown */
+    /* Spelunkr (Dec 8 2026, Ed: "port chipwave console kits ... and scrap those samples"): ChipWave's (Beep-Boop-Boy's) consoles' kits. NES: a triangle kick, the noise snare long, the hat the short
+     * (metallic) noise loop; GAME BOY: pulse kick and toms, white-noise hats; SNES: FM's body, a COMB tom */
+    {{{72, 84, 20, 50, 32, 127, 2}, {74, 62, 30, 30, 112, 104, 2}, {108, 36, 0, 0, 100, 72, 2}, {60, 74, 20, 20, 0, 100, 2}}},   /* NES KIT */
+    {{{70, 80, 70, 50, 32, 120, 2}, {76, 60, 80, 40, 96, 104, 2}, {112, 34, 0, 0, 20, 72, 2}, {66, 66, 64, 30, 0, 100, 2}}},   /* GAME BOY KIT */
+    {{{74, 90, 40, 20, 0, 127, 1}, {76, 66, 70, 14, 64, 110, 1}, {110, 44, 90, 0, 80, 72, 1}, {64, 70, 60, 10, 64, 100, 3}}},   /* SNES KIT */
+    /* Beep-Boop-Boy (Dec 3, Ed: "5 different kit presets for each of those new engines"): four more a console, 43..54 */
+    {{{66, 92, 16, 60, 32, 127, 2}, {70, 76, 24, 36, 120, 112, 2}, {104, 52, 0, 0, 104, 76, 2}, {56, 80, 16, 30, 0, 104, 2}}},   /* NES ROCK: low tri, long snare, toms */
+    {{{76, 80, 20, 80, 32, 127, 2}, {80, 60, 36, 20, 100, 108, 2}, {116, 30, 0, 0, 120, 80, 2}, {72, 56, 28, 50, 0, 96, 2}}},    /* NES DANCE: tight, metallic hats */
+    {{{70, 88, 40, 30, 0, 127, 1}, {74, 64, 60, 20, 60, 108, 1}, {106, 40, 0, 0, 96, 74, 2}, {60, 72, 20, 24, 0, 100, 2}}},     /* NES DPCM: the sampled-kick sound (FM) */
+    {{{60, 100, 10, 40, 32, 120, 2}, {66, 84, 20, 24, 116, 104, 2}, {96, 60, 0, 0, 90, 70, 2}, {52, 88, 12, 20, 0, 100, 2}}},   /* NES LO-FI: darker, longer */
+    {{{78, 72, 64, 70, 32, 127, 2}, {82, 54, 72, 30, 90, 110, 2}, {118, 26, 0, 0, 10, 68, 2}, {74, 50, 60, 40, 0, 92, 2}}},     /* GB POCKET: tiny and short */
+    {{{70, 82, 76, 50, 32, 124, 2}, {76, 58, 84, 34, 96, 104, 2}, {110, 36, 0, 0, 30, 72, 2}, {62, 76, 70, 14, 70, 100, 3}}},   /* GB WAVE: the wave channel's tom (COMB) */
+    {{{72, 76, 72, 70, 32, 127, 2}, {78, 56, 80, 40, 104, 108, 2}, {114, 32, 0, 0, 110, 78, 2}, {68, 60, 66, 36, 0, 96, 2}}},   /* GB CLUB: four on the floor, metallic */
+    {{{76, 78, 90, 90, 32, 127, 2}, {84, 56, 96, 50, 124, 112, 2}, {120, 28, 0, 0, 60, 76, 2}, {80, 52, 90, 60, 0, 96, 2}}},    /* GB TRACKER: crunchy, high sweeps */
+    {{{68, 96, 30, 26, 0, 127, 1}, {72, 74, 84, 18, 80, 116, 1}, {112, 52, 110, 0, 90, 78, 1}, {58, 80, 64, 12, 60, 104, 3}}},  /* SNES ROCK: FM, bright snare */
+    {{{70, 80, 20, 10, 0, 110, 1}, {78, 90, 30, 8, 30, 90, 0}, {100, 70, 50, 0, 40, 64, 1}, {60, 84, 50, 8, 80, 96, 3}}},       /* SNES JAZZ: soft, brushes, a ride */
+    {{{76, 84, 56, 34, 0, 127, 1}, {80, 60, 90, 24, 70, 116, 1}, {116, 38, 100, 0, 100, 80, 1}, {70, 64, 70, 20, 50, 104, 1}}}, /* SNES ARCADE: punchy, fighting-game */
+    {{{72, 86, 44, 24, 0, 127, 1}, {76, 62, 76, 18, 90, 112, 0}, {108, 34, 80, 0, 70, 76, 1}, {64, 70, 56, 16, 60, 100, 3}}},   /* SNES BREAKS: crunchy, a noise snare */
 };
 /* the SET a kit plays: the synthesis (0.9.7: the sets' kits synthesized too) */
 static uint32_t ck_kit_set(uint32_t k) { (void)k; return 0u; }
@@ -918,6 +980,28 @@ static const preset_t CK_PRESETS[] = {
     {"CLUB 909", {0, 0, 0, 64, 0, 90, 0, 4}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 10), PAT(12)},   /* 48 (Nov 29) */
     {"BREAKS", {0, 0, 0, 64, 0, 90, 0, 6}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 12), PAT(12)},     /* 49 */
     {"GM KIT", {0, 0, 0, 64, 0, 90, 0, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 14), PAT(12)},     /* 50 (Nov 30) */
+    {"SHIBUYA 84", {0, 0, 0, 90, 20, 90, 20, 10}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 30), PAT(12)},     /* 51.. (Dec 7: ChipWave 0.5's) */
+    {"MACROSS CLUB", {0, 0, 0, 95, 30, 85, 30, 8}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 16), PAT(12)},
+    {"DUSTY SP-404", {0, 0, 0, 70, 10, 80, 30, 16}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 20), PAT(12)},
+    {"HARAJUKU", {0, 0, 0, 100, 30, 90, 10, 10}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 20), PAT(12)},
+    {"DR. BEDROOM", {0, 0, 0, 60, 0, 70, 50, 4}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 10), PAT(12)},
+    {"MIDNIGHT TAPE", {0, 0, 0, 90, 20, 85, 30, 10}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 20, 60), PAT(12)},
+    /* 57.. (Dec 8: ChipWave's consoles' kits) */
+    {"NES KIT", {0, 0, 0, 70, 20, 90, 40, 8}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 10), PAT(12)},
+    {"GAME BOY KIT", {0, 0, 0, 70, 20, 90, 40, 8}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 10), PAT(12)},
+    {"SNES KIT", {0, 0, 0, 90, 30, 95, 10, 16}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 20, 30), PAT(12)},
+    {"NES ROCK", {0, 0, 0, 80, 30, 90, 30, 20}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 10), PAT(12)},
+    {"NES DANCE", {0, 0, 0, 60, 40, 80, 30, 6}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 10), PAT(12)},
+    {"NES DPCM", {0, 0, 0, 70, 30, 90, 40, 10}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 10), PAT(12)},
+    {"NES LO-FI", {-4, 4, 0, 90, 10, 90, 20, 16}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 10, 20), PAT(12)},
+    {"GB POCKET", {0, 0, 0, 50, 20, 90, 30, 8}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 10), PAT(12)},
+    {"GB WAVE", {0, 0, 0, 70, 20, 90, 30, 12}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 10, 20), PAT(12)},
+    {"GB CLUB", {0, 0, 0, 70, 40, 85, 40, 6}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 20), PAT(12)},
+    {"GB TRACKER", {0, 0, 0, 60, 30, 95, 50, 10}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 10), PAT(12)},
+    {"SNES ROCK", {0, 0, 0, 90, 40, 95, 20, 20}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 20, 40), PAT(12)},
+    {"SNES JAZZ", {0, 2, 0, 100, 10, 100, 0, 24}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 30, 40), PAT(12)},
+    {"SNES ARCADE", {0, 0, 0, 80, 50, 90, 30, 10}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 20, 30), PAT(12)},
+    {"SNES BREAKS", {0, 0, 0, 80, 40, 95, 40, 20}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 10, 30), PAT(12)},
 };
 typedef char ck_kits_fit[NELEM(CK_KITS) == NELEM(CK_PRESETS) ? 1 : -1];
 
@@ -972,8 +1056,8 @@ static const param_desc_t CK_SHAPE_DESC[CK_N] = {
     {"HH RAT", F_INT, 0, 127, 0, N_CK_SHP_HAT, 0}, {"PC RAT", F_INT, 0, 127, 0, N_CK_SHP_PERC, 0},
 };
 static const param_desc_t CK_MODEL_DESC[CK_N] = {   /* 0.9.10: EDIT > MODEL (P_LN4..P_LN7) */
-    {"BD MODL", F_ENUM, 0, CKM_ALL - 1, 0, N_CK_MODEL, 0}, {"SD MODL", F_ENUM, 0, CKM_ALL - 1, 0, N_CK_MODEL, 0},
-    {"HH MODL", F_ENUM, 0, CKM_ALL - 1, 0, N_CK_MODEL, 0}, {"PC MODL", F_ENUM, 0, CKM_ALL - 1, 0, N_CK_MODEL, 0},
+    {"BD MODL", F_ENUM, 0, CKM_END - 1, 0, N_CK_MODEL, 0}, {"SD MODL", F_ENUM, 0, CKM_END - 1, 0, N_CK_MODEL, 0},
+    {"HH MODL", F_ENUM, 0, CKM_END - 1, 0, N_CK_MODEL, 0}, {"PC MODL", F_ENUM, 0, CKM_END - 1, 0, N_CK_MODEL, 0},
 };
 static const param_desc_t CK_LEVEL_DESC[CK_N] = {
     {"KICK", F_PCT, 0, 127, 127, 0, 0}, {"SNARE", F_PCT, 0, 127, 127, 0, 0},
@@ -1001,7 +1085,9 @@ static const char *const N_PC_KIT[] = {
     "WONK", "SIXTEEN BIT", "BREADBIN", "RESONATOR", "POND", "GLITCHWAVE", "VAPOR FM", "ARCADE", "FROGBEAT", "FOUNDRY",
     "TIN CAN", "FM ROCK", "FM JAZZ", "FM FUNK", "FM EIGHT", "FM NINE", "SID ROCK", "SID EIGHT", "SID NINE",
     "SID JAZZ", "SID BREAKS", "CRATE", "BEDROOM", "VAPOR 808", "LINN", "GATED", "NES", "GAMEBOY", "SNES", "CLUB 909",
-    "BREAKS", "GM KIT", 0};
+    "BREAKS", "GM KIT", "SHIBUYA 84", "MACROSS CLUB", "DUSTY SP-404", "HARAJUKU", "DR. BEDROOM", "MIDNIGHT TAPE",
+    "NES KIT", "GB KIT", "SNES KIT", "NES ROCK", "NES DANCE", "NES DPCM", "NES LO-FI", "GB POCKET", "GB WAVE", "GB CLUB",
+    "GB TRACKER", "SNES ROCK", "SNES JAZZ", "SNES ARCADE", "SNES BREAKS", 0};   /* (Dec 8) */
 typedef char pc_kits_named[NELEM(N_PC_KIT) == NELEM(CK_PRESETS) + 1u ? 1 : -1];
 static const char *const N_PC_SND1[PC_NSND + 2u] = {"-", "KICK", "SNARE", "RIM", "CLAP", "CL HAT", "PD HAT", "OP HAT",
                                                     "CRASH", "RIDE", "BELL", "LO TOM", "HI TOM", "COWBELL", "CLAVE",
@@ -1019,8 +1105,8 @@ static const param_desc_t PC_SHAPE_DESC[2][CK_N] = {
      {"2 RAT", F_INT, 0, 127, 0, N_CK_SHP_HAT, 0}, {"2 RAT", F_INT, 0, 127, 0, N_CK_SHP_PERC, 0}},
 };
 static const param_desc_t PC_LEVEL_DESC[2] = {{"1 LEVEL", F_PCT, 0, 127, 127, 0, 0}, {"2 LEVEL", F_PCT, 0, 127, 127, 0, 0}};
-static const param_desc_t PC_MODEL_DESC[2] = {{"1 MODEL", F_ENUM, 0, CKM_ALL - 1, 0, N_CK_MODEL, 0},
-                                              {"2 MODEL", F_ENUM, 0, CKM_ALL - 1, 0, N_CK_MODEL, 0}};
+static const param_desc_t PC_MODEL_DESC[2] = {{"1 MODEL", F_ENUM, 0, CKM_END - 1, 0, N_CK_MODEL, 0},
+                                              {"2 MODEL", F_ENUM, 0, CKM_END - 1, 0, N_CK_MODEL, 0}};
 static const param_desc_t *pc_param_desc(const track_t *t, uint32_t id)
 {
     uint32_t sl;

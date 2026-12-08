@@ -92,6 +92,12 @@ INSTS = [   # name, VCSL folder, file filter, kind, seconds kept, loop region (s
     ("SAX", "Aerophones/Reed Aerophones/Tenor Saxophone/Non-Vibrato", r"_(C|E|G#)\d_vl2_", "loop", 1.6, (0.45, 1.5)),
     ("GLASS", "Idiophones/Friction Idiophones/Wine Glasses/Sustains/Slow", r"", "loop", 3.0, (1.1, 2.9)),
 ]
+# Dec 8 2026 (Ed: "scrap those samples", the keep / cut list): sets kept in their places (saved songs hold the numbers)
+# with no data. A dropped kit plays the synthesis (eng_cycle.c FK_DROP_MASK: 808 909 LINN CHIP FM); a dropped instrument
+# set points at another set's zones (SMP_DROP_MASK; a saved sound on it becomes an engine's at load: retire.c)
+DROPPED_KITS = {"VAPOR 808": "CKM_TR8", "LINN": "CKM_LINN", "NES": "CKM_CHIP", "GAMEBOY": "CKM_CHIP", "SNES": "CKM_FM",
+                "CLUB 909": "CKM_TR9"}   # (the model a lane on it plays instead)
+DROPPED_INSTS = {"FM PIANO": "UPRIGHT", "MARIMBA": "VIBES", "GLASS": "VIBES", "BRASS": "ORCH", "HOOVER": "ORCH"}
 SHOWN = {"FM PIANO": "FM EP"}   # a set's name on the screen where its own is longer than a card's value (7)
 ROWS = ["BD", "SD", "CP", "CH", "OH", "TM", "RS", "CB"]
 ROW_CAP = [0.9, 0.55, 0.6, 0.16, 0.75, 0.8, 0.25, 0.45]       # seconds kept, unless a kit says
@@ -884,12 +890,29 @@ def prepare_insts(root, names):
 
 
 def write_manifest(man):
+    import shutil
+    for k in man["kits"]:
+        if k["name"] in DROPPED_KITS:
+            n = k["name"]
+            k.clear()
+            k.update({"name": n, "rows": [], "dropped": True})
+    for i in man["insts"]:
+        if i["name"] in DROPPED_INSTS:
+            i["zones"] = []
+            i["dropped"] = True
+    for k in man["kits"]:
+        if k.get("dropped"):
+            shutil.rmtree(PREP / "kits" / k["name"], ignore_errors=True)
+    for i in man["insts"]:
+        if i.get("dropped"):
+            shutil.rmtree(PREP / "insts" / i["name"], ignore_errors=True)
     (PREP / "spk.json").write_text(json.dumps(man, indent=1) + "\n")
     (PREP / "SOURCES.txt").write_text(
         "Spelunkr Groovebox sounds (tools/gen_spk_samples.py --prepare).\n"
         "Recorded instruments and the acoustic kits: Versilian Community Sample Library (VCSL), Versilian Studios\n"
         "and contributors, CC0 1.0 (https://github.com/sgossner/VCSL), processed here (aged, crushed, looped).\n"
-        "VAPOR 808, CLUB 909, NES and GAMEBOY: synthesized by the script (GPL-3.0 like the rest of the source).\n")
+        "Dropped Dec 8 2026 (no data, their places kept): the kits VAPOR 808, LINN, NES, GAMEBOY, SNES, CLUB 909; the sets\n"
+        "FM PIANO, MARIMBA, GLASS, BRASS, HOOVER.\n")
 
 
 # ---------------------------------------------------------------- the headers
@@ -914,6 +937,9 @@ def c_bytes(name, blob):
 def header_kits(man):
     data, hits = bytearray(), []
     for kit in man["kits"]:
+        if kit["name"] in DROPPED_KITS:
+            hits += [(0, 0, f"{kit['name']} (dropped)")] * 8
+            continue
         for f in kit["rows"]:
             q = read_wav16(PREP / f)
             enc, _ = ima_encode(q, 0)
@@ -931,6 +957,9 @@ def header_kits(man):
          f"#define FK_NOLD {min(8, len(names))}   /* the sets before the user samples' kits in the MODEL list (eng_cycle.c) */",
          "#define FK_SET_NAMES_OLD " + ", ".join(f'"{n}"' for n in names[:8]),
          "#define FK_SET_NAMES_NEW " + (", ".join(f'"{n}"' for n in names[8:]) or "/* none */"),
+         "#define FK_DROP_MASK 0x%Xu   /* (Dec 8) the sets with no data: the synthesis plays them */" %
+         sum(1 << i for i, n in enumerate(names) if n in DROPPED_KITS),
+         "#define FK_DROP_TO {" + ", ".join(DROPPED_KITS.get(n, "0") for n in names) + "}   /* .. the model each plays */",
          "static const int16_t FK_STEP[89] = {" + ", ".join(map(str, IMA_STEP)) + "};",
          "typedef struct { uint32_t off, n; } fk_hit_t;   /* off: bytes into FK_DATA (two samples a byte, low nibble first) */",
          "static const fk_hit_t FK_HIT[FK_NSET * 8] = {"]
@@ -948,6 +977,9 @@ def header_samples(man):
     for ins in man["insts"]:
         z0 = len(zones)
         ents = []
+        if ins["name"] in DROPPED_INSTS:         # (Dec 8) its place kept, another set's zones (below)
+            sets.append((ins["name"], 0, 0))
+            continue
         for z in ins["zones"]:
             q = read_wav16(PREP / z["file"])
             ls = z["ls"] if z["looped"] else len(q)
@@ -964,6 +996,10 @@ def header_samples(man):
         zones += ents
         sets.append((ins["name"], z0, len(ents)))
     sidx = {n: i for i, (n, _, _) in enumerate(sets)}
+    for i, (n, _, _) in enumerate(sets):
+        if n in DROPPED_INSTS:
+            a = sets[sidx[DROPPED_INSTS[n]]]
+            sets[i] = (n, a[1], a[2])
     gm = gm_manifest()
     gm0 = len(sets)
     for st in gm:                                # (Nov 30 2026) the GM engine's: FluidR3 GM (tools/gen_gm_samples.py)
@@ -1001,6 +1037,8 @@ def header_samples(man):
     L.append(f"#define SMP_GM0 {gm0}   /* (Nov 30) the GM engine's sets: SMP_SETS[SMP_GM0 ..], FluidR3 GM's programs */")
     L.append(f"#define SMP_NGM {len(gm)}")
     L.append("#define SMP_NEWSET(j) (SMP_NSETS + SMP_USER_SLOTS + (j))   /* a new set's SET value */")
+    L.append("#define SMP_DROP_MASK 0x%Xu   /* (Dec 8) the sets with no data of their own: SMP_SETS[i] another's zones */" %
+             sum(1 << i for i, (n, _, _) in enumerate(sets[:gm0]) if n in DROPPED_INSTS))
     L.append(f"#define SMP_NPRESETS {len(PRESETS)}")
     L.append("static const preset_t SMP_PRESET_TABLE[] = {")
     for name, st, ev, env, fx, mono, _ in PRESETS:

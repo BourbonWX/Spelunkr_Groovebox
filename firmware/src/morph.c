@@ -36,6 +36,7 @@ static void up_name(uint32_t k, char *b);
 static const param_desc_t *track_desc(const track_t *t, uint32_t id);
 static int param_kept(uint32_t i);
 static uint32_t preset_orig(const engine_t *e, uint32_t k);
+static uint32_t preset_alias(const engine_t *e, uint32_t k);
 /* id of track t blends: a sound value that glides */
 static int morph_ok(const track_t *t, uint32_t id)
 {
@@ -106,7 +107,7 @@ static const char *morph_tname(const track_t *t)
         return nb;
     }
     (void)n;
-    return ENGINES[t->eng_req % NENGINES]->presets[preset_orig(ENGINES[t->eng_req % NENGINES], mo.tgt[k] - 1u)].name;
+    return ENGINES[t->eng_req % NENGINES]->presets[preset_alias(ENGINES[t->eng_req % NENGINES], mo.tgt[k] - 1u)].name;
 }
 /* B: the preset's values as apply_preset_to would set them, the rest A's (main loop) */
 static void morph_make(uint32_t k)
@@ -126,7 +127,7 @@ static void morph_make(uint32_t k)
                     mo.b[k][i] = v[i];
         return;
     }
-    pi = preset_orig(e, (mo.tgt[k] - 1u) % e->npresets);
+    pi = preset_alias(e, (mo.tgt[k] - 1u) % e->npresets);
     for (i = 0; i < P_E0; i++)
         if (!param_kept(i))
             mo.b[k][i] = TP[i].def;

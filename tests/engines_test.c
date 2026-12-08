@@ -189,7 +189,8 @@ static void presets(uint32_t e, double ref)
     w /= nw ? nw : 1;
     snprintf(what, sizeof what, "%s: every sound sounds, no DC, voices free; level %.1f dB from MORPH's (q 0x%X o 0x%X d 0x%X h 0x%X)",
              E->name, 20.0 * log10(w / ref), quiet, over, dc, held);
-    check(what, !quiet && !over && !dc && !held && fabs(20.0 * log10(w / ref)) < 4.0 && E->npresets >= 8u);
+    check(what, !quiet && !over && !dc && !held && (!nw || fabs(20.0 * log10(w / ref)) < 4.0) && E->npresets >= 8u);   /* (no
+                                                           * sustained sound, E.PIANO's: the peaks above only) */
 }
 /* a held note of engine e, its E values set, rendered: brightness and rms after the attack */
 static double tone(uint32_t e, const int16_t *v8, uint32_t note, double *br)
@@ -327,7 +328,15 @@ static void controls(void)
         ok = ENGINE_ORDER[0] == ENGI_CKIT && ENGINE_ORDER[1] == ENGI_SAMPLE && ENGINE_ORDER[2] == ENGI_GENESIS &&
              ENGINE_ORDER[3] == ENGI_SID && ENGINE_ORDER[4] == 0u && ENGINE_ORDER[5] == ENGI_MORPH && ENGINE_ORDER[6] == ENGI_GLORP &&
              ENGINE_ORDER[7] == ENGI_PFM;
-        ok &= NENG_SHOWN == 11u && ENGINE_ORDER[8] == ENGI_ACID && ENGINE_ORDER[9] == ENGI_DCO &&   /* (Nov 29: ACID, DCO) */
+        ok &= NENG_SHOWN == 13u && ENGINE_ORDER[11] == ENGI_EPIANO && ENGINE_ORDER[12] == ENGI_TAPEKEYS &&   /* (Dec 7) */
+              !strcmp(ENGINES[ENGI_EPIANO]->name, "E.PIANO") && !strcmp(ENGINES[ENGI_GLORP]->name, "GLORP") &&
+              !strcmp(ENGINES[ENGI_TAPEKEYS]->name, "MELLO") && ENGINES[ENGI_GLORP] == &ENG_LIQUID &&   /* (Dec 8: the merged GLORP) */
+              strlen(PRESET_CAT[ENGI_EPIANO]) == ENG_EPIANO.npresets && strlen(PRESET_CAT[ENGI_TAPEKEYS]) == ENG_TAPEKEYS.npresets &&
+              strlen(PRESET_CAT[ENGI_GLORP]) == ENG_LIQUID.npresets && MIDI_CC_ENG[ENGI_GLORP] == 0x12 &&
+              !eng_ok(ENGI_FROG) && eng_subst(ENGI_FROG) == ENGI_GLORP;
+        for (k = 0; k < ENG_GLORP.npresets; k++)                   /* (the frog's sounds: the merged GLORP's of the name) */
+            ok &= !strcmp(ENG_LIQUID.presets[eng_subst_preset(ENGI_FROG, k)].name, ENG_GLORP.presets[k].name);
+        ok &= ENGINE_ORDER[8] == ENGI_ACID && ENGINE_ORDER[9] == ENGI_DCO &&   /* (Nov 29: ACID, DCO) */
               ENGINE_ORDER[10] == ENGI_GM && !strcmp(ENGINES[ENGI_GM]->name, "GM") &&               /* (Nov 30: GM) */
               ENG_GM.npresets == 128u && strlen(PRESET_CAT[ENGI_GM]) == ENG_GM.npresets &&
               !strcmp(ENGINES[ENGI_ACID]->name, "ACID") && !strcmp(ENGINES[ENGI_DCO]->name, "DCO") &&
@@ -340,7 +349,7 @@ static void controls(void)
               eng_subst(ENGI_VOX) == ENGI_MORPH && eng_subst(ENGI_NUMBERS) == ENGI_MORPH &&
               !strcmp(ENGINES[0]->name, "ANALOG") && !strcmp(ENGINES[ENGI_SID]->name, "SID") &&
               !strcmp(ENGINES[ENGI_GENESIS]->name, "GENESIS") && !strcmp(ENGINES[ENGI_SAMPLE]->name, "SAMPLE");
-        check("Spelunkr: the keys KIT SAMPLE GENESIS SID ANALOG MORPH GLORP FM ACID DCO GM; DEBRIS -> MORPH, VULT -> ANALOG, FOLDER, "
+        check("Spelunkr: the keys KIT SAMPLE GENESIS SID ANALOG MORPH GLORP FM ACID DCO GM E.PIANO MELLO, the frog GLORP in the new; DEBRIS -> MORPH, VULT -> ANALOG, FOLDER, "
               "GRANULAR, PHASE (once DEBRIS) -> MORPH, VOX and NUMBERS -> MORPH", ok);
     }
 }
@@ -367,7 +376,7 @@ static double glo_f2(const int16_t *v8, uint32_t vel, uint32_t ms, uint32_t *zcs
 {
     uint32_t k;
     int32_t f[3] = {0, 0, 0};
-    parts_clear(); host_preset(&trk[1], ENGI_GLORP, 0);
+    parts_clear(); host_preset(&trk[1], ENGI_FROG, 0);
     for (k = 0; k < 8u; k++) trk[1].p[P_E0 + k] = v8[k];
     trk[1].p[P_ATK] = 0; trk[1].p[P_DEC] = 64; trk[1].p[P_SUS] = 127; trk[1].p[P_REL] = 20; trk[1].p[P_ED_FLT] = 0;
     trk_note_on(&trk[1], 48, vel); render_part(1, FS * ms / 1000);
@@ -653,6 +662,8 @@ int main(int argc, char **argv)
     acid_dco();
     gm(ref);
     presets(ENGI_VULT, ref);
+    presets(ENGI_EPIANO, ref);                           /* (Dec 7: ChipWave 0.5's three; their own tests in ChipWave's cw04_test) */
+    presets(ENGI_TAPEKEYS, ref);
     vult();
     controls();
     scopes();
@@ -661,6 +672,7 @@ int main(int argc, char **argv)
     if (argc > 1) {
         demo(argv[1]);
         riff_demo(argv[1], ENGI_GLORP, "glorp.wav");
+        riff_demo(argv[1], ENGI_FROG, "glorp-frog.wav");
         riff_demo(argv[1], ENGI_VULT, "vult.wav");
         printf("engines: demos in %s\n", argv[1]);
     }

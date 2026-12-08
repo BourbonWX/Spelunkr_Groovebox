@@ -136,6 +136,8 @@ int main(void)
         t = &trk[1];
         run_ms(2000);                                   /* (the last section's hits rung out) */
         t->p[P_VOICE] = V_POLY; t->p[P_SUS] = 127; t->p[P_SPRD] = 0; t->p[P_PAN] = 0;
+        if (t->eng_req == ENGI_EPIANO)
+            t->p[P_E3] = 0;                             /* (Dec 8: T2's power-on sound E.PIANO: its TREM, an auto-pan, off) */
         for (i = 0; i < 4u; i++) trk_note_on(t, C[i], 100);
         run_ms(300);
         ok = es < 1e-4 * (el + er);                  /* (a whisper of the last sections' reverb tail) */

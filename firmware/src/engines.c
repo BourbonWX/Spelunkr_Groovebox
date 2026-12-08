@@ -115,6 +115,7 @@ static const param_desc_t *kit_param_desc(uint32_t e, uint32_t id)
 #include "eng_acid.c"           /* Spelunkr (Nov 29 2026): ACID (30), after the TB-303 */
 #include "eng_dco.c"            /* .. DCO (31), after the Juno-60 / 106 */
 #include "eng_gm.c"             /* Spelunkr (Nov 30 2026): GM (32), FluidR3 GM (MIT) */
+#include "eng_cw04.c"           /* Spelunkr (Dec 7 2026): ChipWave 0.5's E.PIANO (33), MELLO (34), GLORP (35) */
 
 /* the editor protocol, user presets and projects store these indices: append, never reorder */
 static const engine_t *const ENGINES[NENGINES] = {
@@ -154,11 +155,14 @@ static const engine_t *const ENGINES[NENGINES] = {
     &ENG_DEBRIS,                 /* 25 (ENGI_DEBRIS): folded granular */
     &ENG_GONE,                   /* 26 (ENGI_VOX): Phantom Cosmonaut 0.9.3's voice (retired: -> MORPH) */
     &ENG_GONE,                   /* 27 (ENGI_NUMBERS): .. 0.9.4's numbers-station voice (Phantom Tracker: retired, -> MORPH) */
-    &ENG_GLORP,                  /* 28 (ENGI_GLORP): Phantom Tracker 0.9.8, the frog synth */
+    &ENG_GLORP,                  /* 28 (ENGI_FROG): Phantom Tracker 0.9.8, the frog synth (Dec 8 2026: retired -> 35) */
     &ENG_VULT,                   /* 29 (ENGI_VULT): Phantom Tracker 0.9.10, Vult's comb and ladder */
     &ENG_ACID,                   /* 30 (ENGI_ACID): Spelunkr, Nov 29 2026 */
     &ENG_DCO,                    /* 31 (ENGI_DCO): Spelunkr, Nov 29 2026 */
     &ENG_GM,                     /* 32 (ENGI_GM): Spelunkr, Nov 30 2026 */
+    &ENG_EPIANO,                 /* 33 (ENGI_EPIANO): Spelunkr, Dec 7 2026 (ChipWave 0.5) */
+    &ENG_TAPEKEYS,               /* 34 (ENGI_TAPEKEYS): MELLO */
+    &ENG_LIQUID,                 /* 35 (ENGI_GLORP): ChipWave's GLORP liquid bass + the frog's sounds */
 };
 
 /* a track's engine number as an index (the audio paths: a compare, cheaper than % NENGINES; a bad number: 0) */
@@ -214,7 +218,7 @@ static const char *snd_missing(const track_t *t, uint32_t *code)
  * engine indices, never DIGITAL's reserved 1 (with FELUCCA_FM4 it follows FM6). The indices stay as they are (the
  * stores and the protocol hold them); only this table orders them */
 #if DT_RETIRE
-static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {14, 4, 18, 17, 0, 20, 28, 24, 30, 31, 32};   /* Spelunkr (Ed, Nov 18 2026): the
+static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {14, 4, 18, 17, 0, 20, 35, 24, 30, 31, 32, 33, 34};   /* (Dec 8: GLORP 35 in 28's place) */   /* Spelunkr (Ed, Nov 18 2026): the
                                                                       * kits, SAMPLE, GENESIS SID, ANALOG MORPH, GLORP FM; Nov 29:
                                                                       * ACID DCO */
 #else
@@ -230,7 +234,7 @@ static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {
     2, 3, 4, 5, 6, 7, 9,         /* PHASE LOFI SAMPLE VOICE TRIO WHEEL PHYS */
     19, 20, 21,                  /* 1.5: MOD KIT, MORPH (WAVE 32 before), MOD */
     10,                          /* DRUM (RONDO: SLICE, 13, not offered: core.h NENG_SHOWN) */
-    30, 31, 32,                  /* Spelunkr: ACID DCO GM */
+    30, 31, 32, 33, 34, 35,      /* Spelunkr: ACID DCO GM, E.PIANO MELLO GLORP */
     8,                           /* GRAIN (1.3: after the 14 on the EDIT layer's keys, with NOISE: PRESETS only) */
 #if !FELUCCA_FM4
     11,                          /* NOISE (1.1: last, after the 14 on the EDIT layer's keys: PRESETS only) */
@@ -269,6 +273,8 @@ static const uint8_t ENG_SUBST[NENGINES] = {   /* 1.1: a retired engine's substi
     [ENGI_NUMBERS] = ENGI_MORPH,         /* Ed: "scrapping the gimmicks"): MORPH's VOSTOK, LAST WORDS by category */
     [ENGI_DEBRIS] = ENGI_MORPH,          /* Spelunkr (Ed, Nov 18 2026: keep GENESIS + SID, ANALOG + MORPH, GLORP + FM): */
     [ENGI_VULT] = ENG_TO_ANALOG,         /* DEBRIS's sounds MORPH's, VULT's ANALOG's, by category */
+    [ENGI_FROG] = ENGI_GLORP,            /* (Dec 8, Ed: "merge the original frog presets into the newer version of its engine":
+                                          * a frog sound the merged GLORP's preset of its name, retire.c) */
 };
 static int eng_retired(uint32_t e) { return e < NENGINES && ENG_SUBST[e] != 0u; }
 static uint32_t eng_subst(uint32_t e)               /* (followed on: FOLDER's DEBRIS is retired too, so MORPH) */
@@ -289,6 +295,38 @@ static const char *eng_family(uint32_t e)
     return ENG_KIT(e) ? "DRUMS" : "SIGNAL";
 }
 static int eng_ok(uint32_t e) { return e < NENGINES && !eng_retired(e) && (FELUCCA_FM4 || e != ENGI_DIGITAL) && (FELUCCA_SLICE || !RONDO_LAYOUT || e != ENGI_SLICE); }
+/* Spelunkr (Dec 8 2026, Ed's keep / cut list): factory sounds off the lists (the browsers, PRESETS, the random songs),
+ * kept in their places: saved songs, share codes and favourites hold preset numbers, and play them as ever. The cut
+ * sample sets' sounds also become an engine's at load (retire.c snd_dropped) */
+static const struct { uint8_t e; const char *name; } PRESET_OFF[] = {
+    {ENGI_CKIT, "VAPOR 808"}, {ENGI_CKIT, "LINN"}, {ENGI_CKIT, "NES"}, {ENGI_CKIT, "GAMEBOY"}, {ENGI_CKIT, "SNES"},
+    {ENGI_CKIT, "CLUB 909"}, {ENGI_CKIT, "FM EIGHT"}, {ENGI_CKIT, "FM NINE"},
+    {ENGI_SAMPLE, "MALL EP"}, {ENGI_SAMPLE, "FM PIANO"}, {ENGI_SAMPLE, "8BIT KEYS"}, {ENGI_SAMPLE, "GLASS PAD"},
+    {ENGI_SAMPLE, "BRASS STAB"}, {ENGI_SAMPLE, "HOOVER"}, {ENGI_SAMPLE, "MARIMBA"}, {ENGI_SAMPLE, "MUSIC BOX"},
+    {0, "ACID"}, {0, "ACID 2"}, {ENGI_EPIANO, "SUITCASE"}, {ENGI_TAPEKEYS, "STRAWBERRY"},
+};
+/* GM's programs off the lists (0-based): the ones an engine plays (3 5 6 7 8 10 12 17 18 19 21 37..40 51 52 55 56 63 64,
+ * the synth leads, pads and effects 81..104, 109) */
+static const uint32_t GM_OFF[4] = {0x00170AF4u, 0xC0CC00F0u, 0xFFFF0000u, 0x000010FFu};
+static int preset_off(uint32_t e, uint32_t k)
+{
+    uint32_t i;
+    if (e >= NENGINES || k >= ENGINES[e]->npresets)
+        return 0;
+    if (e == ENGI_GM)
+        return k < 128u && ((GM_OFF[k >> 5] >> (k & 31u)) & 1u);
+    for (i = 0; i < NELEM(PRESET_OFF); i++)
+        if (PRESET_OFF[i].e == e && str_eq(PRESET_OFF[i].name, ENGINES[e]->presets[k].name))
+            return 1;
+    return 0;
+}
+static int preset_off_p(const engine_t *en, uint32_t k)   /* .. by the engine's table */
+{
+    uint32_t e;
+    for (e = 0; e < NENGINES && ENGINES[e] != en; e++)
+        ;
+    return preset_off(e, k);
+}
 static uint32_t eng_vis(uint32_t n) { return ENGINE_ORDER[n % NENG_SHOWN]; }
 static uint32_t eng_rank(uint32_t e)
 {
@@ -352,9 +390,10 @@ static const struct {
 /* RONDO: T1 drums (FMKIT, the BEAT pattern), T2 chords / pads (FMTONE FM PAD), T3 bass (FMTONE FM BASS, mono),
  * T4 lead (FMTONE FM LEAD); the sequencers empty but the drums' */
 #if RONDO_LAYOUT
-static const uint8_t TRK_DEF[NPART][3] = {{ENGI_CKIT, 40, 12}, {ENGI_SAMPLE, 1, 0}, {ENGI_GENESIS, 0, 0},
+static const uint8_t TRK_DEF[NPART][3] = {{ENGI_CKIT, 40, 12}, {ENGI_EPIANO, 2, 0}, {ENGI_GENESIS, 0, 0},
                                          {ENGI_SAMPLE, 2, 0}, {ENGI_CKIT, 16, 0}};   /* (Spelunkr: CRATE on the beat,
-                                                           * SAMPLE's MALL EP, GENESIS' GEN BASS (mono), SAMPLE's DREAM VIBES) */   /* (0.10: PERC, trk[4], a kit) */   /* (Phantom
+                                                           * E.PIANO's DYNO EP (Dec 8: SAMPLE's MALL EP before, its set
+                                                           * scrapped), GENESIS' GEN BASS (mono), SAMPLE's DREAM VIBES) */   /* (0.10: PERC, trk[4], a kit) */   /* (Phantom
                                                            * Cosmonaut: FEED 1 the NOISE kit's CAPSULE on the beat, 2 DEBRIS's
                                                            * GLASS PAD, 3 its ROUND BASS, 4 FM's CRYSTAL BELL; PHANTOM is
                                                            * MORPH's) */

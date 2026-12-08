@@ -249,6 +249,7 @@ static const uint8_t MIDI_CC_ENG[NENGINES] = {
     0x23,                                             /* ACID CUT RES */
     0x67,                                             /* DCO CUT RES */
     0x50,                                             /* GM CUT */
+    0x60, 0x40, 0x12,                                 /* Dec 7: E.PIANO TONE, MELLO AGE, GLORP CUTOFF RESO */
 };
 /* a CC sets parameter id of track t as a knob would: 0..127 over its range */
 static void midi_cc_set(track_t *t, uint32_t id, uint32_t value)

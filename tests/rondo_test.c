@@ -417,10 +417,10 @@ static void layout(void)
 #endif
     /* the power-on sounds */
 #if RONDO_LAYOUT
-    check("power-on (Spelunkr): FEED 1 the kit CRATE, 2 SAMPLE MALL EP, 3 GENESIS GEN BASS (mono), 4 SAMPLE DREAM VIBES (poly)",
-          TRK_DEF[0][0] == ENGI_CKIT && !strcmp(CK_PRESETS[TRK_DEF[0][1]].name, "CRATE") && TRK_DEF[1][0] == ENGI_SAMPLE &&
+    check("power-on (Spelunkr): FEED 1 the kit CRATE, 2 E.PIANO DYNO EP (Dec 8), 3 GENESIS GEN BASS (mono), 4 SAMPLE DREAM VIBES (poly)",
+          TRK_DEF[0][0] == ENGI_CKIT && !strcmp(CK_PRESETS[TRK_DEF[0][1]].name, "CRATE") && TRK_DEF[1][0] == ENGI_EPIANO &&
           TRK_DEF[2][0] == ENGI_GENESIS && TRK_DEF[3][0] == ENGI_SAMPLE &&
-          !strcmp(SMP_PRESET_TABLE[TRK_DEF[1][1]].name, "MALL EP") && !strcmp(GEN_PRESETS[TRK_DEF[2][1]].name, "GEN BASS") &&
+          !strcmp(ENG_EPIANO.presets[TRK_DEF[1][1]].name, "DYNO EP") && !strcmp(GEN_PRESETS[TRK_DEF[2][1]].name, "GEN BASS") &&
           GEN_PRESETS[TRK_DEF[2][1]].mono && !strcmp(SMP_PRESET_TABLE[TRK_DEF[3][1]].name, "DREAM VIBES") &&
           !SMP_PRESET_TABLE[TRK_DEF[3][1]].mono && TRK_DEF[4][0] == ENGI_CKIT);
 #endif

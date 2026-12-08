@@ -669,7 +669,8 @@ static uint32_t vap_md_sound(void) { return ((uint32_t)(uint16_t)song.g[G_INFO] 
 static uint32_t vap_md_out(void) { return ((uint32_t)(uint16_t)song.g[G_INFO] >> 7) & 1u; }      /* 0 PHONES, 1 the 28 mm SPEAKER */
 EXPORT void web_vapor_md(uint32_t mode, uint32_t speed, uint32_t sound, uint32_t out)
 {
-    song.g[G_INFO] = (int16_t)((mode & 3u) | ((speed > 6u ? 6u : speed) << 2) | ((sound & 3u) << 5) | ((out & 1u) << 7));
+    song.g[G_INFO] = (int16_t)(((uint32_t)(uint16_t)song.g[G_INFO] & 0xFF00u) | (mode & 3u) | ((speed > 6u ? 6u : speed) << 2) |
+                               ((sound & 3u) << 5) | ((out & 1u) << 7));   /* (Dec 8: bits 8.. the FOSTEX's SPEED, kept) */
 }
 /* (Ed, Nov 29 2026: "an option within analog vapor to provide the fostex's profile without required the tempo to be
  * lowered"): REAL SPEED, G_SYNC bit 15 with the FOSTEX on and not SLOWER: played back at the speed it was recorded
@@ -681,20 +682,47 @@ static uint32_t vap_fostex(void)
     return f == 1u && ((uint32_t)(uint16_t)song.g[G_SYNC] & 0x8000u) ? 3u : f;
 }
 static uint32_t vap_kind_now(void) { uint32_t f = vap_fostex(); return vap_md() ? 3u : f == 3u ? 4u : f; }   /* (the page's) */
+/* the FOSTEX's SPEED (Ed, Dec 8 2026: "a slider for the speed, so instead of having slow and slower ... from normal (0%)
+ * all the way to slower (100%) maybe by increments of 10%"): steps 0..10, 0 REAL SPEED, 5 SLOW, 10 SLOWER (the measured
+ * three exactly), G_INFO bits 8..11 (step + 1; 0: a song from before, its kind's step) */
+static uint32_t vap_fos_step(void)
+{
+    uint32_t v = ((uint32_t)(uint16_t)song.g[G_INFO] >> 8) & 15u, f;
+    if (v)
+        return v - 1u > 10u ? 10u : v - 1u;
+    f = vap_fostex();
+    return f == 3u ? 0u : f == 2u ? 10u : 5u;
+}
+static double fos_sp(uint32_t st)                       /* the playback speed at step st: straight between the measured */
+{
+    return st <= 5u ? 1.0 - (1.0 - FOS_SP_SLOW) * st / 5.0 : FOS_SP_SLOW - (FOS_SP_SLOW - FOS_SP_SLOWER) * (st - 5u) / 5.0;
+}
+EXPORT void web_vapor_speed(uint32_t st)                /* (the FOSTEX on at that speed) */
+{
+    uint16_t a = (uint16_t)song.g[G_DRLVL], b = (uint16_t)song.g[G_DRREV], y = (uint16_t)song.g[G_SYNC], i = (uint16_t)song.g[G_INFO];
+    st = st > 10u ? 10u : st;
+    song.g[G_DRLVL] = (int16_t)(a | 0x80u);             /* (as kind 1, SLOW, the step saying how slow: a page from before
+                                                         * reads the deck on) */
+    song.g[G_DRREV] = (int16_t)(st >= 8u ? b | 0x80u : b & ~0x80u);   /* (.. and its old SLOWER / REAL SPEED bits the nearest) */
+    song.g[G_SYNC] = (int16_t)(st <= 2u ? y | 0x8000u : y & ~0x8000u);
+    song.g[G_INFO] = (int16_t)((i & ~0x0F00u) | ((st + 1u) << 8));
+}
 static double vap_speed(void)
 {
     uint32_t f = vap_fostex();
-    return f ? (f == 3u ? 1.0 : f == 2u ? FOS_SP_SLOWER : FOS_SP_SLOW) : 1.0 - vap_get(0) * 0.5 / 127.0;   /* (Nov 26: CLEAN down to half speed) */
+    return f ? fos_sp(vap_fos_step()) : 1.0 - vap_get(0) * 0.5 / 127.0;   /* (Nov 26: CLEAN down to half speed) */
 }
-/* SLOW's tone at the speed it was recorded: each biquad back to its analog prototype (the bilinear's own K), its
- * frequencies x 1 / FOS_SP_SLOW, and back */
-static double fos_eq_real[5][5];
-static void fos_eq_real_make(void)
+/* a measured tone at another speed: each biquad back to its analog prototype (the bilinear's own K), its frequencies
+ * x 1 / sp, and back (SLOW's at 1:1: sp = FOS_SP_SLOW). Dec 8: the SPEED's steps: between REAL SPEED and SLOW, SLOW's
+ * tone moved; between SLOW and SLOWER, SLOW's and SLOWER's each moved to the speed, crossfaded (fos_w) */
+static double fos_eq_real[5][5], fos_eq_b[5][5], fos_w;
+static uint32_t fos_step_was = 99u;
+static void fos_eq_move(const double src[5][5], double sp, double dst[5][5])
 {
-    const double K = 2.0 * FS, sp = FOS_SP_SLOW;
+    const double K = 2.0 * FS;
     uint32_t i, j;
     for (i = 0; i < 5u; i++) {
-        const double *q = FOS_EQ[0][i];
+        const double *q = src[i];
         double nd[2][3], o[2][3];
         double bb[2][3] = {{q[0], q[1], q[2]}, {1.0, q[3], q[4]}};
         for (j = 0; j < 2u; j++) {                       /* (z -> s: s^2, s, 1 coefficients; then s -> s x sp) */
@@ -705,16 +733,25 @@ static void fos_eq_real_make(void)
             o[j][1] = 2.0 * nd[j][2] - 2.0 * nd[j][0] * K * K;
             o[j][2] = nd[j][0] * K * K - nd[j][1] * K + nd[j][2];
         }
-        fos_eq_real[i][0] = o[0][0] / o[1][0];
-        fos_eq_real[i][1] = o[0][1] / o[1][0];
-        fos_eq_real[i][2] = o[0][2] / o[1][0];
-        fos_eq_real[i][3] = o[1][1] / o[1][0];
-        fos_eq_real[i][4] = o[1][2] / o[1][0];
+        dst[i][0] = o[0][0] / o[1][0];
+        dst[i][1] = o[0][1] / o[1][0];
+        dst[i][2] = o[0][2] / o[1][0];
+        dst[i][3] = o[1][1] / o[1][0];
+        dst[i][4] = o[1][2] / o[1][0];
     }
+}
+static void fos_eq_step(uint32_t st)                    /* the tone(s) for SPEED step st */
+{
+    double sp = fos_sp(st);
+    fos_eq_move(FOS_EQ[0], FOS_SP_SLOW / sp, fos_eq_real);
+    fos_w = st > 5u ? (st - 5u) / 5.0 : 0.0;
+    if (st > 5u)
+        fos_eq_move(FOS_EQ[1], FOS_SP_SLOWER / sp, fos_eq_b);
+    fos_step_was = st;
 }
 /* the tape path's state: the record (its tone's biquads, per channel), the last four frames as recorded (the cubic
  * reads between them), the capstan, the jitter, the hiss */
-static double fos_eq[5][2][2], fos_jz[2][2], fos_lz[2][2], fos_ph, fos_hum, fos_pos;
+static double fos_eq[5][2][2], fos_eq2[5][2][2], fos_jz[2][2], fos_lz[2][2], fos_ph, fos_hum, fos_pos;
 static float fos_h[4][2];
 static uint32_t fos_fill, fos_was;
 static float fos_rand(void) { return vap_rand() * 1.7320508f; }   /* (uniform, variance 1) */
@@ -745,14 +782,20 @@ static void fos_record(uint32_t set, uint32_t frame, float *out)   /* one device
     uint32_t c, i, j = (frame % RING) * 2u;
     float in[2] = {ring[j], ring[j + 1u]};
     pol_master_on(&in[0], &in[1], 1u);                  /* POLISH first: the finished mix goes onto the tape, as Ed's did */
+    (void)set;
     for (c = 0; c < 2u; c++) {
-        double dr = fos_trim, v = fos_squeeze((float)(in[c] * dr));
+        double dr = fos_trim, x = fos_squeeze((float)(in[c] * dr)), v = x, u = x;
         for (i = 0; i < 5u; i++)
-            v = fos_bq(set == 2u ? fos_eq_real[i] : FOS_EQ[set][i], fos_eq[i][c], v);
+            v = fos_bq(fos_eq_real[i], fos_eq[i][c], v);   /* (Dec 8: the SPEED's tone, fos_eq_step) */
+        if (fos_w > 0.0) {
+            for (i = 0; i < 5u; i++)
+                u = fos_bq(fos_eq_b[i], fos_eq2[i][c], u);
+            v += (u - v) * fos_w;
+        }
         out[c] = (float)(v / dr);
     }
 }
-EXPORT uint32_t web_vapor_get(uint32_t k) { return k == 4u ? vap_kind_now() : vap_get(k & 3u); }
+EXPORT uint32_t web_vapor_get(uint32_t k) { return k == 5u ? vap_fos_step() : k == 4u ? vap_kind_now() : vap_get(k & 3u); }
 
 /* ---- MD-VE: the MZ-B100's sound from its specs. The finished mix (after POLISH) through:
  *   ATRAC, an approximation: 512-point frames (11.6 ms, half overlapped), ~25 critical-band-ish bands, a masking
@@ -1112,6 +1155,7 @@ EXPORT void web_vapor_kind(uint32_t m)                  /* 0 CLEAN, 1 FOSTEX SLO
 {
     uint16_t a = (uint16_t)song.g[G_DRLVL], b = (uint16_t)song.g[G_DRREV], y = (uint16_t)song.g[G_SYNC];
     song.g[G_SYNC] = (int16_t)(m == 4u ? y | 0x8000u : y & ~0x8000u);
+    song.g[G_INFO] = (int16_t)((uint32_t)(uint16_t)song.g[G_INFO] & ~0x0F00u);   /* (Dec 8: the kind's own speed till SPEED moves) */
     if (m == 4u)
         m = 1u;
     a = (uint16_t)(m == 1u || m == 2u ? a | 0x80u : a & ~0x80u);
@@ -2007,20 +2051,22 @@ EXPORT void web_render(uint32_t n)
     }
     md_was = 0;
     if (fos) {                                         /* THE FOSTEX: recorded, then played back slower (or at REAL SPEED) */
-        uint32_t set = fos == 3u ? 2u : fos - 1u, sl = set == 1u;   /* (set: the tone, 2 SLOW's at 1:1; sl: SLOWER's flutter) */
+        uint32_t set = 0, st = vap_fos_step();          /* (Dec 8: the SPEED's step, 0 REAL SPEED .. 10 SLOWER) */
         fos_trim = pow(10.0, vap_trim_db() / 20.0);
-        if (fos_eq_real[0][0] == 0.0)
-            fos_eq_real_make();
-        double sp = set == 2u ? 1.0 : sl ? FOS_SP_SLOWER : FOS_SP_SLOW, f1 = 4.65 * sp, a1 = sl ? 0.00095 : 0.0019, a2 = sl ? 0.0012 : 0.0008,
-               js = (sl ? 0.00139 : 0.00125) * FOS_JIT_NORM, nr = vap_nr() ? 0.5 : 2.0, wn = 3.77e-4 * nr, ln = 5.03e-3 * nr,
+        if (st != fos_step_was)
+            fos_eq_step(st);
+        double sp = fos_sp(st), f1 = 4.65 * sp, a1 = 0.0019 + (0.00095 - 0.0019) * fos_w, a2 = 0.0008 + (0.0012 - 0.0008) * fos_w,
+               js = (0.00125 + (0.00139 - 0.00125) * fos_w) * FOS_JIT_NORM, nr = vap_nr() ? 0.5 : 2.0, wn = 3.77e-4 * nr, ln = 5.03e-3 * nr,
                hm = vap_nr() ? 0.25 : 1.0;   /* (the hiss, NR off: -105.9 dB/Hz white, -83.4 dB/Hz under 150 Hz: x sqrt(FS / 2);
                                                * Ed, Dec 6: BOLBY NR takes 75 % off the hiss and the hum, was half the hiss) */
         if (vap_eq_step(0) * 32u + vap_eq_step(1) != fos_peq_was) {   /* (EQ LO / HI turned: the shelves anew) */
             fos_peq_was = vap_eq_step(0) * 32u + vap_eq_step(1);
             fos_peq_set();
         }
-        if (fos_was != fos) {                          /* (a fresh tape: its state cleared, four frames recorded) */
+        if (!fos_was) {                                /* (a fresh tape: its state cleared, four frames recorded; Dec 8:
+                                                         * only when the deck comes on, the SPEED's steps move it on) */
             memset(fos_eq, 0, sizeof fos_eq);
+            memset(fos_eq2, 0, sizeof fos_eq2);
             memset(fos_h, 0, sizeof fos_h);
             memset(fos_pz, 0, sizeof fos_pz);
             fos_pos = 0;
@@ -2726,6 +2772,7 @@ EXPORT const char *web_guide(void)
        web_pad ? (int)web_pad_k : -1);
     wj(",\"vapor\":[%u,%u,%u,%u]", vap_get(0), vap_get(1), vap_get(2), vap_get(3));
     wj(",\"veq\":[%u,%u]", vap_eq_step(0), vap_eq_step(1));
+    wj(",\"vspeed\":%u", vap_fos_step());           /* (Dec 8: the FOSTEX's SPEED step, 0..10) */
     wj(",\"vkind\":%u,\"vnr\":%u,\"vtrim\":%u,\"vmd\":[%u,%u,%u,%u]", vap_kind_now(), vap_nr(), vap_trim_db(),
        vap_md_mode(), vap_md_speed(), vap_md_sound(), vap_md_out());                  /* (0 CLEAN, 1 BOURBY'S FOSTEX: SLOW, 2: SLOWER) */
     {                                                  /* the selected track's chop banks: slot + 1, 0 none (the PADS page, SAMPLES) */
@@ -3141,7 +3188,8 @@ EXPORT const char *web_lead_name(uint32_t k)
 {
     uint32_t e, pi;
     lead_of(k, &e, &pi);
-    snprintf(web_lead_nm, sizeof web_lead_nm, "%s|%s", plain_text(ENGINES[e]->name),
+    snprintf(web_lead_nm, sizeof web_lead_nm, "%s|%s%s", plain_text(ENGINES[e]->name),
+             e != ENGI_MORPH && preset_off(e, pi) ? "~" : "",   /* (Dec 8: "~", a sound off the lists: the page skips it) */
              e == ENGI_MORPH ? SIG_NAME[pi % SIG_N] : ENGINES[e]->presets[pi].name);
     return web_lead_nm;
 }

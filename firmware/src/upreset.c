@@ -493,6 +493,11 @@ static int up_load(uint32_t k)
             if (!param_kept(i))
                 t->p[i] = v[i];
         t->preset = 0;
+        {                                               /* (Dec 8: a sound on a scrapped sample set: the engine's) */
+            uint8_t e = t->eng_req, pr = 0;
+            if (snd_dropped((uint32_t)(t - trk) % NTRK, &e, &pr, t->p))
+                t->eng_req = e;
+        }
         fm1_irq_on();
         upf_track_load(t, k);                           /* FM6: the preset's own patch (up_fm6.c) */
     }

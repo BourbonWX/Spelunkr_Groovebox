@@ -356,6 +356,11 @@ div.mname { cursor: default; }
 .vrow { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
 .vrow .chips > span { min-width: 0; margin-right: 4px; }
 .vrow .vknobs { display: flex; gap: 14px; }
+.vspeed { display: grid; grid-template-columns: auto minmax(160px, 260px) auto; align-items: center; gap: 4px 10px; }   /* (Dec 8: the FOSTEX's SPEED) */
+.vspeed label { font-weight: 700; letter-spacing: .06em; }
+.vspeed input[type=range] { width: 100%; accent-color: var(--orange); }
+.vspeed output { min-width: 13ch; font-variant-numeric: tabular-nums; }
+.vspeed .vmarks { grid-column: 2; display: flex; justify-content: space-between; font-size: 10px; opacity: .7; }
 .vapv h3 select { font: 18px var(--head); }
 .fxv > .mod.hl { border-color: var(--yellow); }
 .fxv .knobs { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
@@ -936,7 +941,7 @@ const NTRK = 5, NBANK = 6;
 const TRK_NAME = ["DRUMS", "SYNTH 1", "SYNTH 2", "SYNTH 3", "PERC"];
 const LANES = ["KICK", "SNARE", "CLAP", "HAT CL", "HAT OP", "TOM", "RIM", "BELL"];
 const LANE_NOTE = [36, 38, 39, 42, 46, 45, 37, 56];
-const SHOWN_ENG = [14, 4, 18, 17, 0, 20, 28, 24, 30, 31, 32];   // (engines.c ENGINE_ORDER: what the main page offers)
+const SHOWN_ENG = [14, 4, 18, 17, 0, 20, 35, 24, 30, 31, 32, 33, 34];   // (engines.c ENGINE_ORDER: what the main page offers)
 const ENG_PLAIN = { 14: "KIT", 10: "KIT" };
 const KIT_ENG = new Set([10, 14]);
 let engNames = [], trk = [], sel = 0;                     // trk[k]: {eng, preset, lv, mute}
@@ -993,7 +998,7 @@ async function engNamesOf(e) {
     const a = sxReplies(await sx([[ED.NAMES, e, from & 127, from >> 7]]))[0];
     if (!a || a.length < 2) break;
     const [nm, i] = strs(a, 2, a[1]), [, j] = strs(a, i, 2);
-    out.push(...nm);
+    nm.forEach((x, q) => { const b = a[j + 4 + ((q / 7) | 0)]; out.push(b !== undefined && b !== 0xF7 && (b >> (q % 7)) & 1 ? "~" + x : x); });   // (Dec 8: "~": off the lists, editor.c)
     total = a.length >= j + 4 ? a[j + 2] | a[j + 3] << 7 : out.length;
     if (!a[1]) break;
     from += a[1];
@@ -1009,6 +1014,8 @@ async function info() {
   engNames = strs(a, i + 7, ne)[0];
 }
 const engName = (e) => ENG_PLAIN[e] || engNames[e] || "?";
+const isOff = (nm) => typeof nm === "string" && nm[0] === "~";   // (Dec 8, Ed's keep / cut list: a sound off the lists, still in old songs)
+const nmOf = (nm) => (isOff(nm) ? nm.slice(1) : nm);
 
 // ------------------------------------------------------------------ edits (with the page's own undo)
 const undo = [], redo = [];
@@ -1537,7 +1544,7 @@ const POPTIPS = {
   fx: { t: "POLISH", el: '.view[data-v="fx"]', x: () => "Finishing touches for the whole mix. <b>COMPRESSOR</b> tightens a channel, <b>SIDECHAIN</b> makes the others pump with the kick, "
       + "<b>EQ</b> shapes the tone (try the presets), <b>EXCITER</b> adds sparkle. Turn one on and pick its settings." },
   vap: { t: "VAPOR", el: '.view[data-v="vap"]', x: () => "Makes the whole song sound like old gear. <b>DIGITAL VAPOR</b>: slow the record, warp the tape, add crackle and crunch (<kbd>VAPORIZE</kbd> rolls new amounts). "
-      + "<b>ANALOG VAPOR</b>: a real Fostex cassette deck, at REAL SPEED, SLOW or SLOWER. OFF takes it off." },
+      + "<b>ANALOG VAPOR</b>: a real Fostex cassette deck, its SPEED from the song's own (0%) to SLOWER (100%) in steps of 10%. OFF takes it off." },
 };
 let tipSeen = {}, tipsOn = true, tipNow = null, tipWait = 0, tourAt = -1, tourEl = null;
 try { tipSeen = JSON.parse(localStorage.getItem(STUDIOTIPS) || "{}") || {}; tipsOn = localStorage.getItem(TIPOFFKEY) !== "off"; } catch {}
@@ -1844,7 +1851,7 @@ async function browserBuild() {
     brLead = true;
     box.append(el("div", "bsec", "LEAD SOUNDS"));
     const names = await leadNamesGet(), groups = {};
-    names.forEach(([eng, nm], k) => (groups[eng] ||= []).push([nm, k]));
+    names.forEach(([eng, nm], k) => { if (!isOff(nm)) (groups[eng] ||= []).push([nm, k]); });
     for (const [eng, list] of Object.entries(groups)) {
       const d = el("div", "eng open"); const h = el("button"); h.type = "button"; h.append(eng, el("small", "", list.length)); h.onclick = () => d.classList.toggle("open");
       const ul = el("ul");
@@ -1858,10 +1865,11 @@ async function browserBuild() {
   for (const e of SHOWN_ENG) {
     const list = await engNamesOf(e);
     const d = el("div", "eng"); d.dataset.e = e;
-    const h = el("button"); h.type = "button"; h.append(engName(e), el("small", "", list.length));
+    const h = el("button"); h.type = "button"; h.append(engName(e), el("small", "", list.filter((x) => !isOff(x)).length));
     h.onclick = () => d.classList.toggle("open");
     const ul = el("ul");
     list.forEach((nm, p) => {
+      if (isOff(nm)) return;                             // (Dec 8: off the lists)
       const li = el("li"), b = el("button", "", nm); b.type = "button"; b.dataset.p = p;
       b.onclick = () => loadSound(sel, e, p);
       li.append(b); ul.append(li);
@@ -1920,7 +1928,7 @@ async function loadSound(k, e, p) {
   if (lay.view === "chan") chanShow();
   const n = KIT_ENG.has(e) ? 36 : 60;
   send({ type: "mnote", k, note: n, vel: 100 }); setTimeout(() => send({ type: "mnote", k, note: n, vel: 0 }), 350);
-  toast(TRK_NAME[k] + ": " + ((names[e] || [])[p] || ""));
+  toast(TRK_NAME[k] + ": " + nmOf((names[e] || [])[p] || ""));
 }
 
 // ------------------------------------------------------------------ PLAYLIST
@@ -2529,12 +2537,13 @@ async function chanShow() {
     const m = el("div", "mod"), h = el("h3", "", "LEAD"); h.append(el("small", "", "the voice over it all")); m.append(h);
     const sn = el("div", "snd"), prev = el("button", "btn", "◀"), next = el("button", "btn", "▶"); prev.type = next.type = "button";
     const at = leadNames.at, n = names.length;
-    prev.onclick = () => leadSound((at - 1 + n) % n); next.onclick = () => leadSound((at + 1) % n);
+    const leadStep = (d) => { let q = at; for (let i = 0; i < n; i++) { q = (q + d + n) % n; if (!isOff((names[q] || ["", ""])[1])) break; } leadSound(q); };
+    prev.onclick = () => leadStep(-1); next.onclick = () => leadStep(1);
     const sl = el("select"); sl.setAttribute("aria-label", "LEAD's sound");
     let og = null, last = "";
-    names.forEach(([eng, nm], kk) => { if (eng !== last) { og = document.createElement("optgroup"); og.label = eng; sl.append(og); last = eng; } og.append(new Option(nm, kk)); });
+    names.forEach(([eng, nm], kk) => { if (isOff(nm) && kk !== at) return; if (eng !== last) { og = document.createElement("optgroup"); og.label = eng; sl.append(og); last = eng; } og.append(new Option(nmOf(nm), kk)); });
     sl.value = at; sl.onchange = () => leadSound(+sl.value);
-    sn.append(prev, el("span", "big", (names[at] || ["", ""])[1]), next); m.append(sn, sl);
+    sn.append(prev, el("span", "big", nmOf((names[at] || ["", ""])[1])), next); m.append(sn, sl);
     const ks = el("div", "chords"); ks.style.marginTop = "8px"; ks.append(el("span", "", "HEAR IT"));
     [60, 64, 67, 72, 76, 79].forEach((nn) => { const b = el("button", "btn dim", noteName(nn)); b.type = "button"; b.onpointerdown = () => { playNote(nn, 100); addEventListener("pointerup", () => playNote(nn, 0), { once: true }); }; ks.append(b); });
     m.append(ks);
@@ -2558,17 +2567,21 @@ async function chanShow() {
   const all = await descs(k, groups.flatMap((g) => g[2]));
   if (trk[k] && trk[k].eng === 32) {                    // GM's PATCH: DESC names 24 values at most; its 128 = the sounds' names
     const d0 = all.find((d) => d && d.id === P.E0);
-    if (d0) d0.names = await engNamesOf(32);
+    if (d0) d0.names = (await engNamesOf(32)).map(nmOf);
   }
   if (tok !== chanTok) return;
   C.innerHTML = "";
-  const t = trk[k], nm = (names[t.eng] || await engNamesOf(t.eng))[t.preset] || "", t2eng = t.eng;
+  const t = trk[k], nm = nmOf((names[t.eng] || await engNamesOf(t.eng))[t.preset] || ""), t2eng = t.eng;
   const head = el("div", "mod");
   const h = el("h3", "", TRK_NAME[k]); h.append(el("small", "", engName(t.eng) + " engine"));
   const sn = el("div", "snd");
   const prev = el("button", "btn", "◀"), next = el("button", "btn", "▶"); prev.type = next.type = "button";
   prev.title = "The engine's sound before"; next.title = "The engine's next sound";
-  const stepSound = async (d) => { const n = (await engNamesOf(t.eng)).length; if (n) loadSound(k, t.eng, (t.preset + d + n) % n); };
+  const stepSound = async (d) => {
+    const l = await engNamesOf(t.eng), n = l.length; if (!n) return;
+    let q = t.preset; for (let i = 0; i < n; i++) { q = (q + d + n) % n; if (!isOff(l[q])) break; }   // (Dec 8: over the sounds off the lists)
+    loadSound(k, t.eng, q);
+  };
   prev.onclick = () => stepSound(-1); next.onclick = () => stepSound(1);
   const es = el("select"); es.setAttribute("aria-label", "Engine");
   for (const e of SHOWN_ENG) if (k !== 4 || KIT_ENG.has(e)) es.append(new Option(engName(e), e));
@@ -2658,7 +2671,7 @@ function showGuide(g) {
   if (changed) { readTracks().then(() => { drawRack(); browserMark(); }); drawPlaylist(); }
   else document.querySelectorAll("#pl .sec[data-i]").forEach((h) => h.classList.toggle("now", !!(g.song.running && g.song.row === +h.dataset.i)));
   if (lay.view === "rack") drawRackLive(); else if (lay.view === "roll") rollLive(); else if (lay.view === "mix") drawMix();
-  else if (lay.view === "fx" || lay.view === "vap") { fxLive(); if (prev && (prev.vkind !== g.vkind || prev.vnr !== g.vnr) && performance.now() - vapHold > 800) fxShow(); }
+  else if (lay.view === "fx" || lay.view === "vap") { fxLive(); if (prev && (prev.vkind !== g.vkind || prev.vnr !== g.vnr || prev.vspeed !== g.vspeed) && performance.now() - vapHold > 800) fxShow(); }
   else if (lay.view === "jam") jamLive();
   else if (lay.view === "smp") { if (prev && prev.sel !== g.sel) smpShow(); else cpShow(); }
   plLive();
@@ -2772,7 +2785,28 @@ function vaporize() {
   vapAnalog = false;
   fxShow();
 }
-function tapeKind(m) { vapHold = performance.now(); G.vkind = m; send({ type: "vaporkind", m }); slotsLight(); fxShow(); }
+function tapeKind(m) { vapHold = performance.now(); G.vkind = m; send({ type: "vaporkind", m }); if ([1, 2, 4].includes(m) && G.vspeed !== undefined) send({ type: "vaporspeed", s: G.vspeed }); slotsLight(); fxShow(); }
+// the FOSTEX's SPEED (Ed, Dec 8 2026: "a slider for the speed ... from normal (0%) all the way to slower (100%) maybe by
+// increments of 10%"): 0 REAL SPEED, 50 SLOW, 100 SLOWER, the measured three (felucca_web.c fos_sp); between them straight
+const FOS_SP = [1, 0.839583, 0.681709];
+const fosSp = (st) => (st <= 5 ? 1 - (1 - FOS_SP[1]) * st / 5 : FOS_SP[1] - (FOS_SP[1] - FOS_SP[2]) * (st - 5) / 5);
+const speedTxt = (st) => st * 10 + "%" + (st === 0 ? " · REAL SPEED" : st === 5 ? " · SLOW" : st === 10 ? " · SLOWER" : "");
+function speedEl() {
+  const w = el("div", "vspeed"), lab = el("label", "", "SPEED"), r = el("input"), out = el("output");
+  const st0 = G.vspeed !== undefined ? G.vspeed : 5;
+  r.type = "range"; r.min = 0; r.max = 100; r.step = 10; r.value = st0 * 10; r.id = "vfspeed"; lab.htmlFor = r.id;
+  const show = (st) => { out.textContent = speedTxt(st); r.title = `SPEED: ${st * 10}% of the way from the song's own speed to the Fostex's slowest (${(12 * Math.log2(fosSp(st))).toFixed(1)} semitones)`; };
+  show(st0);
+  r.oninput = () => {
+    const st = Math.max(0, Math.min(10, Math.round(+r.value / 10)));
+    vapHold = performance.now(); G.vspeed = st; show(st);
+    if (!tapeOn()) { G.vkind = 1; send({ type: "vaporkind", m: 1 }); slotsLight(); }
+    send({ type: "vaporspeed", s: st });
+  };
+  const marks = el("div", "vmarks"); ["REAL SPEED", "SLOW", "SLOWER"].forEach((t) => marks.append(el("span", "", t)));
+  w.append(lab, r, out, marks);
+  return w;
+}
 const EQ_PX = [0, 0.2, 0.5, 0.7, 0.8, 1], EQ_G = [[-11.8, -9.9, 0, 5.9, 9.9, 12.0], [-12.0, -6.3, 0, 5.0, 7.0, 12.1]];
 const eqGain = (b, st) => { const x = st / 20; let i = 0; while (i < 4 && x > EQ_PX[i + 1]) i++; const g = EQ_G[b]; return g[i] + (g[i + 1] - g[i]) * (x - EQ_PX[i]) / (EQ_PX[i + 1] - EQ_PX[i]); };
 
@@ -2847,8 +2881,8 @@ function vapShow() {                                     // the VAPOR window (Ed
   } else {
     const p = el("p", "fxnote", "Run your song through a "), a = el("a", "", "Fostex X-28"); a.href = "https://www.muzines.co.uk/articles/fostex-x28/7544"; a.target = "_blank"; a.rel = "noopener";
     p.append(a, " for authentic tape saturation: the finished mix, POLISH and all, onto the tape."); m.append(p);
-    const sp = G.vkind === 2 ? 1 : G.vkind === 4 ? 2 : 0, row = el("div", "vrow");
-    row.append(chipsEl("SPEED", [["SLOW", "The deck a little slow: lower and lazier"], ["SLOWER", "Slower still"], ["REAL SPEED", "The tape's sound at the song's own tempo"]], tapeOn() ? sp : -1, (i) => { fosLast = [1, 2, 4][i]; tapeKind(fosLast); }));
+    const row = el("div", "vrow");
+    row.append(speedEl());
     const g = el("div", "knobs vknobs");
     g.append(knobBox("TRIM", () => G.vtrim, (v) => { vapHold = performance.now(); G.vtrim = v; send({ type: "vaportrim", db: v }); }, { max: 18, fmt: (v) => "+" + v + " dB" }),
              knobBox("EQ LO", () => G.veq[0], (v) => { vapHold = performance.now(); G.veq[0] = v; send({ type: "vaporeq", lo: G.veq[0], hi: G.veq[1] }); }, { max: 20, center: 10, def: 10, fmt: (v) => eqGain(0, v).toFixed(1) + " dB" }),
@@ -3372,7 +3406,7 @@ async function genInstFill(pick) {
     for (const e of SHOWN_ENG) {
       if (kit !== KIT_ENG.has(e)) continue;
       const og = document.createElement("optgroup"); og.label = engName(e);
-      (await engNamesOf(e)).forEach((nm, p) => og.append(new Option(nm, String((e << 8 | p) + 1))));
+      (await engNamesOf(e)).forEach((nm, p) => { if (!isOff(nm)) og.append(new Option(nm, String((e << 8 | p) + 1))); });
       sl.append(og);
     }
     sl.value = String((pick.snd && pick.snd[k]) || 0); if (sl.value === "") sl.value = "0";

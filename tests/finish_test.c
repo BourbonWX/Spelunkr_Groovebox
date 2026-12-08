@@ -470,7 +470,7 @@ int main(int argc, char **argv)
             static const uint8_t NOTE[CK_N] = {36, 38, 42, 45};
             uint32_t used[CKM_N] = {0}, l, mo, same = 0, quiet = 0, wild = 0;
             double klo = 1e9, khi = 0, ref[CK_N], cap;
-            ok = NELEM(CK_KITS) == 51u;                                  /* (Spelunkr: + the eight sampled, 40..47; Nov 29: CLUB 909, BREAKS; Nov 30: GM KIT) */
+            ok = NELEM(CK_KITS) == 72u;                                  /* (Spelunkr: + the eight sampled, 40..47; Nov 29: CLUB 909, BREAKS; Nov 30: GM KIT; Dec 7: ChipWave's six; Dec 8: its 15 consoles') */
             apply_preset_to(&trk[0], 0);                                 /* (CAPSULE's kick, the yardstick) */
             trk[0].p[P_E7] = 0;
             trk_note_on(&trk[0], 36, 120);
