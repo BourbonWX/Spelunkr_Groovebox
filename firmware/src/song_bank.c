@@ -38,6 +38,10 @@ static void bank_take(uint32_t p)
 {
     chain_pattern_t *c = &bank_pat[p % NBANK];
     uint32_t k;
+    if (!bank_same(p))                                  /* (Spelunkr, Dec 9 2026: a copy that changes is stored, whoever
+                                                         * takes it: IMPORT MIDI's took its patterns unmarked, so SAVE and
+                                                         * SHARE kept B..F as stored before, Ed's link A new, the rest old) */
+        bank.dirty |= (uint8_t)(1u << (p % NBANK));
     for (k = 0; k < NTRK; k++) {
         const track_t *t = &trk[k];
         memcpy(c->step[k], t->step, sizeof c->step[k]);

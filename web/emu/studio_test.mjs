@@ -48,7 +48,7 @@ const NAMES = ["DRUMS", "KEYS", "BASS", "MELODY", "PERC"];
   check(peakOf(a.files[0].data) > 0.05, `the mix sounds (peak ${peakOf(a.files[0].data).toFixed(3)})`);
   check(same(a.files[0].data, b.files[0].data), "the same mix from the same moment, twice");
   check(a.files.length === 6 && a.files.slice(1).every((f) => peakOf(f.data) > 0.002), `a stem a FEED (${a.files.length - 1}), each sounds`);
-  check(a.files[1].name === "pattern-01-drums.wav" && a.files[2].name === "pattern-02-perc.wav" && a.files[5].name === "pattern-05-synth-3.wav", "stems named in the panel's order: " + a.files.slice(1).map((f) => f.name).join(" "));
+  check(a.files[1].name === "pattern-01-drums.wav" && a.files[2].name === "pattern-02-perc.wav" && a.files[5].name === "pattern-05-melody.wav", "stems named in the panel's order: " + a.files.slice(1).map((f) => f.name).join(" "));
   check(ex.web_playing() === 1, "the live device plays on, untouched");
   console.log(`     (${(6 * secs(a.files[0].data)).toFixed(0)} s of audio in ${ms} ms)`);
   const z = new Uint8Array(await zip(a.files).arrayBuffer());
@@ -144,6 +144,31 @@ const NAMES = ["DRUMS", "KEYS", "BASS", "MELODY", "PERC"];
   let bad = "";
   try { await unpackSong(link.slice(0, link.length >> 1)); } catch (e) { bad = e.message; }
   check(bad !== "", `a link cut short is refused (${bad})`);
+}
+
+// IMPORT MIDI over A..D, then SHARE (Ed, Dec 9 2026: "it didn't pull in the entire song, just the first section"): the
+// import took each pattern into its copy unmarked, so the save kept B..F as stored before and the link carried those.
+// Every imported pattern has to reach the link, and a browser with a song of its own has to end up with all of them
+{
+  const a = await device(null, null, 5);
+  a.web_test_random_song(); run(a, 0.5);
+  check(a.web_save_now() === 0, "IMPORT + SHARE: A's own song saved first (B..F stored)");
+  for (let p = 0; p < 4; p++) {                          // (worklet.js "mimportsong": each pattern the current one, then its steps)
+    a.web_cue(p);
+    const bb = new Uint8Array(a.memory.buffer, a.web_mimp_buf(), 16 * 5); bb.fill(0);
+    for (let i = 0; i < 4; i++) bb.set([i * 4, 48 + p * 3 + i, 100, 2, 8], i * 5);
+    a.web_midi_import(1, 4, 16);
+  }
+  a.web_cue(0); run(a, 0.3);
+  const want = [0, 1, 2, 3, 4, 5].map((p) => a.web_pat_sig(p, 1));
+  check(a.web_save_now() === 0, "IMPORT + SHARE: saved after the import (on A again)");
+  const song = await unpackSong(await packSong(getSong(a)));
+  const r0 = await device(null, null, 77);                // the visitor: a song of its own, all six stored
+  r0.web_test_random_song(); run(r0, 0.5); r0.web_save_now();
+  const own = storeSectors(new Uint8Array(r0.memory.buffer, r0.web_nor(), r0.web_nor_size()));
+  const r = await device(own, song, 77); run(r, 1);
+  const got = [0, 1, 2, 3, 4, 5].map((p) => r.web_pat_sig(p, 1));
+  check(got.every((v, p) => v === want[p]), `IMPORT + SHARE: the visitor has every pattern the sharer imported (${got.map((v, p) => v === want[p] ? "ABCDEF"[p] : "-").join("")})`);
 }
 
 console.log(fails ? `${fails} FAILED` : "studio: all ok");
