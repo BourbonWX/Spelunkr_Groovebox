@@ -3421,6 +3421,10 @@ function midiBind() {
       if (d.length >= 2 && d[0] >= 0x80 && d[0] < 0xF0) {
         if (mlMidi(d)) return;                            // (MIDI LEARN: being learned, or a learned control's)
         if (CTL.handle([d[0], d[1], d[2] || 0])) return;   // (YOUR CONTROLLER: a knob, a pad, a fader, a button of its)
+        if (G && G.lead && G.lead.f && $("midiroute").value === "1" && ((d[0] & 0xF0) === 0x90 || (d[0] & 0xF0) === 0x80)) {
+          send({ type: "leadnote", note: d[1], vel: (d[0] & 0xF0) === 0x90 ? d[2] : 0 });   // (Dec 9: LEAD picked, a
+          return;                                         // keyboard plays it, as the Studio's does)
+        }
         send({ type: "midi", data: [d[0], d[1], d[2] || 0] });
         if ((d[0] & 0xF0) === 0x90 && d[2]) {             // (a note: the button lights)
           $("midibtn").classList.add("hit"); $("ddmidi").classList.add("hit"); clearTimeout(midiHitT);

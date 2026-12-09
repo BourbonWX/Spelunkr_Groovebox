@@ -53,6 +53,15 @@ const bt = p.locator('#blist .eng[data-e="24"] li button').first(); await p.loca
 const want2 = await bt.textContent(); await bt.click(); await sleep(900);
 const bs = await p.evaluate(() => __studio.G.tracks[1].bs), a = await p.evaluate(() => __studio.G.tracks[1].sound);
 ok(bs[4] === "FM" && bs[5] === want2 && a !== want2, `the browser's sound went on B (${bs[4]} ${bs[5]}), A stays ${a}`);
+// (Dec 9) JAM: a MIDI keyboard plays LEAD, as the page's keys do
+await p.click('.tab[data-v="jam"]'); await sleep(500);
+const ld0 = await p.evaluate(() => __studio.G.lead.f);
+await p.evaluate(() => { const port = __studio.node.port, post = port.postMessage.bind(port); window.__sent = []; port.postMessage = (m, ...r) => { window.__sent.push(m); return post(m, ...r); }; });
+await p.evaluate(() => { __studio.midiIn([0x90, 64, 100]); __studio.midiIn([0x80, 64, 0]); });
+const sent = await p.evaluate(() => window.__sent.map((m) => m.type + (m.note !== undefined ? ":" + m.note + "/" + m.vel : "")));
+ok(ld0 === 1 && sent.includes("leadnote:64/100") && sent.includes("leadnote:64/0") && !sent.some((t) => t.startsWith("midi")),
+  "JAM: a MIDI keyboard plays LEAD (" + sent.join(" ") + ")");
+await p.click('.tab[data-v="rack"]'); await sleep(300);
 // YOUR CONTROLLER (Dec 9): the dropdown, a pad on DRUMS with SYNTH 1 picked, MAP's HEARD and TEACH
 await p.click("#ddmidi"); await sleep(200);                    // (everything MIDI under its menu)
 ok(await p.locator("#midibtn").isVisible() && await p.locator(".ctlsel").first().isVisible(), "MIDI menu: the keyboard's state, CONTROLLER, MAP");

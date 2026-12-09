@@ -1447,6 +1447,12 @@ function midiMsg(d) {
   if (d.length >= 2 && d[0] >= 0x80 && d[0] < 0xF0) {
     const m = [d[0], d[1], d[2] || 0];
     if (CTL.handle(m)) return;
+    const st = m[0] & 0xF0;
+    if (leadOn && (st === 0x90 || st === 0x80)) {        // (Dec 9, Ed: "on the jam track I can't play the lead with the
+      send({ type: "leadnote", note: m[1], vel: st === 0x90 ? m[2] : 0 });   // midi"): LEAD picked, the keys play it, as
+      if (st === 0x90 && m[2]) midiHit();                // the page's own keyboard does (playNote)
+      return;
+    }
     send({ type: "midi", data: m });
     if ((d[0] & 0xF0) === 0x90 && d[2]) midiHit();
   }
