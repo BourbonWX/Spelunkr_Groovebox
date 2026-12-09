@@ -313,6 +313,13 @@ div.mname { cursor: default; }
 }
 /* CHANNEL (the sound, FL's channel settings) */
 .chan { padding: 8px; display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 8px; align-items: start; }
+.chanleft { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.bside h3 .bsgap { flex: 1; }
+.bside h3 .btn { min-width: 52px; }
+.bside.off { padding-bottom: 6px; } .bside.off h3 { margin: 0; }
+.bside .snd .big { font-size: 22px; min-width: 0; }
+.bside .knobs.bsk { grid-template-columns: repeat(3, 1fr); margin-top: 6px; }
+.bside .bsfoot { justify-content: center; margin-top: 6px; }
 .cychead { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .cychead .btn { min-width: 44px; min-height: 40px; font-size: 20px; }
 .cyct { flex: 1; text-align: center; font: 28px/1 var(--head); color: var(--yellow); letter-spacing: .03em; }
@@ -1900,12 +1907,12 @@ function bsideSound(k, e, p) {
 }
 function bsideMod(k) {
   const bs = bsOf(k), on = bs[0] === 1, m = el("div", "mod bside");
-  const h = el("h3", "", "B SIDE"); h.append(el("small", "", "a second sound on the same notes"));
+  const h = el("h3", "", "B SIDE"); h.append(el("small", "", "layered on every note"));
   const tg = el("button", "btn" + (on ? " on" : ""), on ? "ON" : "OFF"); tg.type = "button"; tg.setAttribute("aria-pressed", String(on));
   tg.title = on ? "Switch the B SIDE off (its sound is kept for when it comes back on)" : "Switch the B SIDE on: the first time, a copy of the A sound an octave up";
   tg.onclick = () => bsideSend({ op: "on", k, on: !on });
-  h.append(tg); m.append(h);
-  if (!on) { m.append(el("p", "fxnote", bs[0] ? `Off. Its sound is kept: ${bs[4]} · ${nmOf(bs[5])}.` : "Off. Switch it on to layer a second sound with this channel: every note plays both.")); return m; }
+  h.append(el("span", "bsgap"), tg); m.append(h);
+  if (!on) { if (bs[0]) m.append(el("p", "fxnote", `Kept for later: ${nmOf(bs[5])} (${bs[4]}).`)); m.classList.add("off"); return m; }
   const sn = el("div", "snd"), prev = el("button", "btn", "◀"), next = el("button", "btn", "▶"); prev.type = next.type = "button";
   const e = bs[6], p = bs[7];
   const step = async (d) => { const l = await engNamesOf(e), n = l.length; if (!n) return; let q = p; for (let i = 0; i < n; i++) { q = (q + d + n) % n; if (!isOff(l[q])) break; } bsideSound(k, e, q); };
@@ -1914,11 +1921,10 @@ function bsideMod(k) {
   for (const x of SHOWN_ENG) if (!KIT_ENG.has(x)) es.append(new Option(engName(x), x));
   es.value = e; es.onchange = async () => { const l = await engNamesOf(+es.value); let q = 0; while (q < l.length - 1 && isOff(l[q])) q++; bsideSound(k, +es.value, q); };
   sn.append(prev, el("span", "big", nmOf(bs[5]) || "—"), next, es); m.append(sn);
-  const pk = el("button", "btn" + (brB === k ? " on" : ""), brB === k ? "PICKING B IN THE BROWSER ✓" : "PICK B IN THE BROWSER"); pk.type = "button";
+  const pk = el("button", "btn dim" + (brB === k ? " on" : ""), brB === k ? "PICKING IN THE BROWSER ✓" : "PICK IN THE BROWSER"); pk.type = "button";
   pk.title = "While this is lit, a sound clicked in the browser goes on the B SIDE, not the A sound. Click again (or pick another channel) to go back to A";
   pk.onclick = () => { brB = brB === k ? -1 : k; if (brB >= 0 && !lay.br) { lay.br = true; laySave(); layApply(); } browserMark(); chanShow(); };
-  const c = el("div", "chips"); c.append(pk); m.append(c);
-  const g = el("div", "knobs"), V = [bs[1], bs[2], bs[3]];
+  const g = el("div", "knobs bsk"), V = [bs[1], bs[2], bs[3]];
   [["TRANSPOSE", 1, -24, 24, 12, (v) => (v > 0 ? "+" : "") + v + " st"], ["LEVEL", 2, 0, 127, 104, (v) => Math.round(v / 1.04) + "%"], ["PAN", 3, -64, 63, 0, (v) => v === 0 ? "C" : v < 0 ? "L" + -v : "R" + v]].forEach(([lab, what, mn, mx, def, fmt], i) => {
     const kb = el("div", "kb"), out = el("output", "", fmt(V[i]));
     kb.append(knobEl(() => V[i], (v) => { V[i] = v; out.textContent = fmt(v); send({ type: "bside", op: "val", k, what, v }); },
@@ -1926,7 +1932,7 @@ function bsideMod(k) {
     g.append(kb);
   });
   m.append(g);
-  m.append(el("p", "fxnote", "Every note on this channel plays A and B together (four voices each). TRANSPOSE moves B over A's notes: +12 an octave up."));
+  const c = el("div", "chips bsfoot"); c.append(pk); m.append(c);
   return m;
 }
 
@@ -2662,7 +2668,8 @@ async function chanShow() {
   C.innerHTML = "";
   const t = trk[k], nm = nmOf((names[t.eng] || await engNamesOf(t.eng))[t.preset] || ""), t2eng = t.eng;
   const head = el("div", "mod");
-  const h = el("h3", "", TRK_NAME[k]); h.append(el("small", "", engName(t.eng) + " engine"));
+  const hasB = !!(G && G.tracks[k] && G.tracks[k].bs && !isKit(k));
+  const h = el("h3", "", TRK_NAME[k]); h.append(el("small", "", (hasB ? "A · " : "") + engName(t.eng) + " engine"));
   const sn = el("div", "snd");
   const prev = el("button", "btn", "◀"), next = el("button", "btn", "▶"); prev.type = next.type = "button";
   prev.title = "The engine's sound before"; next.title = "The engine's next sound";
@@ -2677,7 +2684,6 @@ async function chanShow() {
   es.value = t.eng; es.onchange = () => loadSound(k, +es.value, 0);
   sn.append(prev, el("span", "big", nm), next, es);
   head.append(h, sn);
-  if (G && G.tracks[k] && G.tracks[k].bs) head.append(el("p", "fxnote", "This is the A sound. The B SIDE below adds a second one on the same notes."));
   if (!isKit(k)) {
     const ks = el("div", "chords"); ks.style.marginTop = "8px";
     ks.append(el("span", "", "HEAR IT"));
@@ -2685,8 +2691,10 @@ async function chanShow() {
       b.onpointerdown = () => { send({ type: "mnote", k, note: n, vel: 100 }); addEventListener("pointerup", () => send({ type: "mnote", k, note: n, vel: 0 }), { once: true }); }; ks.append(b); });
     head.append(ks);
   }
-  C.append(head);
-  if (G && G.tracks[k] && G.tracks[k].bs && !isKit(k)) C.append(bsideMod(k));
+  const left = el("div", "chanleft");                    // (Dec 9, Ed: "a better way to tackle this layout"): A and B
+  left.append(head);                                      // stacked in the left column, the engine's pages the right
+  if (hasB) left.append(bsideMod(k));
+  C.append(left);
   const ed = el("div", "mod cyc"), ch = el("div", "cychead");
   const pages = groups.map(([t]) => t === "SOUND" ? "THE " + engName(t2eng) : t);
   let pg = clamp(pages.indexOf(lay.chanPage) >= 0 ? pages.indexOf(lay.chanPage) : groups.findIndex(([t]) => t === lay.chanPage), 0, pages.length - 1);
