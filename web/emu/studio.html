@@ -63,6 +63,7 @@ header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; backg
 .ddm button kbd { color: var(--dim); font: inherit; }
 .ddsel { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 10px; font: 16px var(--head); color: var(--dim); }
 .ddsel select { width: 180px; }
+.ctlrow { flex-wrap: wrap; } .ctlrow .ctlsel { width: 200px; max-width: none; } .ctlrow .btn { padding: 4px 12px; }
 .ddm hr { border: 0; border-top: 2px solid var(--rule); margin: 4px 2px; width: auto; }
 .transport { display: flex; align-items: center; gap: 4px; background: var(--night); border: 3px solid var(--rule); padding: 3px; }
 .transport .btn { min-width: 40px; min-height: 36px; font-size: 20px; }
@@ -577,7 +578,6 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
   <div class="val" title="Swing"><label for="swing">SWING</label><output id="swing">0</output>
     <span style="display:grid"><button class="arr" type="button" data-v="swing" data-d="5" aria-label="More swing">▲</button><button class="arr" type="button" data-v="swing" data-d="-5" aria-label="Less swing">▼</button></span></div>
   <div class="hbreak" aria-hidden="true"></div>
-  <button class="btn midib" type="button" id="midibtn" title="MIDI: plug in a keyboard or pad controller; it plays the picked channel. Click to connect">MIDI</button>
   <button class="btn" type="button" id="brbtn" title="The browser of sounds (F8)">SOUNDS</button>
   <nav class="menus" aria-label="Menus">
     <div class="dd"><button class="btn" type="button" aria-haspopup="true" aria-expanded="false">FILE</button>
@@ -609,6 +609,14 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
         <button type="button" role="menuitem" data-act="vary">Vary the channel's pattern</button>
         <button type="button" role="menuitem" data-act="clear">Clear the channel's pattern</button>
       </div></div>
+    <!-- (Ed, Dec 9: "all midi options under a midi drop down"): the keyboard's state (click: connect), YOUR CONTROLLER, MAP -->
+    <div class="dd"><button class="btn midib" type="button" id="ddmidi" aria-haspopup="true" aria-expanded="false" title="MIDI: your keyboard or controller (connect it, pick it, map it)">MIDI</button>
+      <div class="ddm" role="menu" hidden>
+        <button type="button" role="menuitem" class="midib" id="midibtn" title="MIDI: plug in a keyboard or pad controller; it plays the picked channel. Click to connect">MIDI</button>
+        <hr>
+        <div class="ddsel ctlrow" id="ctlrow">CONTROLLER<span id="ctlat" hidden></span></div>
+      </div>
+    </div>
     <div class="dd"><button class="btn" type="button" aria-haspopup="true" aria-expanded="false">VIEW</button>
       <div class="ddm" role="menu" hidden>
         <button type="button" role="menuitem" data-act="v-rack">Channel rack <kbd>F6</kbd></button>
@@ -861,6 +869,7 @@ import { zip as zipFiles, wav24 } from "../bounce.js";
 import { smfRead, stepsOf } from "../midifile.js";
 import { packSong, unpackSong } from "../worklet.js";
 import { crashLog, crashShow, bootMark, bootOk, resetAppAsk, safeStartOffer } from "../crash.js";
+import { mountControllerUI } from "../spk_controllers.js";
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1421,18 +1430,33 @@ $("mimpform").addEventListener("submit", async (e) => {
 // MIDI channel (felucca_web.c web_midi_sel), its knobs' CCs as the device's. The button says what's going on and asks
 // again on a click; a note lights it. Asked for (quietly) when the Studio switches on
 let midiAccess = null, midiHitT = 0;
-function midiShow(text, cls, tip) { const b = $("midibtn"); b.textContent = text; b.className = "btn midib " + (cls || ""); b.title = tip; }
+function midiShow(text, cls, tip) {
+  const b = $("midibtn"); b.textContent = text; b.className = "midib " + (cls || ""); b.title = tip;
+  const d = $("ddmidi"); d.textContent = cls === "ok" ? "MIDI ●" : "MIDI"; d.className = "btn midib " + (cls || ""); d.title = "MIDI: " + text.toLowerCase() + ". " + tip;
+}
+// YOUR CONTROLLER (Dec 9, spk_controllers.js): its knobs on the picked channel's sound, its pads on DRUMS, its faders the
+// levels, PLAY STOP REC; the rest (the keys, wheels, pedal) on to the device as before
+function midiHit() { $("ddmidi").classList.add("hit"); clearTimeout(midiHitT); midiHitT = setTimeout(() => $("ddmidi").classList.remove("hit"), 120); }
+const CTL = mountControllerUI({ doc: document, after: $("ctlat"), storage: localStorage, toast, act(r) {
+  if (r.do === "cc") { if (leadOn) send({ type: "midi", data: [0xB0, r.cc, r.v] }); else send({ type: "tcc", k: sel, cc: r.cc, v: r.v }); }
+  else if (r.do === "pad") { send({ type: "tnote", k: 0, note: r.note, vel: r.vel }); if (r.vel) midiHit(); }
+  else if (r.do === "level") send({ type: "tcc", k: r.k, cc: 7, v: r.v });
+  else if (r.do === "button" && r.down) { if (r.which === "PLAY") play(); else if (r.which === "STOP") stop(); else if (r.which === "REC") toggleRec(); }
+} });
+function midiMsg(d) {
+  if (d.length >= 2 && d[0] >= 0x80 && d[0] < 0xF0) {
+    const m = [d[0], d[1], d[2] || 0];
+    if (CTL.handle(m)) return;
+    send({ type: "midi", data: m });
+    if ((d[0] & 0xF0) === 0x90 && d[2]) midiHit();
+  }
+}
 function midiBind() {
   if (!midiAccess) return;
   const ins = [...midiAccess.inputs.values()].filter((i) => i.state !== "disconnected");
+  CTL.ports(ins.map((i) => i.name || ""));
   for (const input of ins)
-    input.onmidimessage = (e) => {
-      const d = e.data;
-      if (d.length >= 2 && d[0] >= 0x80 && d[0] < 0xF0) {
-        send({ type: "midi", data: [d[0], d[1], d[2] || 0] });
-        if ((d[0] & 0xF0) === 0x90 && d[2]) { $("midibtn").classList.add("hit"); clearTimeout(midiHitT); midiHitT = setTimeout(() => $("midibtn").classList.remove("hit"), 120); }
-      }
-    };
+    input.onmidimessage = (e) => midiMsg(e.data);
   if (ins.length) midiShow(ins.length > 1 ? `${ins.length} KEYBOARDS` : (ins[0].name || "KEYBOARD").toUpperCase(), "ok",
     "MIDI: " + ins.map((i) => i.name || "a keyboard").join(", ") + " connected. It plays the picked channel (or LEAD).");
   else midiShow("NO KEYBOARD", "warn", "MIDI is allowed, but no keyboard is plugged in (or it's switched off). Plug it in: it's found by itself. Still nothing? Unplug it, plug it back in, then reload.");
@@ -3674,7 +3698,7 @@ const dragging = () => !!document.querySelector(".note[style*=translate], .knob:
 $("go").onclick = switchOn;
 document.addEventListener("visibilitychange", () => send({ type: "visible", on: !document.hidden }));
 addEventListener("resize", () => drawAll());
-window.__studio = { get G() { return G; }, get node() { return node; }, steps, sx, sxReplies, trk: () => trk, sel: () => sel, smp };   // (tests)
+window.__studio = { get G() { return G; }, get node() { return node; }, steps, sx, sxReplies, trk: () => trk, sel: () => sel, smp, midiIn: midiMsg, ctl: CTL };   // (tests)
 </script>
 <div id="arrbar" role="status" hidden><span>ARRANGING: drag a tab along the row, or a chop pad onto another to swap them</span><button class="btn hot" type="button" id="arrdone">DONE</button></div>
 </body>

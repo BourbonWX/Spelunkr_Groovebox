@@ -3174,6 +3174,23 @@ EXPORT void web_m_note(uint32_t k, uint32_t note, uint32_t vel)
     midi_note_event(0u, note & 127u, vel & 127u);
     song.g[G_ROUTE] = r;
 }
+/* (Dec 9) a controller's pads and faders on a track of their own, the picked one left as it is (spk_controllers.js:
+ * the pads play DRUMS whatever the keys play): a note as MIDI channel 9 + k plays it under ROUT CH 9-12 for the moment
+ * (midi_base 8; played, held and let go, recorded under REC as any MIDI note), and a CC as the standard CC map's */
+EXPORT void web_trk_note(uint32_t k, uint32_t note, uint32_t vel)
+{
+    int16_t r = song.g[G_ROUTE];
+    if (k >= NPART)
+        return;
+    song.g[G_ROUTE] = 3;                                  /* (base 8: channel 8 + k is track k) */
+    midi_note_event(8u + k, note & 127u, vel & 127u);
+    song.g[G_ROUTE] = r;
+}
+EXPORT void web_trk_cc(uint32_t k, uint32_t cc, uint32_t v)
+{
+    if (k < NPART)
+        midi_cc_map(&trk[k], cc & 127u, v & 127u);
+}
 EXPORT void web_m_transport(uint32_t v) { if (v == 1u || v == 2u) transport_req = (uint8_t)v; }
 /* /studio's JAM: the FX layer's knob macros as pads (Ed, Nov 30: "Stutter Tunnel Jump"): 0 STUTTER, 1 TUNNEL, 2 JUMP
  * (perform.c mk_a, 0..100), 3 CRUSH (perf_k[1]); the page lets each go back to 0 */

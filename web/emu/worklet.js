@@ -424,6 +424,8 @@ if (typeof registerProcessor === "function") {
         this.port.postMessage(out);
       } else if (m.type === "leadnote") { if (ex.web_lead_note) ex.web_lead_note(m.note, m.vel);
       } else if (m.type === "mnote") { if (ex.web_m_note) ex.web_m_note(m.k, m.note, m.vel);
+      } else if (m.type === "tnote") { if (ex.web_trk_note) ex.web_trk_note(m.k, m.note, m.vel);   // (Dec 9: a controller's pads, faders)
+      } else if (m.type === "tcc") { if (ex.web_trk_cc) ex.web_trk_cc(m.k, m.cc, m.v);
       } else if (m.type === "mtransport") { if (ex.web_m_transport) ex.web_m_transport(m.v);
       } else if (m.type === "bside") {               // (Dec 9) the Studio's B SIDE: on, a value, a sound
         if (m.op === "on" && ex.web_bside) ex.web_bside(m.k, m.on ? 1 : 0);

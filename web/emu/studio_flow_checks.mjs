@@ -53,6 +53,19 @@ const bt = p.locator('#blist .eng[data-e="24"] li button').first(); await p.loca
 const want2 = await bt.textContent(); await bt.click(); await sleep(900);
 const bs = await p.evaluate(() => __studio.G.tracks[1].bs), a = await p.evaluate(() => __studio.G.tracks[1].sound);
 ok(bs[4] === "FM" && bs[5] === want2 && a !== want2, `the browser's sound went on B (${bs[4]} ${bs[5]}), A stays ${a}`);
+// YOUR CONTROLLER (Dec 9): the dropdown, a pad on DRUMS with SYNTH 1 picked, MAP's HEARD and TEACH
+await p.click("#ddmidi"); await sleep(200);                    // (everything MIDI under its menu)
+ok(await p.locator("#midibtn").isVisible() && await p.locator(".ctlsel").first().isVisible(), "MIDI menu: the keyboard's state, CONTROLLER, MAP");
+await p.selectOption(".ctlsel >> nth=0", "mpkminiplus2"); await sleep(300);
+const selC = await p.evaluate(() => __studio.sel());
+await p.evaluate(() => __studio.midiIn([0x99, 36, 110])); await sleep(80); await p.evaluate(() => __studio.midiIn([0x89, 36, 0])); await sleep(200);
+ok((await p.evaluate(() => __studio.sel())) === selC, "a controller's pad plays DRUMS, the picked channel stays " + selC);
+await p.click("#ctlrow >> text=MAP"); await sleep(300);
+await p.evaluate(() => __studio.midiIn([0xB0, 70, 40])); await sleep(150);
+ok((await p.textContent(".ctlheard")).startsWith("CC 70 = 40"), "MAP: HEARD " + await p.textContent(".ctlheard"));
+await p.locator('.ctldlg tr[data-key="k1"] button').click(); await p.evaluate(() => __studio.midiIn([0xB0, 30, 64])); await sleep(150);
+ok((await p.textContent('.ctldlg tr[data-key="k1"] .ctlsrc')).startsWith("CC 30"), "MAP: TEACH knob 2 -> CC 30");
+await p.locator(".ctldlg .ctlreset").click(); await p.locator(".ctldlg .ctldone").click(); await sleep(150);
 ok(errs.length === 0, "no page errors " + errs.join(" | "));
 await b.close();
 console.log(fails ? `studio flow: ${fails} FAILED` : "studio flow: all ok");

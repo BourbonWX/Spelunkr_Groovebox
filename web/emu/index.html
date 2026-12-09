@@ -165,7 +165,12 @@ header nav .ddm .ddi.on { background: var(--rec); color: var(--night); } .ddi.on
 .songbar .sbchk.off { opacity: .45; }
 #taptempo.hot { background: var(--yellow); color: var(--night); }
 #midibtn.ok { background: var(--panel); color: #fff; } #midibtn.warn { background: var(--orange); color: var(--night); }
-#midibtn.hit { background: var(--yellow); color: var(--night); }
+#midibtn.hit, #ddmidi.hit { background: var(--yellow); color: var(--night); }
+#ddmidi.ok { border-color: var(--yellow); } #ddmidi.warn { background: var(--orange); color: var(--night); }
+.midim { min-width: 430px; }
+.midim .midirow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 4px 6px; }
+.midim .midirow > b { font: 15px var(--head, sans-serif); color: var(--soft); min-width: 7.5em; letter-spacing: .04em; }
+.midim .ctlsel { max-width: 15em; }
 
 main { max-width: 1480px; margin: 0 auto; padding: 16px 20px 16px; display: flex; flex-direction: column; gap: 16px; }
 /* the panels (Ed, Nov 23: "the sample above the tracks nestled under the menu with the tracks spanning the length of
@@ -1710,6 +1715,17 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
         <button class="btn ddi" id="midiout" type="button" role="menuitem" title="The song (or the pattern) as a MIDI file: every track's notes, for a DAW">EXPORT MIDI<small>the notes, for a DAW</small></button>
         <label class="btn ddi" role="menuitem" tabindex="0" id="midiinlab" title="A MIDI file's notes into the picked track's pattern"><input type="file" id="midiin" accept=".mid,.midi,audio/midi,audio/x-midi" hidden>IMPORT MIDI<small>a .mid into the picked track</small></label>
       </div>
+    <!-- (Ed, Dec 9: "all midi options under a midi drop down"): the keyboard's state (click: connect), what it plays,
+         YOUR CONTROLLER and its MAP, LEARN -->
+    <div class="dd">
+      <button class="btn ddbtn" id="ddmidi" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="ddmidim">MIDI <i aria-hidden="true">&#9662;</i></button>
+      <div class="ddm midim" id="ddmidim" role="menu" aria-label="MIDI" hidden>
+        <div class="midirow"><b>KEYBOARD</b><button class="btn" id="midibtn" type="button">CONNECT</button></div>
+        <div class="midirow"><b>PLAYS</b><select id="midiroute" aria-label="What a MIDI keyboard plays"><option value="1">the picked track</option><option value="0">by channel</option></select></div>
+        <div class="midirow"><b>CONTROLLER</b><span id="ctlat" hidden></span></div>
+        <div class="midirow"><b>YOUR OWN</b><button class="btn" id="midilearn" type="button" aria-pressed="false">LEARN</button></div>
+      </div>
+    </div>
     </div>
     <div class="dd">
       <button class="btn ddbtn" id="ddhelp" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="ddhelpm">HELP <i aria-hidden="true">&#9662;</i></button>
@@ -1736,9 +1752,6 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
   <span class="sb"><b>KEY</b><select id="keyroot" aria-label="The key's note"></select><select id="keyscale" aria-label="The scale"></select>
     <label class="sbchk"><input type="checkbox" id="keysnap"> keys stay in key</label></span>
   <span class="sb" id="jamsb"><b>JAM</b><button class="btn" id="jamrec" type="button" aria-pressed="false"><span class="jt">&#9679; JAM REC</span></button><button class="btn" id="jamkeep" type="button" disabled><span class="jt">KEEP THAT</span></button></span>
-  <span class="sb"><b>MIDI</b><button class="btn" id="midibtn" type="button">CONNECT</button>
-    <select id="midiroute" aria-label="What a MIDI keyboard plays"><option value="1">plays the picked track</option><option value="0">by channel</option></select>
-    <button class="btn" id="midilearn" type="button" aria-pressed="false">LEARN</button></span>
   <span class="sb mlbar" id="mlbar" hidden><span id="mlstat"></span><button class="btn quiet" id="mlclear" type="button">CLEAR ALL</button><button class="btn" id="mldone" type="button">DONE</button></span>
 </div>
 
@@ -2122,6 +2135,7 @@ import { wav24, zip } from "./bounce.js";
 import * as SPK from "./spk_samples.js";
 import { PROJ_FORMAT, PROJ_MAX, projSign, projVerify, projChecked, stamp, download as projDownload } from "./project.js";
 import { smfRead, stepsOf } from "./midifile.js";
+import { mountControllerUI } from "./spk_controllers.js";
 import { crashLog, crashShow, bootMark, bootOk, resetAppAsk, safeStartOffer, APP_KEYS } from "./crash.js";
 const $ = (id) => document.getElementById(id);
 const STORE = "spelunkr-groovebox-flash", POWER = "spelunkr-groovebox-power";
@@ -3383,19 +3397,34 @@ let midiAccess = null, midiHitT = 0;
 function midiShow(text, cls, tip) {
   const b = $("midibtn");
   b.textContent = text; b.className = "btn " + (cls || ""); b.dataset.tip = tip;
+  $("ddmidi").classList.toggle("ok", cls === "ok"); $("ddmidi").classList.toggle("warn", cls === "warn");
 }
+// YOUR CONTROLLER (Dec 9, spk_controllers.js, as the Studio's): after MIDI LEARN (a control learned here wins), its
+// knobs on the picked track's sound, its pads on DRUMS, its faders the levels, PLAY STOP REC; the rest on to the device
+const CTL = mountControllerUI({ doc: document, after: $("ctlat"), storage: localStorage, toast: (t) => midiShow(t, "ok", t), act(r) {
+  if (r.do === "cc") { if (G && G.sel < 5) send({ type: "tcc", k: G.sel, cc: r.cc, v: r.v }); else send({ type: "midi", data: [0xB0, r.cc, r.v] }); }
+  else if (r.do === "pad") send({ type: "tnote", k: 0, note: r.note, vel: r.vel });
+  else if (r.do === "level") send({ type: "tcc", k: r.k, cc: 7, v: r.v });
+  else if (r.do === "button" && r.down) {
+    if (r.which === "PLAY") tapButton(B.PLAY);
+    else if (r.which === "STOP") { if (G && G.play) tapButton(B.PLAY); }
+    else if (r.which === "REC") tapButton(B.REC);
+  }
+} });
 function midiBind() {
   if (!midiAccess) return;
   const ins = [...midiAccess.inputs.values()].filter((i) => i.state !== "disconnected");
+  CTL.ports(ins.map((i) => i.name || ""));
   for (const input of ins)
     input.onmidimessage = (e) => {
       const d = e.data;
       if (d.length >= 2 && d[0] >= 0x80 && d[0] < 0xF0) {
         if (mlMidi(d)) return;                            // (MIDI LEARN: being learned, or a learned control's)
+        if (CTL.handle([d[0], d[1], d[2] || 0])) return;   // (YOUR CONTROLLER: a knob, a pad, a fader, a button of its)
         send({ type: "midi", data: [d[0], d[1], d[2] || 0] });
         if ((d[0] & 0xF0) === 0x90 && d[2]) {             // (a note: the button lights)
-          $("midibtn").classList.add("hit"); clearTimeout(midiHitT);
-          midiHitT = setTimeout(() => $("midibtn").classList.remove("hit"), 120);
+          $("midibtn").classList.add("hit"); $("ddmidi").classList.add("hit"); clearTimeout(midiHitT);
+          midiHitT = setTimeout(() => { $("midibtn").classList.remove("hit"); $("ddmidi").classList.remove("hit"); }, 120);
         }
       }
     };
@@ -3514,7 +3543,7 @@ function mlChoose(key) {
   const h = mlHost(key); if (h) h.classList.add("mlpick");
   mlStat(`${mlName(mlPick)}: now move a knob or press a pad on your controller.`);
 }
-$("midilearn").addEventListener("click", () => mlSet(!mlOn));
+$("midilearn").addEventListener("click", () => { ddClose(); mlSet(!mlOn); });
 $("mldone").addEventListener("click", () => mlSet(false));
 $("mlclear").addEventListener("click", () => { mlMap = []; mlSave(); mlBadges(); mlStat("Every link cleared. Click a control, then move a knob."); });
 addEventListener("keydown", (e) => { if (mlOn && e.key === "Escape") mlSet(false); }, true);
@@ -6506,8 +6535,9 @@ const POPTIPS = {
       + "Tap <kbd>EFFECTS</kbd> again for the next page. On <kbd>JAM PADS</kbd> the same button turns the keys into glitches instead." },
   jamkeep: { t: "KEEP THAT JAM", el: "#jamsb", on: (g) => g.play && g.jam && g.jam.tk > 0, x: () => "Everything you play over the song is remembered: keys, pads, FX, faders. "
       + "Liked it? <kbd>KEEP THAT</kbd> makes it part of the song, played back every time and shared with it. <kbd>JAM REC</kbd> keeps every jam by itself." },
-  midi: { t: "YOUR MIDI KEYBOARD", el: () => $("midilearn").closest(".sb"), x: () => "Found it: play it and it plays the picked track. "
-      + "Got knobs or faders on it? <kbd>LEARN</kbd>, click anything on the page, then move a knob: linked." },
+  midi: { t: "YOUR MIDI KEYBOARD", el: () => $("ddmidi"), x: () => "Found it: play it and it plays the picked track. "
+      + "Everything MIDI is under <kbd>MIDI</kbd>: pick your controller there (its knobs, pads and faders work at once), "
+      + "or <kbd>LEARN</kbd>, click anything on the page, then move a knob: linked." },
 };
 let tipNow = null, tipSeen = {}, tipsOn2 = true, tipWait = 0;
 try { tipSeen = JSON.parse(localStorage.getItem(TIPKEY) || "{}") || {}; tipsOn2 = localStorage.getItem(TIPOFFKEY) !== "off"; } catch {}
@@ -6647,7 +6677,7 @@ function ddOpen(d, focus) {
   m.hidden = false; d.querySelector(".ddbtn").setAttribute("aria-expanded", "true");
   m.classList.remove("right");
   if (m.getBoundingClientRect().right > innerWidth - 8) m.classList.add("right");
-  if (focus) m.querySelector(".ddi").focus();
+  if (focus) (m.querySelector(".ddi") || m.querySelector("button, select")).focus();
 }
 const ddItems = (d) => [...d.querySelectorAll(".ddi")];
 for (const d of document.querySelectorAll(".dd")) {
@@ -6659,7 +6689,7 @@ for (const d of document.querySelectorAll(".dd")) {
   m.addEventListener("click", (e) => { if (e.target.closest(".ddi")) ddClose(); });
   m.addEventListener("keydown", (e) => {
     const it = ddItems(d), k = it.indexOf(document.activeElement);
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); it[(k + (e.key === "ArrowDown" ? 1 : it.length - 1)) % it.length].focus(); }
+    if ((e.key === "ArrowDown" || e.key === "ArrowUp") && it.length && !/SELECT/.test(e.target.tagName)) { e.preventDefault(); it[(k + (e.key === "ArrowDown" ? 1 : it.length - 1)) % it.length].focus(); }
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); ddClose(); b.focus(); }
     else if (e.key === "Tab") ddClose();
     else if ((e.key === "Enter" || e.key === " ") && e.target.tagName === "LABEL") { e.preventDefault(); e.target.click(); }
