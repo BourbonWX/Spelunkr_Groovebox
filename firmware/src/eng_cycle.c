@@ -217,19 +217,20 @@ enum { CKM_NOISE, CKM_FM, CKM_CHIP, CKM_COMB, CKM_BLOOP, CKM_N };
 #define CKM_TR9 (CKM_ALL + 1)
 #define CKM_LINN (CKM_ALL + 2)
 #define CKM_PING (CKM_ALL + 3)
-#define CKM_END (CKM_ALL + 4)
+#define CKM_TR89 (CKM_ALL + 4)                    /* (Dec 9, Ed: SHIBUYA 84 "a medium point between the 808 and 909") */
+#define CKM_END (CKM_ALL + 5)
 #if SPK_NU
 static const char *const N_CK_MODEL[] = {"NOISE", "FM", "CHIP", "COMB", "BLOOP", FK_SET_NAMES_OLD, spk_name[0], spk_name[1],
                                          spk_name[2], spk_name[3], spk_name[4], spk_name[5], spk_name[6], spk_name[7],
 #if FK_NSET > FK_NOLD
                                          FK_SET_NAMES_NEW,
 #endif
-                                         "808", "909", "LINN", "PING",   /* (Dec 7: CKM_TR8 ..) */
+                                         "808", "909", "LINN", "PING", "8/9",   /* (Dec 7: CKM_TR8 ..; Dec 9: 8/9) */
                                          0};   /* (Nov 29: the sets past the first eight after the user kits, so a
                                                 * song's user kits keep their MODEL numbers) */
 _Static_assert(SPK_NU == 8, "N_CK_MODEL names 8 user kits");
 #else
-static const char *const N_CK_MODEL[] = {"NOISE", "FM", "CHIP", "COMB", "BLOOP", FK_SET_NAMES_INIT, "808", "909", "LINN", "PING", 0};
+static const char *const N_CK_MODEL[] = {"NOISE", "FM", "CHIP", "COMB", "BLOOP", FK_SET_NAMES_INIT, "808", "909", "LINN", "PING", "8/9", 0};
 #endif
 /* the built-in sampled set MODEL m plays (0-based, spk_kits.h's order), -1: none (a model, a user kit) */
 static int32_t fk_set_of(int32_t m)
@@ -641,7 +642,9 @@ static void ck_note_on(track_t *t, voice_t *v)
         lane = sl;                                        /* (the slot: its values, its line, its mute) */
     }
     if (dofs >= 120)                                      /* an open hat (120) or a cymbal (121): OPEN's length */
-        dofs = 12 + clamp(p[P_E3], 0, 127) * 48 / 127 + (dofs == 121 ? 12 : 0);   /* x2 .. x32 */
+        dofs = 12 + clamp(p[P_E3], 0, 127) * 48 / 127 + (dofs == 121 ? 12 : 0) +   /* x2 .. x32 */
+               (dofs == 121 && ck_model(p, lane) >= CKM_TR8 && ck_model(p, lane) != CKM_PING ?   /* (Dec 9: the 808 909 LINN */
+                (gmn ? gmn : v->note) == 51u || (gmn ? gmn : v->note) == 59u ? 18 : 24 : 0);   /* crash rings x4, a ride x2.8) */
     v->s[0] = (int32_t)(lane | ((((uint32_t)g[0] ^ lane) & 3u) << 2) | (gmn << 8));
     if (lane == CK_KICK && t == &trk[0])
         duck_kick();                                      /* (the INSERT's DUCK on the other tracks: core.h) */
@@ -893,7 +896,7 @@ static const ck_kit_t CK_KITS[] = {
     {{{64, 127, 0, 0, 0, 127, CK_NEWSET(2)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(2)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(2)}, {64, 127, 0, 0, 0, 127, CK_NEWSET(2)}}},   /* GM KIT (Nov 30: FluidR3's standard kit) */
     /* Spelunkr (Dec 7 2026): ChipWave 0.5's cookbook kits (Ed's "DSP & Preset Cookbook", kits 11..16) on the 808 909 LINN PING models
      * (eng_cwdrums.c); PITCH from the guide's Hz (0.375 st a step: kick 64 = 49 Hz, snare 64 = 165 Hz, perc 64 = 294 Hz) */
-    {{{67, 70, 26, 127, 30, 127, CKM_LINN}, {72, 72, 26, 0, 30, 112, CKM_LINN}, {66, 30, 0, 0, 10, 84, CKM_LINN}, {72, 60, 26, 30, 30, 100, CKM_LINN}}},   /* SHIBUYA 84: the LinnDrum, N = 2 */
+    {{{65, 88, 75, 114, 45, 127, CKM_TR89}, {69, 64, 35, 45, 65, 111, CKM_TR89}, {65, 32, 80, 0, 57, 85, CKM_TR89}, {67, 67, 64, 75, 64, 104, CKM_TR89}}},   /* SHIBUYA 84 (Dec 9, Ed: "a medium point between the 808 and 909"): 8/9, each value halfway between HARAJUKU's and MACROSS CLUB's (it was the LinnDrum) */
     {{{68, 76, 80, 127, 70, 127, CKM_TR9}, {69, 66, 60, 50, 70, 110, CKM_TR9}, {66, 34, 90, 0, 64, 86, CKM_TR9}, {64, 64, 64, 70, 64, 104, CKM_TR9}}},   /* MACROSS CLUB: the 909 */
     {{{59, 92, 76, 110, 60, 127, CKM_LINN}, {60, 58, 60, 0, 90, 112, CKM_PING}, {64, 26, 40, 0, 0, 76, CKM_PING}, {58, 60, 102, 40, 80, 100, CKM_LINN}}},    /* DUSTY SP-404: Linn N = 4, DR-55 */
     {{{61, 100, 70, 100, 20, 127, CKM_TR8}, {68, 62, 10, 40, 60, 112, CKM_TR8}, {64, 30, 70, 0, 50, 84, CKM_TR8}, {70, 70, 64, 80, 64, 104, CKM_TR8}}},  /* HARAJUKU: the 808 */
@@ -980,7 +983,7 @@ static const preset_t CK_PRESETS[] = {
     {"CLUB 909", {0, 0, 0, 64, 0, 90, 0, 4}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 10), PAT(12)},   /* 48 (Nov 29) */
     {"BREAKS", {0, 0, 0, 64, 0, 90, 0, 6}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 12), PAT(12)},     /* 49 */
     {"GM KIT", {0, 0, 0, 64, 0, 90, 0, 0}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 14), PAT(12)},     /* 50 (Nov 30) */
-    {"SHIBUYA 84", {0, 0, 0, 90, 20, 90, 20, 10}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 30), PAT(12)},     /* 51.. (Dec 7: ChipWave 0.5's) */
+    {"SHIBUYA 84", {0, 0, 0, 98, 30, 88, 20, 9}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 18), PAT(12)},     /* 51.. (Dec 7: ChipWave 0.5's) */
     {"MACROSS CLUB", {0, 0, 0, 95, 30, 85, 30, 8}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 16), PAT(12)},
     {"DUSTY SP-404", {0, 0, 0, 70, 10, 80, 30, 16}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 20), PAT(12)},
     {"HARAJUKU", {0, 0, 0, 100, 30, 90, 10, 10}, {0, 100, 127, 100}, 0, 0, FX(0, 0, 0, 20), PAT(12)},

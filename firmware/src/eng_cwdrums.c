@@ -1,20 +1,21 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * ChipWave Tracker 0.5 (Dec 7 2026; Ed's "Pure Algorithmic Drum Synthesis for M-VAVE FM-1" and "DSP & Preset Cookbook";
- * he chose new kit MODELs, so any kit lane and PERC can use them): four models for the kit (eng_cycle.c), included
+ * he chose new kit MODELs, so any kit lane and PERC can use them): five models (8/9 Dec 9) for the kit (eng_cycle.c), included
  * before ck_model_render. Each renders a lane's hit by the note (clap 39, rim 37, cowbell 56, clave 75 on the PERC
  * lane; the hats' and cymbals' lengths are the kit's, DECAY and OPEN).
  *   808 / 909  KICK a phase-locked sine, two pitch envelopes (the beater's snap, SWEEP how far, then the body's settle),
  *              a 1.5 ms click (COLOR), the parallel drive (SHAPE: x1.2 .. x3.5, 909 blends more); SNARE two sines at
  *              1 : 1.83 dipping in pitch (SWEEP), their own faster decays, the wires 4 ms late through a high-pass
- *              (COLOR its corner) and a band (909 more of it), SHAPE body <-> wires; HAT six squares at 205.3 .. 800 Hz
- *              (x the pitch; SHAPE spreads them) -> a 7 kHz band-pass -> an 8.5 kHz high-pass (COLOR: the band's ring
- *              <-> the high-pass's air); PERC toms (a sine falling, SWEEP), the clap (three 10 ms taps then the tail
+ *              (COLOR its corner) and a band (909 more of it), SHAPE body <-> wires; the HATS and CYMBALS (Dec 9:
+ *              see the hat lane below, each machine its own); PERC toms (a sine falling, SWEEP), the clap (three 10 ms taps then the tail
  *              through a 1.25 kHz band-pass: COLOR moves it, SHAPE the tail), the cowbell (two squares 1 : 1.48 through a
  *              2.6 kHz band-pass), the rim and clave (a pinged resonator)
  *   LINN       the LinnDrum without its EPROM: a 1 : 1.414 FM stick on a shell (the kick sweeps 3.2x down in ~28 ms,
- *              SWEEP how far), the snare's room noise 5 ms late and gated, the hats the 808's bank; all of it held for
+ *              SWEEP how far), the snare's room noise 5 ms late and gated (the hats: below); all of it held for
  *              N samples (COLOR: N 1 .. 6, the variable clock's alias), its bits dropped (SHAPE: the grit), then the
  *              CEM3320's low-pass (two one-poles, by lane)
+ *   8/9        (Dec 9: SHIBUYA 84's) halfway between the 808 and the 909: every value the two differ in at its middle
+ *              (CWD_MX), the hats the 808's circuit with the 909's noise in its source, held to 7 bits
  *   PING       the DR-55 / Dr. Beat: a 0.8 ms pulse into a band-pass of Q 18 .. 35 (COLOR) that rings at the pitch; the
  *              snare that ring under a burst of noise (SHAPE), the hat a ticking high-passed noise, the clap the 808's
  * State: the kit's five words (ph0 ph1 f2 flt nz) and ph2, the samples since the hit (65536 at most). The amplitude a
@@ -36,9 +37,27 @@ static inline int32_t cwd_svf(int32_t in, const int32_t *c, int32_t *ic1, int32_
     *hp = in - (c[0] * (v1 >> 1) >> 14) - v2;
     return v1;
 }
-static const int32_t CWD_BP7K[4] = {23406, 19441, 10587, 5765};   /* 7 kHz, Q 1.4 */
-static const int32_t CWD_HP8K5[4] = {43691, 13640, 9443, 6537};   /* 8.5 kHz, Q 0.75 */
 static const int32_t CWD_BPCOW[4] = {16384, 29029, 5439, 1019};   /* 2.6 kHz, Q 2 */
+/* Dec 9 (the hats and cymbals again): the 808's two bands (3.44 kHz, 7.1 kHz), the high-passes after them, and the
+ * bands the 909's and the LinnDrum's sampled cymbals are drawn with (Q15 k a1 a2 a3, as above) */
+static const int32_t CWD_BP3K4[4] = {20480, 26884, 6723, 1681};   /* 3.44 kHz, Q 1.6: the 808 cymbal's low band */
+static const int32_t CWD_BP7K1[4] = {20480, 19825, 10980, 6081};  /* 7.1 kHz, Q 1.6: its high band, the hats' */
+static const int32_t CWD_HP7K[4] = {46811, 15795, 8602, 4684};    /* 7 kHz high-pass, Q 0.7 */
+static const int32_t CWD_HP9K[4] = {46811, 12492, 9323, 6958};    /* 9 kHz */
+static const int32_t CWD_HP6K[4] = {46811, 17634, 8033, 3659};    /* 6 kHz */
+static const int32_t CWD_BP5K[4] = {40960, 20435, 7603, 2829};    /* 5 kHz, Q 0.8: a crash's body */
+static const int32_t CWD_BP8K[4] = {27307, 16850, 10798, 6920};   /* 8 kHz, Q 1.2: a hat's sheen */
+static const int32_t CWD_BP6K5[4] = {6554, 24289, 12126, 6054};   /* 6.5 kHz, Q 5: the 909 ride's ping */
+static const int32_t CWD_BP4K2[4] = {4681, 28764, 8872, 2737};    /* 4.2 kHz, Q 7: the Linn ride's bell */
+/* white noise from the sample counter (no state: a sampled cymbal is the same every hit, as on the machines) */
+static inline int32_t cwd_wn(uint32_t k)
+{
+    k *= 2654435761u;
+    k ^= k >> 15;
+    k *= 0x2C1B3C6Du;
+    k ^= k >> 12;
+    return (int32_t)k >> 16;
+}
 /* the 808's six squares, relative to 800 Hz (x 1024) */
 static const uint16_t CWD_HATR[6] = {263, 390, 473, 669, 691, 1024};
 /* a Chamberlin band-pass at f Hz (fc Q12 = 2 sin(pi f / FS)), 1 / Q in d (Q12) */
@@ -71,7 +90,8 @@ static void cwd_render(uint32_t model, uint32_t lane, uint32_t note, track_t *t,
 {
     uint32_t i, ph0 = *pph0, ph1 = *pph1, nz = *pnz;
     int32_t f2 = *pf2, flt = *pflt;
-    int x9 = model == CKM_TR9;
+    int32_t mx = model == CKM_TR9 ? 32767 : model == CKM_TR89 ? 16384 : 0;   /* (808 0 .. 909 1, Q15; 8/9 halfway) */
+#define CWD_MX(a8, a9) ((a8) + (((a9) - (a8)) * mx >> 15))
     if (lane == CK_PERC && note == 39u)                   /* every model's clap: three taps, then the tail */
         goto clap;
     if (lane == CK_PERC && note == 56u)
@@ -106,26 +126,106 @@ static void cwd_render(uint32_t model, uint32_t lane, uint32_t note, track_t *t,
         }
         goto done;
     }
+    if (lane == CK_HAT) {
+        /* Dec 9 (Ed: "another stab at the cymbal sounds for HARAJUKU, MACROSS CLUB, and SHIBUYA 84"): each machine its
+         * own hats and cymbals, by the note (a ride 51 59, a crash 49 52 55 57, else a hat: closed, pedal, open, the
+         * shakers), the filters' memories cleared at the hit (they took the random noise seed before: a thump under
+         * every hat). OPEN's length is the hit's (a); each band below has its own fall inside it.
+         *   808   the six squares (SHAPE spreads them) -> the 7.1 kHz band -> a 7 kHz high-pass (COLOR down: more of the
+         *         band's ring); the cymbal the 808's way: the 3.44 kHz band short, the 7.1 kHz band longer, its
+         *         high-pass the whole length (COLOR the TONE: low <-> high); the ride (none on the 808): the high
+         *         band's ring, hardly any low
+         *   909   its 6-bit samples: noise over the squares, a 9 kHz high-pass and the 8 kHz sheen (COLOR); a crash
+         *         noise through a wide 5 kHz body under a 7 kHz high-pass, swelling 4 ms; a ride the squares ringing
+         *         a Q-5 band at 6.5 kHz over a hiss; then held to 6 bits (32 steps a side) before the level, as its DAC
+         *   LINN  its 8-bit companded samples: noise and the squares, a 7 kHz high-pass, the crash a 5 kHz body, the
+         *         ride a 4.2 kHz bell over a hiss; the source held N samples (COLOR: N 1 .. 6, its clock), then
+         *         companded (a step that grows with the level; SHAPE drops more bits) */
+        int ride = note == 51u || note == 59u, crash = note == 49u || note == 52u || note == 55u || note == 57u;
+        uint32_t meta[6], j, sd = model == CKM_TR8 || model == CKM_TR89 ? 820u + (uint32_t)shp * 3u : 1024u, sn = note * 7919u;
+        uint32_t hold = model == CKM_LINN ? 1u + (uint32_t)col * 5u / 127u : 1u;
+        int32_t s1 = f2, s2 = flt, s3 = (int32_t)ph1, s4 = (int32_t)nz, tone = model == CKM_LINN ? 64 : col;
+        int32_t og = model == CKM_TR8 ? (crash ? 160 : ride ? 72 : 128) : model == CKM_TR9 ? (crash ? 51 : ride ? 64 : 42) :
+                     model == CKM_TR89 ? (crash ? 46 : ride ? 25 : 43) :
+                     (crash ? 45 : ride ? 64 : 72);       /* (x64: measured, the first 50 ms of each alike) */
+        if (!ph2) {                                       /* (a new hit: the filters from rest) */
+            s1 = s2 = s3 = s4 = 0;
+            ph0 = 0;
+        }
+        for (j = 0; j < 6u; j++)
+            meta[j] = ((inc >> 10) * CWD_HATR[j] >> 10) * sd;
+        for (i = 0; i < n; i++) {
+            int32_t a = (a0 + da * (int32_t)i) >> 15, m6, w, o, x, b1, b2, h1, h2;
+            uint32_t k = ph2 + i, kk = ph0 + i, kh = kk - kk % hold;
+            m6 = cwd_metal(kh + 997u, meta) >> 1;        /* (+-16383; from 997 samples in: the six out of step, as
+                                                           * free-running oscillators are, not one edge all together) */
+            w = cwd_wn(kh + sn) >> 1;
+            if (model == CKM_TR89)                        /* 8/9: the 808's circuit, the 909's noise in its source */
+                m6 = (m6 >> 1) + (w >> 1) + (w >> 3);
+            if (model == CKM_TR8 || model == CKM_TR89) {
+                if (crash || ride) {
+                    int32_t el = cwd_fall(k, ride ? 2600u : 5500u), em = cwd_fall(k, ride ? 40000u : 22000u);
+                    b1 = cwd_svf(m6, CWD_BP3K4, &s1, &s2, &h1);
+                    b2 = cwd_svf(m6, CWD_BP7K1, &s3, &s4, &h2);
+                    o = (((b1 * el) >> 15) * ((ride ? 30 : 100) - tone / 2) >> 6) + (((b2 * em) >> 15) * (ride ? 150 : 90) >> 6) +
+                        (h2 * (40 + tone) >> 6);
+                } else {
+                    b1 = cwd_svf(m6, CWD_BP7K1, &s1, &s2, &h1);
+                    (void)cwd_svf(b1, CWD_HP7K, &s3, &s4, &h2);
+                    o = h2 * 5 + ((b1 * (127 - tone)) >> 6);
+                }
+                o = cwd_clip(o, 4096, 0);                 /* (the 808's VCA and its mixer: a little round) */
+                if (model == CKM_TR89)                    /* (half the 909's 6 bits: 7) */
+                    o = (clamp(o, -32767, 32767) >> 9) << 9;
+            } else {
+                if (ride) {                               /* the squares ringing a narrow band, over a hiss */
+                    int32_t ep = 12000 + (cwd_fall(k, 1500u) >> 1);
+                    b1 = cwd_svf(m6 >> 1, model == CKM_TR9 ? CWD_BP6K5 : CWD_BP4K2, &s1, &s2, &h1);
+                    b2 = cwd_svf(w, CWD_HP9K, &s3, &s4, &h2);
+                    o = ((b1 * ep) >> 13) + (((b2 + (h2 >> 2)) * (model == CKM_TR9 ? 13 : 12)) >> 5);
+                } else if (crash) {                       /* noise and a little metal: a wide body under the air */
+                    x = w + (m6 >> 2);
+                    b1 = cwd_svf(x, CWD_BP5K, &s1, &s2, &h1);
+                    b2 = cwd_svf(x, model == CKM_TR9 ? CWD_HP7K : CWD_HP6K, &s3, &s4, &h2);
+                    b1 = (b1 * (k < 176u ? (int32_t)k * 186 : 32767)) >> 15;   /* (the body swells 4 ms) */
+                    o = model == CKM_TR9 ? b1 + b2 + (h2 >> 1) : b1 * 2 + b2 + (h2 >> 2);   /* (the Linn's a real crash: more body) */
+                } else {                                  /* a hat: noise over the squares, high-passed, a sheen */
+                    x = model == CKM_TR9 ? w + (m6 >> 1) : (w * 3 >> 2) + (m6 >> 1);
+                    b1 = cwd_svf(x, model == CKM_TR9 ? CWD_HP9K : CWD_HP7K, &s1, &s2, &h1);
+                    b2 = cwd_svf(x, CWD_BP8K, &s3, &s4, &h2);
+                    o = b1 + (h1 >> 1) + ((b2 * (model == CKM_TR9 ? tone : 64)) >> 6);   /* (the corner's band: the top rolled off) */
+                }
+                o = clamp(o, -32767, 32767);
+                if (model == CKM_TR9)                     /* 6 bits, the level after */
+                    o = (o >> 10) << 10;
+                else {                                    /* 8 bits companded: the step grows with the level */
+                    int32_t mg = o < 0 ? -o : o, sh = (mg > 16384 ? 9 : mg > 4096 ? 7 : mg > 1024 ? 5 : 3) + shp * 3 / 127;
+                    mg = (mg >> sh) << sh;
+                    o = o < 0 ? -mg : mg;
+                }
+            }
+            o = (o * og) >> 6;                            /* (the three machines' hats and cymbals: one loudness) */
+            if (k < (crash || ride ? 132u : 31u))       /* (the onset: 0.7 ms a hat, 3 a cymbal; a stick on metal is no step) */
+                o = o * (int32_t)k / (crash || ride ? 132 : 31);
+            y[i] = (clamp(o, -32767, 32767) * a) >> 15;
+        }
+        ph0 += n;
+        f2 = s1;
+        flt = s2;
+        ph1 = (uint32_t)s3;
+        nz = (uint32_t)s4;
+        goto done;
+    }
     if (model == CKM_LINN) {
         uint32_t hold = 1u + (uint32_t)col * 5u / 127u, q = 2u + (uint32_t)shp * 7u / 127u, minc = (inc >> 10) * 1448u;   /* (1.414) */
-        int32_t lpc = lane == CK_KICK ? 12000 : lane == CK_SNARE ? 22000 : lane == CK_HAT ? 32767 : 18000;   /* the CEM's two
-                                                           * one-poles: kick ~3 kHz, snare ~6, toms ~4.5, hats open */
-        uint32_t meta[6], j;
-        if (lane == CK_HAT)
-            for (j = 0; j < 6u; j++)
-                meta[j] = (inc >> 10) * CWD_HATR[j];
+        int32_t lpc = lane == CK_KICK ? 12000 : lane == CK_SNARE ? 22000 : 18000;   /* the CEM's two one-poles: kick
+                                                           * ~3 kHz, snare ~6, toms ~4.5 (the hats: above) */
         for (i = 0; i < n; i++) {
             int32_t a = (a0 + da * (int32_t)i) >> 15, s;
             uint32_t k = ph2 + i;
             if (k % hold == 0u) {                         /* the variable clock: a new sample every N */
                 int32_t st = cwd_fall(k, 265u), raw;     /* (the stick: 6 ms) */
-                if (lane == CK_HAT) {
-                    int32_t m6 = cwd_metal(k, meta), hp, ic1 = (int32_t)ph1, ic2 = (int32_t)nz;
-                    (void)cwd_svf(m6, CWD_HP8K5, &ic1, &ic2, &hp);
-                    ph1 = (uint32_t)ic1;
-                    nz = (uint32_t)ic2;
-                    raw = clamp(hp, -32767, 32767);
-                } else {
+                {
                     uint32_t ci = inc;
                     if (lane == CK_KICK)                  /* 165 -> 52 Hz in ~28 ms (SWEEP how far) */
                         ci = inc + ((((inc >> 12) * (uint32_t)(swp * 70)) >> 15) * (uint32_t)cwd_fall(k, 1235u));
@@ -140,9 +240,7 @@ static void cwd_render(uint32_t model, uint32_t lane, uint32_t note, track_t *t,
                 }
                 flt = (clamp(raw, -32767, 32767) >> q) << q;   /* (the grit: the bits dropped) */
             }
-            if (lane == CK_HAT)
-                s = flt;
-            else {                                        /* the CEM3320: two one-poles */
+            {                                             /* the CEM3320: two one-poles */
                 ph1 = (uint32_t)((int32_t)ph1 + (((flt - (int32_t)ph1) * lpc) >> 15));
                 nz = (uint32_t)((int32_t)nz + ((((int32_t)ph1 - (int32_t)nz) * lpc) >> 15));
                 s = (int32_t)nz;
@@ -153,11 +251,11 @@ static void cwd_render(uint32_t model, uint32_t lane, uint32_t note, track_t *t,
             f2 = 0;
         goto done;
     }
-    /* 808 / 909 */
+    /* 808 / 909 (and 8/9 between them: CWD_MX) */
     switch (lane) {
     case CK_KICK: {
-        int32_t cf = x9 ? 32582 : 32644, cs = x9 ? 32726 : 32738, snap = swp * 145, drive = 4096 + shp * 80;
-        int32_t dm = x9 ? 11469 : 4915, cl = x9 ? 19661 : 11469;   /* (the driven blend 0.35 / 0.22; the click's level) */
+        int32_t cf = CWD_MX(32644, 32582), cs = CWD_MX(32738, 32726), snap = swp * 145, drive = 4096 + shp * 80;
+        int32_t dm = CWD_MX(4915, 11469), cl = CWD_MX(11469, 19661);   /* (the driven blend 0.22 / 0.35; the click's level) */
         if (!ph2) {
             f2 = 32767;                                   /* the snap's envelope (6 ms; the 909's 4) */
             flt = 32767;                                  /* the body's settle (25 ms; 18) */
@@ -178,7 +276,7 @@ static void cwd_render(uint32_t model, uint32_t lane, uint32_t note, track_t *t,
     }
     case CK_SNARE: {
         uint32_t k0 = ph2, inc2;
-        int32_t pm = (cwd_fall(k0, 661u) * swp * 90) >> 15, c = 4670 + col * 145, bm = x9 ? 22938 : 6554, hm = x9 ? 13107 : 26214;
+        int32_t pm = (cwd_fall(k0, 661u) * swp * 90) >> 15, c = 4670 + col * 145, bm = CWD_MX(6554, 22938), hm = CWD_MX(26214, 13107);
         int32_t gb = 32767 - shp * 129, gw = shp * 300;
         inc = inc + (inc >> 15) * (uint32_t)pm;
         inc2 = (inc >> 10) * 1874u;                       /* (1 : 1.83) */
@@ -197,22 +295,6 @@ static void cwd_render(uint32_t model, uint32_t lane, uint32_t note, track_t *t,
             }
             y[i] = cwd_clip(((body * gb) >> 15) + ((wires * gw) >> 15), 5734, 2621);
         }
-        break;
-    }
-    case CK_HAT: {
-        uint32_t meta[6], j, sd = 820u + (uint32_t)shp * 3u;   /* (SHAPE spreads the bank: x0.8 .. x1.2) */
-        int32_t ic1 = f2, ic2 = flt, h1 = (int32_t)ph1, h2 = (int32_t)nz, gr = col * 258;
-        for (j = 0; j < 6u; j++)
-            meta[j] = ((inc >> 10) * CWD_HATR[j] >> 10) * sd;
-        for (i = 0; i < n; i++) {
-            int32_t a = (a0 + da * (int32_t)i) >> 15, m6 = cwd_metal(ph0 + i, meta), hp0, bp, hp, o;
-            bp = cwd_svf(m6, CWD_BP7K, &ic1, &ic2, &hp0);
-            (void)cwd_svf(bp, CWD_HP8K5, &h1, &h2, &hp);
-            o = ((bp * (32767 - gr)) >> 15) + ((hp * gr) >> 15);
-            y[i] = (clamp(o >> 1, -32767, 32767) * a) >> 15;   /* (the bank peaks near full scale: halved, not clipped) */
-        }
-        ph0 += n;
-        f2 = ic1; flt = ic2; ph1 = (uint32_t)h1; nz = (uint32_t)h2 | 1u;
         break;
     }
     default: {                                            /* the toms and congas: a sine falling (SWEEP), a little noise */
