@@ -218,7 +218,7 @@ static const char *snd_missing(const track_t *t, uint32_t *code)
  * engine indices, never DIGITAL's reserved 1 (with FELUCCA_FM4 it follows FM6). The indices stay as they are (the
  * stores and the protocol hold them); only this table orders them */
 #if DT_RETIRE
-static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {14, 4, 18, 17, 0, 20, 35, 24, 30, 31, 32, 33, 34};   /* (Dec 8: GLORP 35 in 28's place) */   /* Spelunkr (Ed, Nov 18 2026): the
+static const uint8_t ENGINE_ORDER[NENG_SHOWN] = {14, 4, 18, 17, 20, 35, 24, 30, 31, 32, 33, 34};   /* (Dec 8: GLORP 35 in 28's place; Dec 9: ANALOG 0 off the browser, Ed) */   /* Spelunkr (Ed, Nov 18 2026): the
                                                                       * kits, SAMPLE, GENESIS SID, ANALOG MORPH, GLORP FM; Nov 29:
                                                                       * ACID DCO */
 #else
@@ -304,6 +304,24 @@ static const struct { uint8_t e; const char *name; } PRESET_OFF[] = {
     {ENGI_SAMPLE, "MALL EP"}, {ENGI_SAMPLE, "FM PIANO"}, {ENGI_SAMPLE, "8BIT KEYS"}, {ENGI_SAMPLE, "GLASS PAD"},
     {ENGI_SAMPLE, "BRASS STAB"}, {ENGI_SAMPLE, "HOOVER"}, {ENGI_SAMPLE, "MARIMBA"}, {ENGI_SAMPLE, "MUSIC BOX"},
     {0, "ACID"}, {0, "ACID 2"}, {ENGI_EPIANO, "SUITCASE"}, {ENGI_TAPEKEYS, "STRAWBERRY"},
+
+    /* Dec 9 (Ed: "3x kits per kit engine ... pick 3 that sound most unique from each other"): each kit family (NOISE,
+     * the engines' voices, FM, SID, sampled, NES, GAME BOY, SNES) keeps the three that measure furthest apart (16
+     * bands + the decay of each lane, rendered); the drum machines' six all stay (Ed: the 808 909 LINN PING models are
+     * engines of their own, none with three kits); and SID's drums and sound effects */
+    {ENGI_CKIT, "LOW ORBIT"}, {ENGI_CKIT, "HARD DOCK"}, {ENGI_CKIT, "GRIT"}, {ENGI_CKIT, "HULL METAL"},
+    {ENGI_CKIT, "BOOM BAP"}, {ENGI_CKIT, "TELEMETRY"}, {ENGI_CKIT, "ELECTRO"}, {ENGI_CKIT, "DUST"},
+    {ENGI_CKIT, "TRIBAL"}, {ENGI_CKIT, "MINIMAL"}, {ENGI_CKIT, "FORGE"}, {ENGI_CKIT, "CRATER"}, {ENGI_CKIT, "DISCO"},
+    {ENGI_CKIT, "GLITCH HOP"}, {ENGI_CKIT, "CHILLWAVE"}, {ENGI_CKIT, "TAPE DECK"}, {ENGI_CKIT, "WONK"},
+    {ENGI_CKIT, "BREADBIN"}, {ENGI_CKIT, "RESONATOR"}, {ENGI_CKIT, "GLITCHWAVE"}, {ENGI_CKIT, "VAPOR FM"},
+    {ENGI_CKIT, "ARCADE"}, {ENGI_CKIT, "FROGBEAT"}, {ENGI_CKIT, "TIN CAN"}, {ENGI_CKIT, "SID ROCK"},
+    {ENGI_CKIT, "SID BREAKS"}, {ENGI_CKIT, "CRATE"}, {ENGI_CKIT, "GATED"},
+    {ENGI_CKIT, "NES KIT"}, {ENGI_CKIT, "GAME BOY KIT"},
+    {ENGI_CKIT, "NES ROCK"}, {ENGI_CKIT, "GB POCKET"}, {ENGI_CKIT, "SNES ROCK"}, {ENGI_CKIT, "SNES JAZZ"},
+    {ENGI_SID, "SID KICK"}, {ENGI_SID, "SID SNARE"}, {ENGI_SID, "SID HAT"}, {ENGI_SID, "SID TOM"},
+    {ENGI_SID, "SID CLAP"}, {ENGI_SID, "SID COWBELL"}, {ENGI_SID, "SID BOOM"}, {ENGI_SID, "ZAP"},
+    {ENGI_SID, "POWER UP"}, {ENGI_SID, "NOISE WIND"}, {ENGI_SID, "EXPLOSION"}, {ENGI_SID, "LASER"},
+    {ENGI_SID, "TELEPORT"}, {ENGI_SID, "ALARM"},
 };
 /* GM's programs off the lists (0-based): the ones an engine plays (3 5 6 7 8 10 12 17 18 19 21 37..40 51 52 55 56 63 64,
  * the synth leads, pads and effects 81..104, 109) */
@@ -390,8 +408,10 @@ static const struct {
 /* RONDO: T1 drums (FMKIT, the BEAT pattern), T2 chords / pads (FMTONE FM PAD), T3 bass (FMTONE FM BASS, mono),
  * T4 lead (FMTONE FM LEAD); the sequencers empty but the drums' */
 #if RONDO_LAYOUT
-static const uint8_t TRK_DEF[NPART][3] = {{ENGI_CKIT, 40, 12}, {ENGI_EPIANO, 2, 0}, {ENGI_GENESIS, 0, 0},
-                                         {ENGI_SAMPLE, 2, 0}, {ENGI_CKIT, 16, 0}};   /* (Spelunkr: CRATE on the beat,
+static const uint8_t TRK_DEF[NPART][3] = {{ENGI_CKIT, 49, 12}, {ENGI_EPIANO, 2, 0}, {ENGI_GENESIS, 0, 0},
+                                         {ENGI_SAMPLE, 2, 0}, {ENGI_CKIT, 16, 0}};   /* (Dec 9: BREAKS, CRATE being off the
+                                                           * lists now, the nearest kept of its family; PERC keeps GLITCH
+                                                           * HOP's CLAP and SHAKER, off the lists but its own) (Spelunkr: CRATE on the beat,
                                                            * E.PIANO's DYNO EP (Dec 8: SAMPLE's MALL EP before, its set
                                                            * scrapped), GENESIS' GEN BASS (mono), SAMPLE's DREAM VIBES) */   /* (0.10: PERC, trk[4], a kit) */   /* (Phantom
                                                            * Cosmonaut: FEED 1 the NOISE kit's CAPSULE on the beat, 2 DEBRIS's

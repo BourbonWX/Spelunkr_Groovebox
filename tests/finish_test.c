@@ -187,7 +187,7 @@ int main(int argc, char **argv)
                 uint32_t e = preset_at(i, &k);
                 kits += e < NENGINES && ENG_KIT(e);
             }
-            ok &= kits == total && total >= 40u;
+            ok &= kits == total && total >= 24u;          /* (Dec 9: three kits a family, 27) */
             bad += check("  LIST ALL by default: SYNTH 2 lists pads too, no kits; DRUMS lists only the kits", ok);
         }
         {   /* an old ANALOG sound (its filter TYPE HP in this byte) loads with VOICES AUTO */
@@ -252,7 +252,9 @@ int main(int argc, char **argv)
         track_select(0);
         pre = trk[0].preset;
         turn(EN_PRESET, 1);
-        bad += check("  FEED 1 (the NOISE kit): PRESETS loads the next kit", trk[0].preset == pre + 1u && ENG_KIT(trk[0].eng_req % NENGINES));
+        snprintf(what, sizeof what, "  FEED 1 (the NOISE kit): PRESETS loads the next kit on the list (%u -> %u)", pre, trk[0].preset);
+        bad += check(what, trk[0].preset != pre && !preset_off(trk[0].eng_req, trk[0].preset) &&
+                     ENG_KIT(trk[0].eng_req % NENGINES));   /* (Dec 9: over the kits off the lists) */
         track_select(1);
         go_page(GR_BROWSE);
         pre = trk[1].preset;
@@ -578,10 +580,10 @@ int main(int argc, char **argv)
         go_home();
         frames(50);
         {
-            static const uint32_t E[3] = {ENGI_GENESIS, 0u, ENGI_SID};
+            static const uint32_t E[2] = {ENGI_GENESIS, ENGI_SID};   /* (Dec 9: ANALOG off the browser, Ed) */
             uint32_t k;
             ok = 1;
-            for (k = 0; k < 3u; k++) {
+            for (k = 0; k < 2u; k++) {
                 set_engine_of(&trk[1], E[k]);
                 frames(20);
                 apply_preset_to(&trk[1], 0);
@@ -590,7 +592,7 @@ int main(int argc, char **argv)
                 ok &= trk[1].eng_req == E[k] && trk[1].preset == 1u && eng_ok(E[k]);
             }
         }
-        bad += check("GENESIS, ANALOG and SID back (Phantom Tracker): on HOME PRESETS steps their sounds", ok);
+        bad += check("GENESIS and SID back (Phantom Tracker): on HOME PRESETS steps their sounds", ok);
         {   /* 0.9.14 (Ed, on the FM-1: "a large chunk of the presets just return static"): a GENESIS preset loads its
              * operators (GEN_OPS) on every path; without them every operator sat at LVL 127 and the chains were noise */
             uint32_t k, o, f, opsok = 1, worst = 0;

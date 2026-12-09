@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// The Studio as the landing page and its Dec 9 touches, in a real browser (Ed: "the Studio will be the new landing page
+// ... on the Jam tab the keyboard should default to the jam track ... the X/Y pads need a way to choose what track
+// they're being applied to ... B-Side sounds ... the same song shared across both Studio and Classic"):
+//   node web/emu/studio_flow_checks.mjs [BASE]     BASE: the built emulator served over http (default http://127.0.0.1:8097/)
+let pw;
+try { pw = await import("playwright"); } catch { pw = await import(process.env.PLAYWRIGHT || "/opt/npm-tools/node_modules/playwright/index.mjs"); }
+const { chromium } = pw;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const B = process.argv[2] || "http://127.0.0.1:8097/";
+let fails = 0;
+const b = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required"] });
+const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+const errs = []; p.on("pageerror", (e) => errs.push(e.message));
+const ok = (c, w) => { console.log((c ? "ok   " : "FAIL ") + w); if (!c) fails++; };
+// landing: a plain visit goes to the Studio even after CLASSIC was picked before
+await p.goto(B + "?classic"); await p.evaluate(() => { localStorage.clear(); localStorage.setItem("spelunkr-groovebox-view", "classic"); localStorage.setItem("spelunkr-groovebox-tour", "done"); localStorage.setItem("spelunkr-groovebox-studiotour", "done"); localStorage.setItem("spelunkr-groovebox-popups", "off"); });
+const p2 = await b.newPage(); await p2.goto(B); await sleep(800); ok(p2.url().includes("/studio/"), "a plain visit lands on the Studio: " + p2.url()); await p2.close();
+await p.reload(); await sleep(500); ok(!p.url().includes("studio"), "CLASSIC stays for the tab on a reload: " + p.url());
+// classic: play, change tempo, switch while playing
+await p.locator("#go").click(); await sleep(5000);
+await p.keyboard.press("Space"); await sleep(1200);
+for (let i = 0; i < 6; i++) { await p.click("#bpmup"); await sleep(100); }
+const want = await p.textContent("#bpm");
+await p.click("#studiobtn"); await sleep(1500); await p.locator("#go").click(); await sleep(5000);
+ok((await p.textContent("#bpm")) === want, `switched while playing: the Studio has the same tempo (${want} / ${await p.textContent("#bpm")})`);
+// JAM: LEAD by default
+const leadF = () => p.evaluate(() => __studio.G && __studio.G.lead.f);
+await p.click('.tab[data-v="rack"]'); await sleep(400);
+const before = await p.evaluate(() => __studio.sel());
+await p.click('.tab[data-v="jam"]'); await sleep(600);
+ok((await leadF()) === 1 && (await p.inputValue("#jamkeys")) === "5", "JAM: the keys play LEAD (the jam track)");
+ok((await p.textContent("#brfor")).includes("LEAD"), "JAM: the browser picks for LEAD: " + await p.textContent("#brfor"));
+ok((await p.textContent("#jhead")).startsWith("LEAD"), "JAM: keyboard header " + await p.textContent("#jhead"));
+await p.click('.tab[data-v="rack"]'); await sleep(500);
+ok((await leadF()) === 0 && (await p.evaluate(() => __studio.sel())) === before, "leaving JAM: the channel picked before comes back");
+// X/Y target
+await p.click('.tab[data-v="jam"]'); await sleep(500);
+await p.selectOption("#xyfor", "2"); await sleep(200);
+const box = await p.locator("#xy0").boundingBox();
+await p.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.3); await p.mouse.down(); await sleep(400);
+const xyk = await p.evaluate(() => __studio.G.xyk); await p.mouse.up(); await sleep(300);
+ok(xyk === 2, "X/Y ON SYNTH 2: the pad works on SYNTH 2 (guide xyk " + xyk + ")");
+// B SIDE: pick SYNTH 1, channel view
+await p.click('.tab[data-v="rack"]'); await sleep(300);
+await p.locator(".rack .cname", { hasText: "SYNTH 1" }).first().click(); await sleep(400); await p.click('.tab[data-v="chan"]'); await sleep(900);
+ok(await p.locator(".mod.bside").count() === 1, "CHANNEL on SYNTH 1: a B SIDE panel");
+await p.locator(".mod.bside h3 .btn").click(); await sleep(700);
+ok((await p.evaluate(() => __studio.G.tracks[1].bs[0])) === 1, "B SIDE ON");
+await p.locator(".mod.bside .chips .btn").click(); await sleep(400);
+ok((await p.textContent("#brfor")).includes("B SIDE"), "PICK B IN THE BROWSER: " + await p.textContent("#brfor"));
+const bt = p.locator('#blist .eng[data-e="24"] li button').first(); await p.locator('#blist .eng[data-e="24"] > button').click(); await sleep(200);
+const want2 = await bt.textContent(); await bt.click(); await sleep(900);
+const bs = await p.evaluate(() => __studio.G.tracks[1].bs), a = await p.evaluate(() => __studio.G.tracks[1].sound);
+ok(bs[4] === "FM" && bs[5] === want2 && a !== want2, `the browser's sound went on B (${bs[4]} ${bs[5]}), A stays ${a}`);
+ok(errs.length === 0, "no page errors " + errs.join(" | "));
+await b.close();
+console.log(fails ? `studio flow: ${fails} FAILED` : "studio flow: all ok");
+process.exit(fails ? 1 : 0);

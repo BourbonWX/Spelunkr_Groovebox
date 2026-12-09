@@ -65,7 +65,7 @@ static const uint8_t TRK_CAP[5] = {NVOICE, NVOICE, NVOICE, NVOICE, NVOICE};
 #define DT_RETIRE (RONDO_LAYOUT && !FELUCCA_FM4)   /* Dungeon Tracker 1.1: eight engines kept, the rest retired (retire.c);
                                                     * 1.5: the four families, FM WAVE PHYS SUB, two engines each */
 #if DT_RETIRE
-#define NENG_SHOWN 13            /* Spelunkr: the kits, SAMPLE, GENESIS SID, ANALOG MORPH, GLORP FM, ACID DCO (Nov 29), GM (Nov 30), E.PIANO MELLO (Dec 7), GLORP 35 in 28's place (Dec 8) (engines.c ENGINE_ORDER; the rest retired) */
+#define NENG_SHOWN 12            /* Spelunkr: the kits, SAMPLE, GENESIS SID, MORPH (Dec 9: ANALOG off), GLORP FM, ACID DCO (Nov 29), GM (Nov 30), E.PIANO MELLO (Dec 7), GLORP 35 in 28's place (Dec 8) (engines.c ENGINE_ORDER; the rest retired) */
 #define NENG_KEYS ((uint32_t)NENG_SHOWN)   /* the EDIT layer's white keys: the engines, INIT, CLEAN */
 #else
 #define NENG_SHOWN (NENGINES - 2)

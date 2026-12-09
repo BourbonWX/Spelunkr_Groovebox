@@ -121,6 +121,10 @@ static void boot_song_settle(void)
     as.saved = as.seen = autosave_sig();
     as.t = fm1_ms;
 }
+/* (Dec 9) a kit off the lists (engines.c PRESET_OFF): the nearest kept one of its family, so the random songs keep to
+ * the browser's kits (measured: each lane's 16 bands and decay, rendered) */
+static const uint8_t RS_KIT_NEAR[72] = {0, 0, 0, 0, 13, 5, 0, 0, 5, 0, 5, 13, 0, 13, 5, 0, 0, 5, 0, 13, 20, 20, 23, 23, 23, 23, 23, 23, 28, 28, 30, 31, 32, 32, 32, 38, 36, 37, 38, 37, 49, 41, 41, 41, 49, 41, 41, 41, 41, 49, 50, 51, 52, 53, 54, 55, 56, 61, 67, 59, 63, 61, 62, 63, 67, 65, 66, 67, 59, 59, 70, 71};
+static uint32_t rs_kit(uint32_t k) { return k < NELEM(RS_KIT_NEAR) ? RS_KIT_NEAR[k] : k; }
 /* a random factory sound of category cat, any engine (CAT_DRUM: a kit, GEN KIT's) */
 static void rs_sound(track_t *t, uint32_t cat)
 {
@@ -133,7 +137,8 @@ static void rs_sound(track_t *t, uint32_t cat)
                                                                          * and the DUNGEON among them; else GEN KIT's) */
                 continue;
             for (k = 0; k < en->npresets; k++) {
-                if (preset_orig(en, k) != k || preset_cat(e, k) != cat)
+                if (preset_orig(en, k) != k || preset_cat(e, k) != cat || preset_off(e, k) ||
+                    (eng_rank(e) == 0u && e != ENGINE_ORDER[0]))   /* (Dec 9: the lists' sounds only) */
                     continue;
                 if (pick && i == want) {
                     set_engine_of(t, e);
@@ -1653,8 +1658,10 @@ static int rs_named(track_t *t, uint32_t e, const char *name)
     uint32_t k;
     if (!en || !en->npresets || !eng_ok(e))
         return 0;
+    if (eng_rank(e) == 0u && e != ENGINE_ORDER[0])       /* (Dec 9: an engine off the browser, ANALOG) */
+        return 0;
     for (k = 0; k < en->npresets; k++)
-        if (preset_orig(en, k) == k && str_eq(en->presets[k].name, name)) {
+        if (preset_orig(en, k) == k && !preset_off(e, k) && str_eq(en->presets[k].name, name)) {
             set_engine_of(t, e);
             apply_preset_to(t, k);
             return 1;
@@ -2078,11 +2085,11 @@ static void rs_sound_of(uint32_t k)
     }
     if (c == CLS_ROGUE || c == CLS_PERC) {                /* 0.10: the style's kits */
         set_engine_of(t, ENGI_CKIT);
-        apply_preset_to(t, c == CLS_ROGUE ? STYLE[sty].kit[bs_in(8)] : STYLE[sty].pkit[bs_in(8)]);
+        apply_preset_to(t, rs_kit(c == CLS_ROGUE ? STYLE[sty].kit[bs_in(8)] : STYLE[sty].pkit[bs_in(8)]));
         if (c == CLS_PERC) {                              /* (the second sound from another kit of the style's) */
             t->p[PC_SND(0)] = (int16_t)(P1[bs_in(4)] + 1u);
             t->p[PC_SND(1)] = (int16_t)(P2[bs_in(4)] + 1u);
-            t->p[PC_KIT(1)] = (int16_t)STYLE[sty].pkit[bs_in(8)];
+            t->p[PC_KIT(1)] = (int16_t)rs_kit(STYLE[sty].pkit[bs_in(8)]);
             pc_source(t, 0);
             pc_source(t, 1);
         }

@@ -2721,6 +2721,51 @@ static int32_t web_density(uint32_t k, uint32_t p)
     return (int32_t)(on * 100u / len);
 }
 static void web_buttons_json(void);
+/* THE B SIDE in the Studio (Ed, Dec 9: "I don't think there is a way to have the B-Side sounds like we have in the
+ * tracker"): a synth channel's second sound on the same notes (ui.c b_set, voice.c), as EDIT > B SIDE on the device.
+ * web_bside: on / off (0 on a kit or PERC / DRUMS); web_bside_val: 1 TRN (-24..24), 2 LEVEL (0..127), 3 PAN (-64..63);
+ * web_bside_sound: a factory sound into B (switched on first), loaded as the browser loads A's, with B in the track for
+ * the moment and every value the sides share (LEVEL PAN, the sends ..) put back as it was */
+EXPORT int32_t web_bside(uint32_t k, uint32_t on)
+{
+    track_t *t = &trk[k % NTRK];
+    if (!bs_of(t))
+        return 0;
+    return b_set(t, on != 0) ? 1 : 0;
+}
+EXPORT void web_bside_val(uint32_t k, uint32_t what, int32_t v)
+{
+    bsr_t *b = bs_of(&trk[k % NTRK]);
+    if (!b)
+        return;
+    if (what == 1u) b->s.tr = (int16_t)clamp(v, -24, 24);
+    else if (what == 2u) b->s.lv = (int16_t)clamp(v, 0, 127);
+    else if (what == 3u) b->s.pn = (int16_t)clamp(v, -64, 63);
+    ui.force = 1;
+}
+EXPORT int32_t web_bside_sound(uint32_t k, uint32_t e, uint32_t pi)
+{
+    track_t *t = &trk[k % NTRK];
+    bsr_t *b = bs_of(t);
+    int16_t keep[P_COUNT];
+    uint32_t i;
+    if (!b || e >= NENGINES || ENG_KIT(e) || !ENGINES[e]->npresets || pi >= ENGINES[e]->npresets)
+        return 0;
+    if (!b_on(t) && !b_set(t, 1))
+        return 0;
+    if (!b->flip)
+        b_flip(t);                                        /* (B's sound in the track) */
+    memcpy(keep, t->p, sizeof keep);
+    if (t->eng_req != e)
+        set_engine_of(t, e);
+    apply_preset_to(t, pi);
+    for (i = 0; i < P_COUNT; i++)                         /* (the strip the sides share: as it was) */
+        if (!b_own(i))
+            t->p[i] = keep[i];
+    b_flip(t);                                            /* (A back in the track) */
+    ui.force = 1;
+    return 1;
+}
 EXPORT const char *web_guide(void)
 {
     uint32_t k, p, r;
@@ -2754,7 +2799,20 @@ EXPORT const char *web_guide(void)
            (web_solo >> k) & 1u, k < NTRK && b_on(t) ? 1 : 0, (unsigned)t->seq_idx, t->p[P_SLEN], (unsigned)trk_cap(k));
         for (p = 0; p < NBANK; p++)
             wj(p ? ",%d" : "%d", (int)web_density(k, p));
-        wj("]}");
+        wj("]");
+        {                                                 /* (Dec 9, the Studio's B SIDE) on (0 never, 1 on, 2 off), TRN,
+                                                           * LEVEL, PAN, B's engine and sound (the side not in the track) */
+            const bsr_t *b = bs_of(t);
+            if (b) {
+                uint32_t be = (b->flip ? t->eng_req : b->eng_req) % NENGINES, bp = b->flip ? t->preset : b->s.preset;
+                wj(",\"bs\":[%d,%d,%d,%d,", b->s.on, b->s.tr, b->s.lv, b->s.pn);
+                wj_str(plain_text(ENGINES[be]->name));
+                wj(",");
+                wj_str(b->s.on && bp < ENGINES[be]->npresets ? ENGINES[be]->presets[bp].name : "");
+                wj(",%u,%u]", (unsigned)be, (unsigned)bp);
+            }
+        }
+        wj("}");
     }
     wj("],\"knobs\":[");
     for (k = 0; k < 4u; k++) {                          /* KNOB 1..4: what their cards on the screen say */

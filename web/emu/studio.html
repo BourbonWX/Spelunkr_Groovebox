@@ -439,6 +439,9 @@ div.mname { cursor: default; }
 .xy .t { top: 4px; left: 50%; transform: translateX(-50%); } .xy .b { bottom: 4px; left: 50%; transform: translateX(-50%); }
 .xy .lf { left: 4px; top: 50%; transform: translateY(-50%); } .xy .r { right: 4px; top: 50%; transform: translateY(-50%); }
 .jhead { font: 18px var(--head); color: var(--yellow); margin-bottom: 6px; }
+.jsel { font: 14px var(--head); color: var(--dim); display: inline-flex; gap: 6px; align-items: center; letter-spacing: .04em; }
+.jsel select { font: 14px var(--mono); }
+.xyfor { grid-column: 1 / -1; justify-content: center; }
 .jpads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .jpads .btn { min-height: 64px; font-size: 17px; white-space: normal; touch-action: none; }
 .jpads .btn.down { background: var(--orange); color: var(--night); }
@@ -717,6 +720,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
           <div class="xyrow">
           <div class="xyb"><div class="xy" id="xy0" role="slider" tabindex="0" aria-label="FILTER and GATE"><span class="dot"></span><span class="l t">CHOP FAST</span><span class="l b">CHOP SLOW</span><span class="l lf">DARK</span><span class="l r">THIN</span></div><b>FILTER · GATE</b></div>
           <div class="xyb"><div class="xy" id="xy1" role="slider" tabindex="0" aria-label="ECHO and FLANGE"><span class="dot"></span><span class="l t">JET</span><span class="l b">HOLLOW</span><span class="l lf">ECHO</span><span class="l r">PING</span></div><b>ECHO · FLANGE</b></div>
+          <label class="jsel xyfor" title="The channel the two X/Y pads work on (each channel has its own filter, gate, echo and flange)">X/Y PADS ON <select id="xyfor"><option value="0">DRUMS</option><option value="4">PERC</option><option value="1">SYNTH 1</option><option value="2">SYNTH 2</option><option value="3">SYNTH 3</option></select></label>
           <div class="latches">
             <button class="btn" type="button" id="latchxy" aria-pressed="false" title="LATCH X/Y: let go of an X/Y pad and its effect stays where you left it, so you can play or record over it. Turn it off to let go">LATCH X/Y</button>
             <button class="btn" type="button" id="latchgl" aria-pressed="false" title="LATCH GLITCH: let go of a GLITCH pad and it keeps glitching, so you can play or record over it. Turn it off to let go">LATCH GLITCH</button>
@@ -733,7 +737,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
           </div>
         </div>
         <div class="jkb">
-          <div class="jkbh"><button class="btn" type="button" id="kboct-" aria-label="Octave down">◀ OCT</button><span id="jhead"></span><button class="btn" type="button" id="kboct+" aria-label="Octave up">OCT ▶</button></div>
+          <div class="jkbh"><button class="btn" type="button" id="kboct-" aria-label="Octave down">◀ OCT</button><label class="jsel" title="What the keys play here: LEAD (the jam track) unless you pick a channel. The browser picks sounds for it too">KEYS PLAY <select id="jamkeys"><option value="5">LEAD (JAM)</option><option value="0">DRUMS</option><option value="4">PERC</option><option value="1">SYNTH 1</option><option value="2">SYNTH 2</option><option value="3">SYNTH 3</option></select></label><span id="jhead"></span><button class="btn" type="button" id="kboct+" aria-label="Octave up">OCT ▶</button></div>
           <div class="kb2" id="kb2"></div>
         </div>
       </div></div></div>
@@ -941,7 +945,7 @@ const NTRK = 5, NBANK = 6;
 const TRK_NAME = ["DRUMS", "SYNTH 1", "SYNTH 2", "SYNTH 3", "PERC"];
 const LANES = ["KICK", "SNARE", "CLAP", "HAT CL", "HAT OP", "TOM", "RIM", "BELL"];
 const LANE_NOTE = [36, 38, 39, 42, 46, 45, 37, 56];
-const SHOWN_ENG = [14, 4, 18, 17, 0, 20, 35, 24, 30, 31, 32, 33, 34];   // (engines.c ENGINE_ORDER: what the main page offers)
+const SHOWN_ENG = [14, 4, 18, 17, 20, 35, 24, 30, 31, 32, 33, 34];   // (engines.c ENGINE_ORDER: what the main page offers; Dec 9: ANALOG off)
 const ENG_PLAIN = { 14: "KIT", 10: "KIT" };
 const KIT_ENG = new Set([10, 14]);
 let engNames = [], trk = [], sel = 0;                     // trk[k]: {eng, preset, lv, mute}
@@ -1214,8 +1218,11 @@ function menuAct(a) {
 async function leave(hash = "") {                         // (to the main page: the song saved first, so it opens there as it is now;
   if (node) {                                            //  a code's hash: the main page opens it, asking first)
     if (G && (G.play || G.song.running)) stop();
-    const m = await new Promise((res) => { const id = ++sxId; pend.set("s" + id, res); node.port.postMessage({ type: "save", id: "s" + id }); setTimeout(() => res({}), 2500); });
-    if (m.sectors) saveFlash(m.sectors);
+    for (let i = 0; i < 4; i++) {                        // (saved only stopped: a refusal while it winds down, again)
+      const m = await new Promise((res) => { const id = ++sxId; pend.set("s" + id, res); node.port.postMessage({ type: "save", id: "s" + id }); setTimeout(() => res({}), 2500); });
+      if (m.sectors && m.rc !== 1) { saveFlash(m.sectors); break; }
+      await new Promise((r) => setTimeout(r, 250));
+    }
   }
   location.href = hash ? "../" + hash : "../?classic";   // (CLASSIC: this browser's pick from now on; a code: just opened there)
 }
@@ -1734,7 +1741,9 @@ function toggleBrowser() {
 $("brbtn").onclick = toggleBrowser;
 $("brx").onclick = () => $("app").classList.remove("drawer");
 function setView(v) {
+  const was = lay.view;
   lay.view = v; laySave();
+  if (v !== "jam" && was === "jam") jamLeave();
   document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.v === v));
   document.querySelectorAll(".view").forEach((x) => x.classList.toggle("on", x.dataset.v === v));
   drawAll();
@@ -1742,7 +1751,7 @@ function setView(v) {
   if (v === "roll") requestAnimationFrame(rollCenter);
   if (v === "smp") requestAnimationFrame(smpShow);
   if (v === "fx" || v === "vap") fxShow();
-  if (v === "jam") { jamFor = ""; jamLive(); }
+  if (v === "jam") { jamEnter(); jamFor = ""; jamLive(); }
   fxLock(v === "jam");
   slotsShow(); slotsLight();
   tipMaybe(v);
@@ -1842,6 +1851,52 @@ function knobEl(get, set, o = {}) {
   return s;
 }
 
+
+// THE B SIDE (Ed, Dec 9: "I don't think there is a way to have the B-Side sounds like we have in the tracker"): a SYNTH
+// channel's second sound on the same notes, the tracker's EDIT > B SIDE (felucca_web.c web_bside*): ON / OFF, its sound
+// (here, or the browser while PICK IN THE BROWSER is lit), TRANSPOSE over the channel's notes, LEVEL, PAN. The guide
+// carries it: G.tracks[k].bs = [on (0 never, 1 on, 2 off), trn, level, pan, engine, sound, e, p]
+let brB = -1;                                            // (the browser loads into this channel's B SIDE; -1: A, as ever)
+const bsOf = (k) => (G && G.tracks[k] && G.tracks[k].bs) || null;
+function bsideSend(m) { send({ type: "bside", ...m }); clearTimeout(bsideSend.t); bsideSend.t = setTimeout(() => { if (lay.view === "chan") chanShow(); drawAll(); }, 160); }
+function bsideSound(k, e, p) {
+  if (KIT_ENG.has(e)) { toast("A B SIDE IS A SYNTH SOUND: PICK ONE THAT ISN'T A KIT", 3000); return; }
+  bsideSend({ op: "sound", k, e, p });
+  const n = 60; setTimeout(() => { send({ type: "mnote", k, note: n, vel: 100 }); setTimeout(() => send({ type: "mnote", k, note: n, vel: 0 }), 350); }, 60);
+  toast(TRK_NAME[k] + " B SIDE: " + nmOf((names[e] || [])[p] || ""));
+}
+function bsideMod(k) {
+  const bs = bsOf(k), on = bs[0] === 1, m = el("div", "mod bside");
+  const h = el("h3", "", "B SIDE"); h.append(el("small", "", "a second sound on the same notes"));
+  const tg = el("button", "btn" + (on ? " on" : ""), on ? "ON" : "OFF"); tg.type = "button"; tg.setAttribute("aria-pressed", String(on));
+  tg.title = on ? "Switch the B SIDE off (its sound is kept for when it comes back on)" : "Switch the B SIDE on: the first time, a copy of the A sound an octave up";
+  tg.onclick = () => bsideSend({ op: "on", k, on: !on });
+  h.append(tg); m.append(h);
+  if (!on) { m.append(el("p", "fxnote", bs[0] ? `Off. Its sound is kept: ${bs[4]} · ${nmOf(bs[5])}.` : "Off. Switch it on to layer a second sound with this channel: every note plays both.")); return m; }
+  const sn = el("div", "snd"), prev = el("button", "btn", "◀"), next = el("button", "btn", "▶"); prev.type = next.type = "button";
+  const e = bs[6], p = bs[7];
+  const step = async (d) => { const l = await engNamesOf(e), n = l.length; if (!n) return; let q = p; for (let i = 0; i < n; i++) { q = (q + d + n) % n; if (!isOff(l[q])) break; } bsideSound(k, e, q); };
+  prev.onclick = () => step(-1); next.onclick = () => step(1); prev.title = "B's sound before"; next.title = "B's next sound";
+  const es = el("select"); es.setAttribute("aria-label", "B SIDE's engine");
+  for (const x of SHOWN_ENG) if (!KIT_ENG.has(x)) es.append(new Option(engName(x), x));
+  es.value = e; es.onchange = async () => { const l = await engNamesOf(+es.value); let q = 0; while (q < l.length - 1 && isOff(l[q])) q++; bsideSound(k, +es.value, q); };
+  sn.append(prev, el("span", "big", nmOf(bs[5]) || "—"), next, es); m.append(sn);
+  const pk = el("button", "btn" + (brB === k ? " on" : ""), brB === k ? "PICKING B IN THE BROWSER ✓" : "PICK B IN THE BROWSER"); pk.type = "button";
+  pk.title = "While this is lit, a sound clicked in the browser goes on the B SIDE, not the A sound. Click again (or pick another channel) to go back to A";
+  pk.onclick = () => { brB = brB === k ? -1 : k; if (brB >= 0 && !lay.br) { lay.br = true; laySave(); layApply(); } browserMark(); chanShow(); };
+  const c = el("div", "chips"); c.append(pk); m.append(c);
+  const g = el("div", "knobs"), V = [bs[1], bs[2], bs[3]];
+  [["TRANSPOSE", 1, -24, 24, 12, (v) => (v > 0 ? "+" : "") + v + " st"], ["LEVEL", 2, 0, 127, 104, (v) => Math.round(v / 1.04) + "%"], ["PAN", 3, -64, 63, 0, (v) => v === 0 ? "C" : v < 0 ? "L" + -v : "R" + v]].forEach(([lab, what, mn, mx, def, fmt], i) => {
+    const kb = el("div", "kb"), out = el("output", "", fmt(V[i]));
+    kb.append(knobEl(() => V[i], (v) => { V[i] = v; out.textContent = fmt(v); send({ type: "bside", op: "val", k, what, v }); },
+      { label: "B SIDE " + lab, min: mn, max: mx, def, center: mn < 0 ? 0 : undefined, show: (v) => out.textContent = fmt(v) }), el("b", "", lab), out);
+    g.append(kb);
+  });
+  m.append(g);
+  m.append(el("p", "fxnote", "Every note on this channel plays A and B together (four voices each). TRANSPOSE moves B over A's notes: +12 an octave up."));
+  return m;
+}
+
 // ------------------------------------------------------------------ BROWSER
 let brLead = null, brTok = 0;
 async function browserBuild() {
@@ -1871,7 +1926,7 @@ async function browserBuild() {
     list.forEach((nm, p) => {
       if (isOff(nm)) return;                             // (Dec 8: off the lists)
       const li = el("li"), b = el("button", "", nm); b.type = "button"; b.dataset.p = p;
-      b.onclick = () => loadSound(sel, e, p);
+      b.onclick = () => (brB >= 0 && brB === sel && !leadOn ? bsideSound(sel, e, p) : loadSound(sel, e, p));
       li.append(b); ul.append(li);
     });
     d.append(h, ul); box.append(d);
@@ -1901,7 +1956,8 @@ function browserMark() {
     return;
   }
   const t = trk[sel]; if (!t) return;
-  $("brfor").textContent = "for " + TRK_NAME[sel];
+  if (brB >= 0 && brB !== sel) brB = -1;                 // (B picking ends with another channel)
+  $("brfor").textContent = "for " + TRK_NAME[sel] + (brB === sel ? " · B SIDE" : "");
   document.querySelectorAll("#blist .eng:not(.gen)").forEach((d) => {
     const mine = +d.dataset.e === t.eng;
     if (mine && !d.dataset.seen) { d.classList.add("open"); }
@@ -2588,6 +2644,7 @@ async function chanShow() {
   es.value = t.eng; es.onchange = () => loadSound(k, +es.value, 0);
   sn.append(prev, el("span", "big", nm), next, es);
   head.append(h, sn);
+  if (G && G.tracks[k] && G.tracks[k].bs) head.append(el("p", "fxnote", "This is the A sound. The B SIDE below adds a second one on the same notes."));
   if (!isKit(k)) {
     const ks = el("div", "chords"); ks.style.marginTop = "8px";
     ks.append(el("span", "", "HEAR IT"));
@@ -2596,6 +2653,7 @@ async function chanShow() {
     head.append(ks);
   }
   C.append(head);
+  if (G && G.tracks[k] && G.tracks[k].bs && !isKit(k)) C.append(bsideMod(k));
   const ed = el("div", "mod cyc"), ch = el("div", "cychead");
   const pages = groups.map(([t]) => t === "SOUND" ? "THE " + engName(t2eng) : t);
   let pg = clamp(pages.indexOf(lay.chanPage) >= 0 ? pages.indexOf(lay.chanPage) : groups.findIndex(([t]) => t === lay.chanPage), 0, pages.length - 1);
@@ -2653,6 +2711,7 @@ const dec = new TextDecoder();
 let lastCur = -1, lastSel = -1, lastPlay = 0, lastSig = "";
 function showGuide(g) {
   const prev = G; G = g;
+  if (!prev && lay.view === "jam") setTimeout(() => { if (lay.view === "jam" && jamPrev === null) { jamEnter(); jamFor = ""; jamPads(); } }, 0);   // (JAM open at switch-on: LEAD)
   if (performance.now() - holdVal > 800) { bpmV = g.bpm; swingV = g.swing; $("bpm").value = bpmV; $("swing").value = swingV; }
   $("playb").classList.toggle("on", !!(g.play || g.song.running)); $("playb").setAttribute("aria-label", g.play ? "Stop" : "Play");
   $("recb").classList.toggle("on", !!g.rec); $("recb").setAttribute("aria-pressed", !!g.rec);
@@ -3293,7 +3352,7 @@ document.querySelectorAll(".xy").forEach((pad, j) => {
   const put = (e) => { const r = pad.getBoundingClientRect(), x = clamp((e.clientX - r.left) / r.width, 0, 1), y = clamp(1 - (e.clientY - r.top) / r.height, 0, 1);
     dot.style.left = x * 100 + "%"; dot.style.top = (1 - y) * 100 + "%"; xyAt[j] = [Math.round(x * 127), Math.round(y * 127)];
     send({ type: "xy", j, x: xyAt[j][0], y: xyAt[j][1], on: 1, k: xyK[j] }); };
-  pad.addEventListener("pointerdown", (e) => { pad.setPointerCapture(e.pointerId); if (!pad.classList.contains("held")) xyK[j] = sel; pad.classList.add("on"); put(e);
+  pad.addEventListener("pointerdown", (e) => { pad.setPointerCapture(e.pointerId); if (!pad.classList.contains("held")) xyK[j] = xyTarget(); pad.classList.add("on"); put(e);
     const mv = (f) => put(f); pad.addEventListener("pointermove", mv);
     const up = () => { pad.removeEventListener("pointermove", mv); if (latchXY) { pad.classList.remove("on"); pad.classList.add("held"); } else xyLet(j); };
     pad.addEventListener("pointerup", up, { once: true }); pad.addEventListener("pointercancel", up, { once: true }); });
@@ -3332,6 +3391,23 @@ FXK.forEach(([key, icon, lab]) => {
 });
 let fxLocked = false;
 function fxLock(on) { if (on === fxLocked || !node) return; fxLocked = on; if (!on && fxMask) { fxMask = 0; fxSend(); } send({ type: "fxkeys", on: on ? 1 : 0, open: on ? 1 : 0 }); }
+
+// (Ed, Dec 9) X/Y ON: the channel the pads work on, picked (kept with the layout); first time: the channel picked before JAM
+const xyTarget = () => { const v = +$("xyfor").value; return v >= 0 && v < 5 ? v : sel; };
+$("xyfor").onchange = () => { lay.xyFor = +$("xyfor").value; laySave(); [0, 1].forEach((j) => { if ($("xy" + j).classList.contains("held")) xyLet(j); }); toast("X/Y PADS ON " + TRK_NAME[+$("xyfor").value]); };
+// (Ed, Dec 9: "on the Jam tab the keyboard should default to the jam track and sounds picked from the browser are slotted
+// into that track"): opening JAM picks LEAD, so the keys, a MIDI keyboard and the browser are LEAD's; leaving it, the
+// channel picked before comes back, unless KEYS PLAY picked another while there
+let jamPrev = null;
+function jamEnter() {
+  if (!G) return;
+  if (jamPrev === null) jamPrev = leadOn ? 5 : sel;
+  if (lay.xyFor === undefined || lay.xyFor === null) $("xyfor").value = String(jamPrev === 5 ? 1 : jamPrev); else $("xyfor").value = String(lay.xyFor);
+  if (!leadOn) pickLead();
+  $("jamkeys").value = "5";
+}
+function jamLeave() { if (jamPrev === null) return; const k = jamPrev; jamPrev = null; if (k === 5) pickLead(); else pickChannel(k); }
+$("jamkeys").onchange = () => { const k = +$("jamkeys").value; jamPrev = k; pickChannel(k); jamFor = ""; jamPads(); };
 // the two-octave keyboard: the picked channel (a kit's drums from C2: KICK on C2, SNARE on D2 ..)
 let kbOct = 0, jamFor = "";
 const kbBase = () => (!leadOn && isKit(sel) ? 36 : 48) + kbOct * 12;
@@ -3342,6 +3418,7 @@ function jamPads() {
   const sig = sel + "|" + leadOn + "|" + isKit(sel) + "|" + kbOct + "|" + (G && G.polk && G.polk.join());
   if (sig === jamFor) return; jamFor = sig;
   K.innerHTML = "";
+  $("jamkeys").value = String(leadOn ? 5 : sel);
   $("jhead").textContent = `${leadOn ? "LEAD" : TRK_NAME[sel]} · ${G ? (leadOn ? G.lead.snd : G.tracks[sel].sound) : ""}: ${noteName(kbBase())} to ${noteName(kbBase() + 24)}`;
   const lane = (n) => { const l = LANE_NOTE.indexOf(n); return l < 0 || leadOn || !isKit(sel) ? "" : sel === 4 && l < 2 && G.polk && G.polk[1 + l] ? G.polk[1 + l] : LANES[l]; };
   const whites = []; for (let n = kbBase(); n <= kbBase() + 24; n++) if (!BLACK[n % 12]) whites.push(n);

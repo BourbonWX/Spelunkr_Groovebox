@@ -143,7 +143,8 @@ int main(void)
     {
         uint32_t def = 1;
         for (k = 0; k < NTRK; k++)
-            def &= trk[k].eng_req == TRK_DEF[k][0] && trk[k].preset == preset_orig(ENGINES[TRK_DEF[k][0]], TRK_DEF[k][1]);
+            def &= trk[k].eng_req == TRK_DEF[k][0] && (trk[k].preset == preset_orig(ENGINES[TRK_DEF[k][0]], TRK_DEF[k][1]) ||
+                                                       trk[k].preset == TRK_DEF[k][1]);   /* (Dec 9: PERC's GLITCH HOP, off the lists) */
         snprintf(what, sizeof what, "NEW + DEFAULT SOUNDS: empty, the power-on sounds (%s), '%s'", def ? "yes" : "no", ui.msg);
         okn(what, !steps_all() && !chain_config.count && def && song.g[G_BPM] == bpm && str_eq(ui.msg, "NEW SONG + SOUNDS"));
     }

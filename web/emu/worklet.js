@@ -425,6 +425,10 @@ if (typeof registerProcessor === "function") {
       } else if (m.type === "leadnote") { if (ex.web_lead_note) ex.web_lead_note(m.note, m.vel);
       } else if (m.type === "mnote") { if (ex.web_m_note) ex.web_m_note(m.k, m.note, m.vel);
       } else if (m.type === "mtransport") { if (ex.web_m_transport) ex.web_m_transport(m.v);
+      } else if (m.type === "bside") {               // (Dec 9) the Studio's B SIDE: on, a value, a sound
+        if (m.op === "on" && ex.web_bside) ex.web_bside(m.k, m.on ? 1 : 0);
+        else if (m.op === "val" && ex.web_bside_val) ex.web_bside_val(m.k, m.what, m.v | 0);
+        else if (m.op === "sound" && ex.web_bside_sound) ex.web_bside_sound(m.k, m.e, m.p);
       } else if (m.type === "xy") { ex.web_xy(m.j, m.x, m.y, m.on ? 1 : 0, m.k ?? 255);
       } else if (m.type === "play") {                 // the shared song, once switched on: the song, else the pattern
         ex.web_bounce_go(ex.web_song_sections() ? 1 : 0, 0);

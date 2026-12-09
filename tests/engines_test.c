@@ -326,9 +326,9 @@ static void controls(void)
         }
         check("the three SIGNAL engines: HOME's knobs SCAN WARP FOLD CLARITY, SIG first; a category a sound", ok);
         ok = ENGINE_ORDER[0] == ENGI_CKIT && ENGINE_ORDER[1] == ENGI_SAMPLE && ENGINE_ORDER[2] == ENGI_GENESIS &&
-             ENGINE_ORDER[3] == ENGI_SID && ENGINE_ORDER[4] == 0u && ENGINE_ORDER[5] == ENGI_MORPH && ENGINE_ORDER[6] == ENGI_GLORP &&
-             ENGINE_ORDER[7] == ENGI_PFM;
-        ok &= NENG_SHOWN == 13u && ENGINE_ORDER[11] == ENGI_EPIANO && ENGINE_ORDER[12] == ENGI_TAPEKEYS &&   /* (Dec 7) */
+             ENGINE_ORDER[3] == ENGI_SID && ENGINE_ORDER[4] == ENGI_MORPH && ENGINE_ORDER[5] == ENGI_GLORP &&
+             ENGINE_ORDER[6] == ENGI_PFM && eng_rank(0) == 0u && eng_ok(0);   /* (Dec 9: ANALOG off the browser, kept for songs) */
+        ok &= NENG_SHOWN == 12u && ENGINE_ORDER[10] == ENGI_EPIANO && ENGINE_ORDER[11] == ENGI_TAPEKEYS &&   /* (Dec 7) */
               !strcmp(ENGINES[ENGI_EPIANO]->name, "E.PIANO") && !strcmp(ENGINES[ENGI_GLORP]->name, "GLORP") &&
               !strcmp(ENGINES[ENGI_TAPEKEYS]->name, "MELLO") && ENGINES[ENGI_GLORP] == &ENG_LIQUID &&   /* (Dec 8: the merged GLORP) */
               strlen(PRESET_CAT[ENGI_EPIANO]) == ENG_EPIANO.npresets && strlen(PRESET_CAT[ENGI_TAPEKEYS]) == ENG_TAPEKEYS.npresets &&
@@ -336,8 +336,8 @@ static void controls(void)
               !eng_ok(ENGI_FROG) && eng_subst(ENGI_FROG) == ENGI_GLORP;
         for (k = 0; k < ENG_GLORP.npresets; k++)                   /* (the frog's sounds: the merged GLORP's of the name) */
             ok &= !strcmp(ENG_LIQUID.presets[eng_subst_preset(ENGI_FROG, k)].name, ENG_GLORP.presets[k].name);
-        ok &= ENGINE_ORDER[8] == ENGI_ACID && ENGINE_ORDER[9] == ENGI_DCO &&   /* (Nov 29: ACID, DCO) */
-              ENGINE_ORDER[10] == ENGI_GM && !strcmp(ENGINES[ENGI_GM]->name, "GM") &&               /* (Nov 30: GM) */
+        ok &= ENGINE_ORDER[7] == ENGI_ACID && ENGINE_ORDER[8] == ENGI_DCO &&   /* (Nov 29: ACID, DCO) */
+              ENGINE_ORDER[9] == ENGI_GM && !strcmp(ENGINES[ENGI_GM]->name, "GM") &&               /* (Nov 30: GM) */
               ENG_GM.npresets == 128u && strlen(PRESET_CAT[ENGI_GM]) == ENG_GM.npresets &&
               !strcmp(ENGINES[ENGI_ACID]->name, "ACID") && !strcmp(ENGINES[ENGI_DCO]->name, "DCO") &&
               strlen(PRESET_CAT[ENGI_ACID]) == ENG_ACID.npresets && strlen(PRESET_CAT[ENGI_DCO]) == ENG_DCO.npresets;
@@ -349,7 +349,7 @@ static void controls(void)
               eng_subst(ENGI_VOX) == ENGI_MORPH && eng_subst(ENGI_NUMBERS) == ENGI_MORPH &&
               !strcmp(ENGINES[0]->name, "ANALOG") && !strcmp(ENGINES[ENGI_SID]->name, "SID") &&
               !strcmp(ENGINES[ENGI_GENESIS]->name, "GENESIS") && !strcmp(ENGINES[ENGI_SAMPLE]->name, "SAMPLE");
-        check("Spelunkr: the keys KIT SAMPLE GENESIS SID ANALOG MORPH GLORP FM ACID DCO GM E.PIANO MELLO, the frog GLORP in the new; DEBRIS -> MORPH, VULT -> ANALOG, FOLDER, "
+        check("Spelunkr: the keys KIT SAMPLE GENESIS SID MORPH GLORP FM ACID DCO GM E.PIANO MELLO, the frog GLORP in the new; DEBRIS -> MORPH, VULT -> ANALOG, FOLDER, "
               "GRANULAR, PHASE (once DEBRIS) -> MORPH, VOX and NUMBERS -> MORPH", ok);
     }
 }

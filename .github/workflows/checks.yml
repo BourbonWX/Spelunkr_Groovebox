@@ -60,3 +60,4 @@ jobs:
           (cd build/emu && python -m http.server 8097 >/dev/null 2>&1 &)
           sleep 1
           node web/emu/page_checks.mjs http://127.0.0.1:8097/
+          node web/emu/studio_flow_checks.mjs http://127.0.0.1:8097/

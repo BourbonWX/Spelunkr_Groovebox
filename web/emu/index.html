@@ -8,20 +8,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <script>
 /* The Studio first (Ed, Dec 3: "the studio version to be the default screen visitors see ... and then have the option to
-   go to the ... tracker layout"): a plain visit goes on to studio/, unless this browser last picked CLASSIC (the layout
-   toggle; ?classic says so and is kept, ?classic=once just this visit). A link with a #hash (a shared song, a code) and
-   the hardware box (?box=) stay here: this page opens them. */
+   go to the ... tracker layout"; Dec 9: "studio, which will be the new landing page"): a plain visit always goes on to
+   studio/. CLASSIC (?classic) opens this page and keeps it for the tab (sessionStorage: a reload stays here), never for
+   the next visit. A link with a #hash (a shared song, a code) and the hardware box (?box=) stay here: this page opens them. */
 (function () {
   var q = new URLSearchParams(location.search), key = "spelunkr-groovebox-view", c = q.get("classic");
   try {
     if (c !== null) {
-      if (c !== "once") localStorage.setItem(key, "classic");
+      sessionStorage.setItem(key, "classic");
       q.delete("classic");
       var rest = q.toString();
       history.replaceState(null, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
       return;
     }
-    if (location.hash.length > 1 || q.has("box") || localStorage.getItem(key) === "classic") return;
+    if (location.hash.length > 1 || q.has("box") || sessionStorage.getItem(key) === "classic") return;
   } catch (e) { if (c !== null) return; }
   location.replace("studio/" + location.search);
 })();
@@ -5796,12 +5796,25 @@ function boxSay(t, ms = 6000, info = false) {             // a line over the box
 }
 // the STUDIO toggle (/studio, Ed, Nov 30 2026: top right): the song saved first, so the studio opens it as it is now
 $("studiobtn").addEventListener("click", async (e) => {
-  try { localStorage.setItem("spelunkr-groovebox-view", "studio"); } catch {}   // (the next visit opens the Studio)
+  try { sessionStorage.removeItem("spelunkr-groovebox-view"); localStorage.removeItem("spelunkr-groovebox-view"); } catch {}   // (this tab: the Studio again)
   if (!node || e.ctrlKey || e.metaKey || e.shiftKey) return;
   e.preventDefault();
-  try { const m = await ask("save"); if (m.sectors) saveFlash(m.sectors); } catch {}
+  await saveStopped();
   location.href = $("studiobtn").href;
 });
+// the song into this browser's storage for the other layout (Ed, Dec 9: "the same song ... shared across both Studio
+// and Classic"): the device saves only stopped (web_save_now), so a song left playing stops first; a save refused
+// while the transport winds down is tried again
+async function saveStopped() {
+  if (G && G.play) { tapButton(B.PLAY); await new Promise((r) => setTimeout(r, 300)); }
+  for (let i = 0; i < 4; i++) {
+    let m = {};
+    try { m = await ask("save"); } catch {}
+    if (m.sectors && m.rc !== 1) { saveFlash(m.sectors); return true; }
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  return false;
+}
 async function safeOff() {                                 // SAFE OFF: stop, save, then the Pi powers off
   boxSay("SAVING · TURNING OFF…", 0);
   if (G && G.play) { tapButton(B.PLAY); await new Promise((r) => setTimeout(r, 300)); }
@@ -6280,7 +6293,7 @@ function genFill() {
 // each part's sound, or the genre's pick (Ed, Dec 2: the Studio's pickers here too): the sound lists come over the
 // editor protocol (felucca_web.c web_sysex, EDITOR_PROTOCOL.md INFO and NAMES), sent with "gen" (web_gen_force)
 const GEN_INST = [[0, "DRUMS", true], [4, "PERC", true], [1, "CHORDS · SYNTH 1", false], [2, "BASS · SYNTH 2", false], [3, "YOUR TUNE · SYNTH 3", false]];
-const GEN_ENG = [14, 4, 18, 17, 0, 20, 35, 24, 30, 31, 32, 33, 34], GEN_KIT = new Set([10, 14]);   // (as /studio SHOWN_ENG, KIT_ENG)
+const GEN_ENG = [14, 4, 18, 17, 20, 35, 24, 30, 31, 32, 33, 34], GEN_KIT = new Set([10, 14]);   // (as /studio SHOWN_ENG, KIT_ENG)
 const genSxPend = new Map(); let genSxId = 0, genEngNames = null; const genNames = {};
 function genSx(frames) {                              // [[cmd, ...args]] -> each frame's reply arguments
   if (!node) return Promise.resolve(frames.map(() => []));
