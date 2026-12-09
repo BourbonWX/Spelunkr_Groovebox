@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// A stress run of the built emulator (Ed, Dec 3 2026: the page froze after user-sample chops on SYNTH 1 and SYNTH 3,
+// A stress run of the built emulator (Ed, Dec 3 2026: the page froze after user-sample chops on KEYS and MELODY,
 // POLISH, an analog VAPOR, a JAM of the FX kept with JAM REC; then froze again at every start). The session as the
 // page drives it, in the real WebAssembly, then a fresh copy started from the flash it left (the page's reload). A
 // trap (a division by zero, a float out of an int's range, a read past memory) is what stops the page's audio for good.

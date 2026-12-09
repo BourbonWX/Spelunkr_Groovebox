@@ -6,7 +6,7 @@
 //               ATTACK DECAY RELEASE REVERB DELAY LEVEL (a ninth on: PAN CHORUS GLIDE ..)
 //   PADS        DRUMS, whatever the keys play: bank A KICK SNARE HAT OPEN HAT CLAP TOM CRASH RIDE (the kits' GM notes),
 //               bank B more of the kit (felucca_web.c web_trk_note: recorded under REC as any MIDI note)
-//   FADERS      the levels of DRUMS PERC SYNTH 1 SYNTH 2 (web_trk_cc)
+//   FADERS      the levels of DRUMS PERC KEYS BASS (web_trk_cc)
 //   PLAY STOP REC  when the profile knows them (or TEACH them)
 // The keys, the wheels, the pedal and anything else go on to the device as they came (its keyboard on the picked channel).
 // A profile is the controller's factory settings, as its maker documents them where they do; "verified" says which.
@@ -24,7 +24,7 @@ export const PAD_JOBS = [
   { note: 35, name: "KICK 2" }, { note: 40, name: "SNARE 2" }, { note: 44, name: "PEDAL HAT" }, { note: 37, name: "RIM" },
   { note: 50, name: "HIGH TOM" }, { note: 56, name: "COWBELL" }, { note: 54, name: "TAMBOURINE" }, { note: 57, name: "CRASH 2" },
 ];
-export const FADER_JOBS = [{ k: 0, name: "DRUMS LEVEL" }, { k: 4, name: "PERC LEVEL" }, { k: 1, name: "SYNTH 1 LEVEL" }, { k: 2, name: "SYNTH 2 LEVEL" }];
+export const FADER_JOBS = [{ k: 0, name: "DRUMS LEVEL" }, { k: 4, name: "PERC LEVEL" }, { k: 1, name: "KEYS LEVEL" }, { k: 2, name: "BASS LEVEL" }];
 export const BUTTON_JOBS = ["PLAY", "STOP", "REC"];
 
 const range = (a, n) => Array.from({ length: n }, (_, i) => a + i);

@@ -759,7 +759,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
           <div class="xyrow">
           <div class="xyb"><div class="xy" id="xy0" role="slider" tabindex="0" aria-label="FILTER and GATE"><span class="dot"></span><span class="l t">CHOP FAST</span><span class="l b">CHOP SLOW</span><span class="l lf">DARK</span><span class="l r">THIN</span></div><b>FILTER · GATE</b></div>
           <div class="xyb"><div class="xy" id="xy1" role="slider" tabindex="0" aria-label="ECHO and FLANGE"><span class="dot"></span><span class="l t">JET</span><span class="l b">HOLLOW</span><span class="l lf">ECHO</span><span class="l r">PING</span></div><b>ECHO · FLANGE</b></div>
-          <label class="jsel xyfor" title="The channel the two X/Y pads work on (each channel has its own filter, gate, echo and flange)">X/Y PADS ON <select id="xyfor"><option value="0">DRUMS</option><option value="4">PERC</option><option value="1">SYNTH 1</option><option value="2">SYNTH 2</option><option value="3">SYNTH 3</option></select></label>
+          <label class="jsel xyfor" title="The channel the two X/Y pads work on (each channel has its own filter, gate, echo and flange)">X/Y PADS ON <select id="xyfor"><option value="0">DRUMS</option><option value="4">PERC</option><option value="1">KEYS</option><option value="2">BASS</option><option value="3">MELODY</option></select></label>
           <div class="latches">
             <button class="btn" type="button" id="latchxy" aria-pressed="false" title="LATCH X/Y: let go of an X/Y pad and its effect stays where you left it, so you can play or record over it. Turn it off to let go">LATCH X/Y</button>
             <button class="btn" type="button" id="latchgl" aria-pressed="false" title="LATCH GLITCH: let go of a GLITCH pad and it keeps glitching, so you can play or record over it. Turn it off to let go">LATCH GLITCH</button>
@@ -776,7 +776,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
           </div>
         </div>
         <div class="jkb">
-          <div class="jkbh"><button class="btn" type="button" id="kboct-" aria-label="Octave down">◀ OCT</button><label class="jsel" title="What the keys play here: LEAD (the jam track) unless you pick a channel. The browser picks sounds for it too">KEYS PLAY <select id="jamkeys"><option value="5">LEAD (JAM)</option><option value="0">DRUMS</option><option value="4">PERC</option><option value="1">SYNTH 1</option><option value="2">SYNTH 2</option><option value="3">SYNTH 3</option></select></label><span id="jhead"></span><button class="btn" type="button" id="kboct+" aria-label="Octave up">OCT ▶</button></div>
+          <div class="jkbh"><button class="btn" type="button" id="kboct-" aria-label="Octave down">◀ OCT</button><label class="jsel" title="What the keys play here: LEAD (the jam track) unless you pick a channel. The browser picks sounds for it too">KEYS PLAY <select id="jamkeys"><option value="5">LEAD (JAM)</option><option value="0">DRUMS</option><option value="4">PERC</option><option value="1">KEYS</option><option value="2">BASS</option><option value="3">MELODY</option></select></label><span id="jhead"></span><button class="btn" type="button" id="kboct+" aria-label="Octave up">OCT ▶</button></div>
           <div class="kb2" id="kb2"></div>
         </div>
       </div></div></div>
@@ -891,7 +891,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
 </dialog>
 <dialog id="gendlg">
   <h2>ACCOMPANIMENT</h2>
-  <p>Inspired by the Yamaha QY-70: a backing track to play over. Pick a genre and a key, then the parts you want; SYNTH 3 and LEAD stay empty for your own tune.</p>
+  <p>Inspired by the Yamaha QY-70: a backing track to play over. Pick a genre and a key, then the parts you want; MELODY and LEAD stay empty for your own tune.</p>
   <div class="genrow"><label>GENRE <select id="gengenre"></select></label><label>KEY <select id="genkey"></select></label></div>
   <div class="genrow" id="genparts"><button class="btn" type="button" data-part="1">DRUMS</button><button class="btn" type="button" data-part="2">PERCUSSION</button><button class="btn" type="button" data-part="4">CHORDS</button><button class="btn" type="button" data-part="8">BASS</button></div>
   <div class="geninst" id="geninst"></div>
@@ -986,9 +986,9 @@ function strs(a, i, n) { const out = []; while (out.length < n && i < a.length) 
 const ED = { INFO: 1, DESC: 5, PRESET: 8, NAMES: 10, TRACK: 27, TRACK_DUMP: 29, TRACK_STEP: 30, TRACK_PARAM: 31, SONG: 33, SET: 3, GET: 2 };
 const P = { LEVEL: 0, ATK: 1, DEC: 2, SUS: 3, REL: 4, EFLT: 5, EPIT: 6, LRATE: 9, LWAVE: 10, LDPIT: 13, LDFLT: 14, LDSHP: 15, LDAMP: 16,
   AMODE: 17, ARATE: 18, AOCT: 19, AGATE: 20, ROOT: 25, SCALE: 26, QUANT: 27, TRANS: 28, SLEN: 29, SDIV: 30, DIST: 33, CHOR: 34, DLY: 35, REV: 36,
-  VOICE: 37, GLIDE: 38, PAN: 39, MUTE: 40, CHRD: 81, LN0: 83, E0: 103, COUNT: 111 };
+  VOICE: 37, VOICES: 101, GLIDE: 38, PAN: 39, MUTE: 40, CHRD: 81, LN0: 83, E0: 103, COUNT: 111 };
 const NTRK = 5, NBANK = 6;
-const TRK_NAME = ["DRUMS", "SYNTH 1", "SYNTH 2", "SYNTH 3", "PERC"];
+const TRK_NAME = ["DRUMS", "KEYS", "BASS", "MELODY", "PERC"];
 const LANES = ["KICK", "SNARE", "CLAP", "HAT CL", "HAT OP", "TOM", "RIM", "BELL"];
 const LANE_NOTE = [36, 38, 39, 42, 46, 45, 37, 56];
 const SHOWN_ENG = [14, 4, 18, 17, 20, 35, 24, 30, 31, 32, 33, 34];   // (engines.c ENGINE_ORDER: what the main page offers; Dec 9: ANALOG off)
@@ -1330,7 +1330,7 @@ $("projin").addEventListener("change", async (e) => {
 });
 // EXPORT WAV (Dec 3: the main page's, here too): the song or the pattern rendered from a snapshot of the engine
 // (bounce.js, in a worker, faster than real time); stems: one WAV per channel, in a zip. The stems' names as the mixer's
-const ROLE = ["DRUMS", "SYNTH 1", "SYNTH 2", "SYNTH 3", "PERC"];   // (by track: NTRK order)
+const ROLE = ["DRUMS", "KEYS", "BASS", "MELODY", "PERC"];   // (by track: NTRK order)
 const askW = (type) => new Promise((res) => { const id = "w" + (++sxId); pend.set(id, res); node.port.postMessage({ type, id }); setTimeout(() => { if (pend.delete(id)) res({}); }, 4000); });
 const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
 let bouncing = null;
@@ -1385,7 +1385,7 @@ $("bounceform").addEventListener("submit", async (e) => {
 // empty sample slot (bounce.js resampleRun on a copy of the device; spk_samples.js resampledSample: mono, the loop's
 // exact length, chopped at its hits). The song goes on as it was: put the take on a channel, clear the ones it came from
 let resBusy = null, resLoop = 0;
-const RES_NAME = ["DRUMS", "SYNTH1", "SYNTH2", "SYNTH3", "PERC"];
+const RES_NAME = ["DRUMS", "KEYS", "BASS", "MELODY", "PERC"];
 function resInfo() {
   const loops = +$("resloops").value || 1, sec = resLoop * loops, free = smp.findIndex((x) => !x);
   $("resinfo").textContent = (resLoop ? `${sec.toFixed(1)} s` + (sec > SPK.MAX_SECONDS ? ` (the first ${SPK.MAX_SECONDS} s kept)` : "") + " · " : "") +
@@ -1432,10 +1432,10 @@ $("smpres").addEventListener("click", resOpen);
 // IMPORT MIDI (Ed, Dec 9: "a smallish screen that shows a graphical version of the midi file then the user can pick a
 // section and up to 4 tracks to bring into the groovebox"): the file drawn (a row a part, its notes over the bars, the
 // tempo's changes), a SECTION of up to 24 bars (6 patterns of 4: drag across the drawing, or type it), up to 4 parts,
-// each onto a channel (drums onto DRUMS or PERC, the rest onto SYNTH 1-3). IMPORT: pattern A..F a stretch of 4 bars each,
+// each onto a channel (drums onto DRUMS or PERC, the rest onto KEYS, BASS and MELODY). IMPORT: pattern A..F a stretch of 4 bars each,
 // each part's notes on its channel's steps (felucca_web.c web_midi_import: up to 4 notes a step), the song its sections in
 // order (the other channels silent), the section's tempo. UNDO: the whole song as it was (a snapshot taken first)
-const MI_CH = [[0, "DRUMS"], [4, "PERC"], [1, "SYNTH 1"], [2, "SYNTH 2"], [3, "SYNTH 3"]];
+const MI_CH = [[0, "DRUMS"], [4, "PERC"], [1, "KEYS"], [2, "BASS"], [3, "MELODY"]];
 const MI_COL = { 0: "#ff9f3a", 4: "#ff6fb5", 1: "#45d6ff", 2: "#7cf05c", 3: "#c58cff" };
 const MI_MAXBARS = 24, MI_MAXPARTS = 4;
 let mimp = null;                                           // { name, ppq, parts, tempos, bars, start, len, pick: Map(part -> k), drag }
@@ -1453,7 +1453,7 @@ function miDefaults() {
   miAutoPick();
 }
 function miAutoPick() {                                    // (the parts: the busiest drums onto DRUMS; the 3 busiest others onto
-  const m = mimp; m.pick = new Map();                      // SYNTH 1-3, the lowest onto SYNTH 2 (its power-on sound a bass))
+  const m = mimp; m.pick = new Map();                      // KEYS / BASS / MELODY, the lowest onto BASS)
   const busy = (p) => miNotesIn(p, m.start, m.len);
   const dr = m.parts.filter((p) => miIsDrum(p) && busy(p)).sort((a, b) => busy(b) - busy(a));
   if (dr[0]) m.pick.set(dr[0], 0);
@@ -2481,7 +2481,7 @@ function drawRoll() {
   if (leadOn) { drawLeadRoll(); return; }
   if (isKit(k)) {
     inner.innerHTML = ""; keys.innerHTML = ""; vel.innerHTML = "";
-    inner.append(el("div", "rollmsg", `${TRK_NAME[k]} is a kit: its hits are in the CHANNEL RACK. Pick a synth channel (SYNTH 1, 2 or 3) for the piano roll.`));
+    inner.append(el("div", "rollmsg", `${TRK_NAME[k]} is a kit: its hits are in the CHANNEL RACK. Pick KEYS, BASS or MELODY for the piano roll.`));
     inner.style.width = ""; inner.style.height = "";
     return;
   }
@@ -2736,7 +2736,7 @@ async function readSends() {
   for (let k = 0; k < NTRK; k++) sends[k] = [0, 1, 2, 3].map((j) => { const a = r[k * 4 + j]; return a && a.length >= 4 ? rv14(a, 2) : 0; });
 }
 let mixBuilt = "";
-const MIX_ORDER = [0, 4, 1, 2, 3, 5];                      // (Ed, Nov 30: MASTER, DRUMS, PERC, SYNTH 1, 2, 3, LEAD)
+const MIX_ORDER = [0, 4, 1, 2, 3, 5];                      // (Ed, Nov 30: MASTER, DRUMS, PERC, KEYS, BASS, MELODY, LEAD)
 function hFader(get, set, max, label) {
   const f = el("input", "hfader"); f.type = "range"; f.min = 0; f.max = max; f.setAttribute("aria-label", label);
   f.oninput = () => set(+f.value); f.sync = () => { if (document.activeElement !== f) f.value = get(); };
@@ -2793,6 +2793,10 @@ function drawMix() {
 // ------------------------------------------------------------------ CHANNEL: the picked channel's sound
 const fmtVal = (d, v) => {
   if (!d) return String(v);
+  if (d.id === P.VOICES && v === 0) {                    // AUTO: what it gives this channel now (the guide's vox: core.h trk_cap)
+    const n = G && G.tracks[sel] ? G.tracks[sel].vox : 0;
+    return n ? `AUTO (${n})` : "AUTO";
+  }
   if (d.fmt === 8 && d.names[v - d.min] !== undefined) return d.names[v - d.min];
   if (d.fmt === 8 && d.names[v] !== undefined) return d.names[v];
   if (d.fmt === 2) return (v > 0 ? "+" : "") + v;
@@ -2814,7 +2818,7 @@ async function descs(k, ids) {                            // (DESC answers for t
   });
 }
 const NICE = { ATK: "ATTACK", DEC: "DECAY", SUS: "SUSTAIN", REL: "RELEASE", FLT: "ENV→FILTER", PIT: "ENV→PITCH", RATE: "RATE", WAVE: "SHAPE", AMP: "→VOLUME",
-  MODE: "MODE", OCT: "OCTAVES", GATE: "GATE", DST: "DRIVE", CHO: "CHORUS", DLY: "ECHO", REV: "REVERB", VCE: "VOICES", GLD: "GLIDE", SCL: "SCALE", ROOT: "KEY",
+  MODE: "MODE", OCT: "OCTAVES", GATE: "GATE", DST: "DRIVE", CHO: "CHORUS", DLY: "ECHO", REV: "REVERB", VCE: "PLAY MODE", GLD: "GLIDE", SCL: "SCALE", ROOT: "KEY",
   QNT: "IN KEY", TRN: "TRANSPOSE", LEN: "LENGTH", DIV: "SPEED", SWG: "SWING", CHRD: "CHORD" };
 let chanTok = 0;
 async function chanShow() {
@@ -2849,7 +2853,7 @@ async function chanShow() {
     ["ENVELOPE", "how each note rises and falls", [P.ATK, P.DEC, P.SUS, P.REL, P.EFLT, P.EPIT]],
     ["WOBBLE", "the LFO", [P.LRATE, P.LWAVE, P.LDPIT, P.LDFLT, P.LDSHP, P.LDAMP]],
     ["ARPEGGIO", "held notes played one at a time", [P.AMODE, P.ARATE, P.AOCT, P.AGATE]],
-    ["PLAYING", "voices, glide, chords, key", [P.VOICE, P.GLIDE, P.CHRD, P.TRANS, P.SLEN, P.SDIV]],
+    ["PLAYING", "voices, glide, chords, key", [P.VOICES, P.VOICE, P.GLIDE, P.CHRD, P.TRANS, P.SLEN, P.SDIV]],
     ["EFFECTS", "sends to the song's effects", [P.DIST, P.CHOR, P.DLY, P.REV]],
   ];
   if (isKit(k)) groups.splice(1, 4, ["LANES", "each drum's level", [0, 1, 2, 3, 4, 5, 6, 7].map((l) => P.LN0 + l)]);
@@ -2926,6 +2930,11 @@ async function chanShow() {
         const seen = new Set();
         d.names.forEach((n, i) => { if (seen.has(n)) return; seen.add(n); s.append(new Option(n, d.min + i)); });
         s.value = d.v; s.onchange = () => set(+s.value);
+        if (d.id === P.VOICES) {                         // VOICES: AUTO says what it gives (KEYS 4, a bass 1: Ed, Dec 9 2026)
+          const auto = () => { const o = s.options[0]; if (o) o.textContent = +s.value === 0 ? fmtVal(d, 0) : "AUTO"; };
+          auto(); s.onchange = () => { set(+s.value); setTimeout(auto, 250); };
+          s.title = "How many notes this channel plays at once. AUTO: 4, or 1 for a bass (MONO, so it slides)";
+        }
         kb.append(s, el("b", "", title === "SOUND" || title === "LANES" ? d.label : (NICE[d.label] || d.label)));
       } else {
         kb.append(knobEl(() => d.v, set, { label: NICE[d.label] || d.label, min: d.min, max: d.max, def: d.def, center: d.min < 0 ? 0 : undefined, show: (v) => out.textContent = fmtVal(d, v) }),
@@ -3714,7 +3723,7 @@ function genFill() {
 }
 // the instruments (Ed, Nov 30: "pre-define instrumentation of their choice before it renders the song"): each part's
 // sound, or the genre's pick; sent with "gen" (felucca_web.c web_gen_force) and kept with the dialog's other picks
-const GEN_INST = [[0, "DRUMS", true], [4, "PERCUSSION", true], [1, "CHORDS · SYNTH 1", false], [2, "BASS · SYNTH 2", false], [3, "YOUR TUNE · SYNTH 3", false]];
+const GEN_INST = [[0, "DRUMS", true], [4, "PERCUSSION", true], [1, "CHORDS · KEYS", false], [2, "BASS", false], [3, "YOUR TUNE · MELODY", false]];
 async function genInstFill(pick) {
   const box = $("geninst"); box.innerHTML = "";
   for (const [k, lab, kit] of GEN_INST) {

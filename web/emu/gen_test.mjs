@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // GENERATE (felucca_web.c web_gen, boot_song.c rs_plan / rs_reroll; Ed, Nov 29 2026): every genre makes a song in its tempo
-// range and in the key asked, six patterns, SYNTH 3 empty, the keys in key; the parts not ticked of a fresh song empty; a
+// range and in the key asked, six patterns, MELODY empty, the keys in key; the parts not ticked of a fresh song empty; a
 // re-roll of some parts leaves the other tracks (steps, LEN, sounds), the tempo and an edit of the player's as they were;
 // UNDO puts the song before back exactly, UNDO again the re-roll.
 //   node web/emu/gen_test.mjs [build/emu/felucca.wasm]
@@ -52,7 +52,7 @@ const notes = (p, k) => ex.web_pat_notes(p, k);
   check("31 genres x 4 keys: the tempo in the genre's range", !badT.length, badT.slice(0, 6).join(" "));
   check("... the genre asked, and the key asked (root, major or minor)", !badKey.length, badKey.slice(0, 6).join(" "));
   check("... drums, chords, bass, PERC written in A..F (PERC may rest in the intro)", !badPat.length, badPat.slice(0, 8).join(" "));
-  check("... SYNTH 3 empty in every pattern (the player's tune)", !badLead.length, badLead.slice(0, 6).join(" "));
+  check("... MELODY empty in every pattern (the player's tune)", !badLead.length, badLead.slice(0, 6).join(" "));
   check("... keys stay in key (QUANT on)", !badQ.length, badQ.slice(0, 4).join(" "));
 }
 
@@ -74,7 +74,7 @@ gen(17, 7 | 1 << 4, 1, false, seeds1);
   const same = (k) => s0.every((r, p) => r[k] === s1[p][k]);
   const changed = s0.filter((r, p) => r[0] !== s1[p][0]).length;
   check("re-roll DRUMS: new drums in main A and main B (the intro, bridge, build: the genre's)", s0[1][0] !== s1[1][0] && s0[2][0] !== s1[2][0], `${changed} of 6`);
-  check("... chords, bass, SYNTH 3, PERC: every pattern's steps as they were", same(1) && same(2) && same(3) && same(4));
+  check("... chords, bass, MELODY, PERC: every pattern's steps as they were", same(1) && same(2) && same(3) && same(4));
   check("... their sounds as they were; the tempo too", snd0.slice(1).every((v, k) => v === snd1[k + 1]) && guide().bpm === bpm0, `${bpm0} ${guide().bpm}`);
   // 4. UNDO, UNDO again
   ex.web_undo(); render(200);

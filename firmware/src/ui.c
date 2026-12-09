@@ -1861,7 +1861,13 @@ static uint32_t track_cat(const track_t *t)
     return u < UP_SLOTS ? up_cat(u) : preset_cat(t->eng_req % NENGINES, t->preset);
 }
 /* 0.10.5: each synth FEED's AUTO voices, from the category of the sound it plays (core.h vox_req); the UI's each pass */
+#if ROOMY_VOICES
+static const uint8_t CAT_VOX[CAT_N] = {4, 1, 4, 4, 4, 4, 4, 4, 4};   /* - BASS LEAD PAD PLUCK KEYS DRUM FX OTHER (Spelunkr web:
+                                                                     * room for 4 everywhere; basses MONO for slides. The mono leads
+                                                                     * load LEGATO anyway (apply_preset_to), the poly ones chord) */
+#else
 static const uint8_t CAT_VOX[CAT_N] = {2, 1, 1, 4, 1, 4, 2, 1, 2};   /* - BASS LEAD PAD PLUCK KEYS DRUM FX OTHER */
+#endif
 static void auto_vox_sync(void)
 {
     uint32_t k;

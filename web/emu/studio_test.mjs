@@ -28,7 +28,7 @@ const PLAY = 10;
 const peakOf = (buf) => { const b = new Uint8Array(buf); let p = 0; for (let o = 44; o + 2 < b.length; o += 3) { let x = b[o] | b[o + 1] << 8 | b[o + 2] << 16; if (x & 0x800000) x -= 1 << 24; p = Math.max(p, Math.abs(x)); } return p / 8388608; };
 const secs = (buf) => (buf.byteLength - 44) / 6 / 44100;
 const same = (a, b) => { const x = new Uint8Array(a), y = new Uint8Array(b); return x.length === y.length && x.every((v, i) => v === y[i]); };
-const NAMES = ["DRUMS", "SYNTH 1", "SYNTH 2", "SYNTH 3", "PERC"];
+const NAMES = ["DRUMS", "KEYS", "BASS", "MELODY", "PERC"];
 
 // 1. the pattern, mid-play: a clone from the top, the same twice, stems
 {

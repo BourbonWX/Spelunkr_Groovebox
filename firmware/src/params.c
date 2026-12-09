@@ -492,6 +492,13 @@ static void param_format(const param_desc_t *d, int32_t v, char *val, const char
         break;
     case F_ENUM:
         str_cpy(val, d->names[v < d->min ? d->min : v > d->max ? d->max : v], 6);
+#if RONDO_LAYOUT && ROOMY_VOICES
+        if (d == &TP[P_VOICES] && v == 0) {               /* AUTO n: what AUTO gives the picked track (Ed, Dec 9 2026) */
+            val[4] = ' ';
+            val[5] = (char)('0' + trk_cap(song.sel % NTRK) % 10u);
+            val[6] = 0;
+        }
+#endif
         if (d->unit)
             *unit = d->unit;
         break;

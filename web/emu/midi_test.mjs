@@ -11,11 +11,11 @@ import { smfWrite, smfRead, stepsOf, notesOfCapture } from "./midifile.js";
 const wasm = fs.readFileSync(process.argv[2] || new URL("../../build/emu/felucca.wasm", import.meta.url).pathname);
 let fails = 0;
 const check = (ok, what) => { console.log((ok ? "ok   " : "FAIL ") + what); if (!ok) fails++; };
-const names = ["DRUMS", "SYNTH 1", "SYNTH 2", "SYNTH 3", "PERC", "LEAD"];
+const names = ["DRUMS", "KEYS", "BASS", "MELODY", "PERC", "LEAD"];
 
 { // the file itself
   const f = smfRead(smfWrite({ bpm: 94, tracks: [{ name: "DRUMS", ch: 9, notes: [{ tick: 0, len: 240, note: 36, vel: 100 }, { tick: 480, len: 240, note: 38, vel: 120 }] },
-                                                  { name: "SYNTH 1", ch: 0, notes: [{ tick: 135, len: 960, note: 60, vel: 90 }] }] }));
+                                                  { name: "KEYS", ch: 0, notes: [{ tick: 135, len: 960, note: 60, vel: 90 }] }] }));
   check(f.bpm === 94 && f.parts.length === 2 && f.parts[0].ch === 9 && f.parts[1].notes[0].len === 960 && f.parts[0].notes[1].vel === 120, "a file written reads back (tempo, channels, lengths, velocities)");
   const st = stepsOf(f.parts[1].notes, f.ppq);
   check(JSON.stringify(st.steps) === "[[1,60,90,8,10]]" && st.len === 16, "a note 1/8 of a 16th late: step 2, nudge +2, held 8 steps");
@@ -50,7 +50,7 @@ for (const seed of [3, 11, 29]) {
     ex.web_midi_import(1, 1, len);
     const changed = sigs();
     ex.web_undo();
-    check(changed !== sig0 && sigs() === sig0, "an import into SYNTH 1, then UNDO: the pattern as it was");
+    check(changed !== sig0 && sigs() === sig0, "an import into KEYS, then UNDO: the pattern as it was");
     // RESAMPLE: the pattern into a slot's sample, exactly its length (so it loops in time), chopped; one track alone
     const loop = ex.web_pattern_frames();
     const mix = await resampleRun({ wasm, mem: ex.memory.buffer.slice(0), only: -1, loops: 2 });

@@ -21,9 +21,13 @@
 #define RONDO_PC_IN (!RONDO_LAYOUT)
 #endif
 #if RONDO_LAYOUT
-#define NBUDGET 12               /* voices sounding at once, all tracks */
+#ifndef NBUDGET
+#define NBUDGET 12               /* voices sounding at once, all tracks (Spelunkr's web build: 24, build_emu_clang.sh; Ed,
+                                  * Dec 9 2026: 4-note chords on every synth at once, ~3 % of a core in the browser) */
+#endif
 static const uint8_t TRK_CAP[5] = {4, 3, 1, 2, 2};
 #else
+#undef NBUDGET
 #define NBUDGET NVOICE
 static const uint8_t TRK_CAP[5] = {NVOICE, NVOICE, NVOICE, NVOICE, NVOICE};
 #endif
@@ -538,6 +542,7 @@ static const uint8_t CLS_ROLE[NCLS] = {ROLE_DRUMS, ROLE_CHORDS, ROLE_BASS, ROLE_
 static uint8_t pan_held;   /* 0.10: bit k: FEED k's PAN is a step's lock now (motion.c motion_step): the voices it starts keep
                             * that pan (voice.c voice_start, the per-step pan) */                       /* PERC's index */
 #define KIT_VOICES (4u + 2u)              /* DRUMS' and PERC's: their own */
+#define ROOMY_VOICES (NBUDGET - KIT_VOICES >= 12u)   /* every synth 4 at once: AUTO 4 but for basses and leads (ui.c) */
 static inline int trk_is_kit(uint32_t k) { return k == 0u || k == PERC_TRK; }
 static const uint8_t FD_AT[NTRK] = {0, PERC_TRK, 1, 2, 3};   /* shown position -> index */
 static inline uint32_t fd_pos(uint32_t k) { return k == 0u ? 0u : k == PERC_TRK ? 1u : k + 1u; }   /* index -> position */

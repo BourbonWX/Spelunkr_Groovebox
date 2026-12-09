@@ -2011,6 +2011,21 @@ EXPORT uint32_t web_pat_step(uint32_t p, uint32_t k, uint32_t i)   /* (tests) a 
     return st->note[0] | (uint32_t)st->n << 8 | (uint32_t)st->time << 16;
 }
 EXPORT uint32_t web_trk_sound(uint32_t k) { return (uint32_t)trk[k % NTRK].eng_req << 16 | trk[k % NTRK].preset; }   /* (tests) */
+EXPORT void web_test_sound(uint32_t k, uint32_t e, uint32_t pi)   /* (tests: a track's engine and sound, POLY, 4 voices) */
+{
+    track_t *t = &trk[k % NTRK];
+    set_engine_of(t, e);
+    apply_preset_to(t, pi);
+    t->p[P_VOICE] = V_POLY;
+    t->p[P_VOICES] = 4;
+}
+EXPORT uint32_t web_trk_active(uint32_t k)               /* the track's sounding voices (tests: voices_test.mjs) */
+{
+    uint32_t i, n = 0;
+    for (i = 0; i < NVOICE; i++)
+        n += trk[k % NTRK].v[i].active ? 1u : 0u;
+    return n;
+}
 EXPORT uint32_t web_gen_info(void)                     /* the song's last roll: genre | its source << 8 | tonic << 16 | mode
                                                         * << 24 (tests, the page's line) */
 {

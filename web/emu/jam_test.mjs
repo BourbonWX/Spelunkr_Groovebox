@@ -44,7 +44,7 @@ async function device(saved, song) {
   return d;
 }
 
-// a quiet song: track 1 (SYNTH 1) with no steps, the others muted, so what sounds is what the lane plays
+// a quiet song: track 1 (KEYS) with no steps, the others muted, so what sounds is what the lane plays
 const a = await device(null);
 const K = 1;
 a.ex.web_track(K); a.render(100);
@@ -58,7 +58,7 @@ check("the lane starts empty, nothing to keep", g.jam.n === 0 && g.jam.tk === 0,
 // a take: four notes while it plays
 for (const k of [0, 4, 7, 12]) { a.key(k, 180); a.render(120); }
 g = a.guide();
-const TK = g.jam.tk;                                 // (a key is a chord on SYNTH 1: its notes each a move)
+const TK = g.jam.tk;                                 // (a key is a chord on KEYS: its notes each a move)
 check("four keys played: the take holds their notes", TK >= 4 && TK % 4 === 0, JSON.stringify(g.jam));
 a.stop();
 check("STOP without JAM REC: still there to keep", a.guide().jam.tk === TK && a.guide().jam.n === 0);

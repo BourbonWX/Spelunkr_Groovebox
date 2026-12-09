@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // YOUR CONTROLLER (Dec 9, spk_controllers.js): the profiles find their controllers by name, a knob is the picked channel's
 // sound, a pad DRUMS (the picked channel left as it is), a fader a level, TEACH moves a control; and on the device
-// (felucca_web.c web_trk_note / web_trk_cc): a pad sounds on DRUMS with SYNTH 1 picked, a fader sets DRUMS's level.
+// (felucca_web.c web_trk_note / web_trk_cc): a pad sounds on DRUMS with KEYS picked, a fader sets DRUMS's level.
 //   node web/emu/controllers_test.mjs [build/emu/felucca.wasm]
 import fs from "fs";
 import { WASI_STUB } from "./worklet.js";
@@ -27,7 +27,7 @@ check("a key (note 37 on channel 1): on to the device", C.translate(plus2, [0x90
 check("the mod wheel, pitch bend: on to the device", C.translate(plus2, [0xB0, 1, 64]).do === "pass" && C.translate(plus2, [0xE0, 0, 64]).do === "pass");
 const ml3 = C.controlsOf(C.profileById("minilab3"), { taught: {} });
 r = C.translate(ml3, [0xB0, 85, 50]);
-check("MiniLab 3: fader 3 (CC 85) is SYNTH 1's level", r.do === "level" && r.k === 1 && r.v === 50);
+check("MiniLab 3: fader 3 (CC 85) is KEYS's level", r.do === "level" && r.k === 1 && r.v === 50);
 const taught = { taught: { k1: { s: 0xB0, ch: 0, n: 30 } } };
 const t2 = C.controlsOf(C.profileById("mpkminiplus2"), taught);
 check("TEACH: knob 2 on CC 30 (RESONANCE)", C.translate(t2, [0xB0, 30, 9]).cc === 71 && C.translate(t2, [0xB0, 71, 9]).do === "pass");
@@ -53,12 +53,12 @@ ex._initialize(); ex.web_nor_erase(); ex.web_seed(7); ex.web_boot();
 const run = (s) => { let pk = 0; for (let i = 0; i < 44100 * s / 128; i++) { ex.web_render(128); const o = new Float32Array(ex.memory.buffer, ex.web_out_l(), 128); for (const v of o) pk = Math.max(pk, Math.abs(v)); } return pk; };
 const guide = () => { const p = ex.web_guide(), m = new Uint8Array(ex.memory.buffer); let e = p; while (m[e]) e++; return JSON.parse(new TextDecoder().decode(m.subarray(p, e))); };
 run(1.5);
-ex.web_m_note(1, 0, 0);                                   // (SYNTH 1 picked)
+ex.web_m_note(1, 0, 0);                                   // (KEYS picked)
 run(0.3);
 const quiet = run(0.3);
 ex.web_trk_note(0, 36, 110); const kick = run(0.25); ex.web_trk_note(0, 36, 0); run(0.2);
 const g = guide();
-check(`a pad on DRUMS sounds (${quiet.toFixed(3)} -> ${kick.toFixed(3)}), SYNTH 1 still picked (sel ${g.sel})`, kick > quiet + 0.05 && g.sel === 1);
+check(`a pad on DRUMS sounds (${quiet.toFixed(3)} -> ${kick.toFixed(3)}), KEYS still picked (sel ${g.sel})`, kick > quiet + 0.05 && g.sel === 1);
 const lv0 = g.tracks[0].lv;
 ex.web_trk_cc(0, 7, 20); run(0.05);
 const lv1 = guide().tracks[0].lv;

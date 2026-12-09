@@ -40,11 +40,11 @@ await p.selectOption("#xyfor", "2"); await sleep(200);
 const box = await p.locator("#xy0").boundingBox();
 await p.mouse.move(box.x + box.width * 0.2, box.y + box.height * 0.3); await p.mouse.down(); await sleep(400);
 const xyk = await p.evaluate(() => __studio.G.xyk); await p.mouse.up(); await sleep(300);
-ok(xyk === 2, "X/Y ON SYNTH 2: the pad works on SYNTH 2 (guide xyk " + xyk + ")");
-// B SIDE: pick SYNTH 1, channel view
+ok(xyk === 2, "X/Y ON BASS: the pad works on BASS (guide xyk " + xyk + ")");
+// B SIDE: pick KEYS, channel view
 await p.click('.tab[data-v="rack"]'); await sleep(300);
-await p.locator(".rack .cname", { hasText: "SYNTH 1" }).first().click(); await sleep(400); await p.click('.tab[data-v="chan"]'); await sleep(900);
-ok(await p.locator(".mod.bside").count() === 1, "CHANNEL on SYNTH 1: a B SIDE panel");
+await p.locator(".rack .cname", { hasText: "KEYS" }).first().click(); await sleep(400); await p.click('.tab[data-v="chan"]'); await sleep(900);
+ok(await p.locator(".mod.bside").count() === 1, "CHANNEL on KEYS: a B SIDE panel");
 await p.locator(".mod.bside h3 .btn").click(); await sleep(700);
 ok((await p.evaluate(() => __studio.G.tracks[1].bs[0])) === 1, "B SIDE ON");
 await p.locator(".mod.bside .chips .btn").click(); await sleep(400);
@@ -80,7 +80,7 @@ const sent = await p.evaluate(() => window.__sent.map((m) => m.type + (m.note !=
 ok(ld0 === 1 && sent.includes("leadnote:64/100") && sent.includes("leadnote:64/0") && !sent.some((t) => t.startsWith("midi")),
   "JAM: a MIDI keyboard plays LEAD (" + sent.join(" ") + ")");
 await p.click('.tab[data-v="rack"]'); await sleep(300);
-// YOUR CONTROLLER (Dec 9): the dropdown, a pad on DRUMS with SYNTH 1 picked, MAP's HEARD and TEACH
+// YOUR CONTROLLER (Dec 9): the dropdown, a pad on DRUMS with KEYS picked, MAP's HEARD and TEACH
 await p.click("#ddmidi"); await sleep(200);                    // (everything MIDI under its menu)
 ok(await p.locator("#midibtn").isVisible() && await p.locator(".ctlsel").first().isVisible(), "MIDI menu: the keyboard's state, CONTROLLER, MAP");
 await p.selectOption(".ctlsel >> nth=0", "mpkminiplus2"); await sleep(300);

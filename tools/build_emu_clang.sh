@@ -33,7 +33,7 @@ EOF
 # page picks it where the browser has them, ~15-30 % less of the audio thread; the sound is bit for bit the same)
 wasm() {   # wasm OUTFILE [extra clang flags]
     f=$1; shift
-    clang --target=wasm32-wasi --sysroot="$SYSROOT" -O2 "$@" ${EMU_CFLAGS:-} -ffp-contract=off -std=gnu99 -w \
+    clang --target=wasm32-wasi --sysroot="$SYSROOT" -O2 "$@" -DNBUDGET=24 ${EMU_CFLAGS:-} -ffp-contract=off -std=gnu99 -w \
         "-DFELUCCA_VERSION=\"$VERSION\"" -Ibuild/gen -Ifirmware/src -I"$STUB" -mexec-model=reactor \
         -Wl,--no-entry -Wl,--export-dynamic -Wl,--gc-sections -Wl,-z,stack-size=1048576 -Wl,--initial-memory=33554432 \
         -nodefaultlibs -o "$f" web/emu/felucca_web.c -lc "$RT/libclang_rt.builtins-wasm32.a"

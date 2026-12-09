@@ -38,7 +38,7 @@ const rv14 = (a, i) => (a[i] | a[i + 1] << 7) - 8192;
   const a = sx(27);
   check(a[1] === 5, "TRACK: five tracks");
   const b = sx(27, [2]);
-  check(b[0] === 2, "TRACK 2 picks SYNTH 2");
+  check(b[0] === 2, "TRACK 2 picks BASS");
 }
 // TRACK_STEP: write a step anywhere, read it back; the device plays it
 {
@@ -55,15 +55,15 @@ const rv14 = (a, i) => (a[i] | a[i + 1] << 7) - 8192;
 // TRACK_PARAM: a send set and clamped
 {
   const r = sx(31, [1, 36, ...v14(90)]);
-  check(rv14(r, 2) === 90, "TRACK_PARAM sets SYNTH 1's REVERB");
+  check(rv14(r, 2) === 90, "TRACK_PARAM sets KEYS's REVERB");
   const c = sx(31, [1, 36, ...v14(500)]);
   check(rv14(c, 2) === 127, "and clamps it");
 }
-// PRESET: ACID's third sound on SYNTH 2; PERC refuses a synth
+// PRESET: ACID's third sound on BASS; PERC refuses a synth
 {
   sx(27, [2]);
   const r = sx(8, [30, 2]);
-  check(r[0] === 30 && r[1] === 2, "PRESET puts ACID 3 on SYNTH 2");
+  check(r[0] === 30 && r[1] === 2, "PRESET puts ACID 3 on BASS");
   const t = sx(27);
   check(t[2 + 2 * 6] === 30, "TRACK reports it");
   const percEng = t[2 + 4 * 6];
@@ -93,7 +93,7 @@ const rv14 = (a, i) => (a[i] | a[i + 1] << 7) - 8192;
   ex.web_m_note(1, 60, 110);
   const p = peak(0.3);
   ex.web_m_note(1, 60, 0);
-  check(p > 0.01, "web_m_note plays SYNTH 1 (" + p.toFixed(3) + ")");
+  check(p > 0.01, "web_m_note plays KEYS (" + p.toFixed(3) + ")");
   check(sx(27)[0] === 1, "and picks it");
   ex.web_m_transport(1); run(0.3);
   check(ex.web_playing() === 1, "web_m_transport(1) plays");
