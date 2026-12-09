@@ -37,6 +37,15 @@ r = C.translate(rel, [0xB0, 20, 126], st);
 check(`an endless encoder (turns): 64 +3 -2 = ${r.v}`, r.v === 65);
 check("custom: teachable knobs, pads, PLAY STOP REC", C.controlsOf(C.profileById("custom"), {}).filter((c) => c.kind === "button").length === 3);
 
+// ---- what the MIDI button says (Dec 9, Ed's Linux laptop: "4 KEYBOARDS" for one MPK mini Plus II)
+const lab = (n) => C.midiDevices(n).text;
+check(`one controller's ports and Linux's Midi Through: "${lab(["Midi Through Port-0", "MPK mini Plus II MIDI Port", "MPK mini Plus II DAW Port", "MPK mini Plus II Plugin Port"])}"`,
+  lab(["Midi Through Port-0", "MPK mini Plus II MIDI Port", "MPK mini Plus II DAW Port", "MPK mini Plus II Plugin Port"]) === "MPK MINI PLUS II");
+check("Midi Through alone: NO KEYBOARD", lab(["Midi Through Port-0"]) === "NO KEYBOARD");
+check("ALSA's names (client:port 24:0)", lab(["MPK mini Plus II:MPK mini Plus II MIDI Port 24:0", "MPK mini Plus II:MPK mini Plus II DAW Port 24:1"]) === "MPK MINI PLUS II");
+check("a MiniLab 3's four ports: one, its number kept", lab(["Arturia MiniLab 3 MIDI", "Arturia MiniLab 3 DIN THRU", "Arturia MiniLab 3 MCU/HUI", "Minilab3 ALV"]) === "ARTURIA MINILAB 3");
+check("two keyboards: 2 KEYBOARDS", lab(["nanoKEY2 KEYBOARD", "MPK mini 3"]) === "2 KEYBOARDS");
+
 // ---- the device
 const wasm = fs.readFileSync(process.argv[2] || new URL("../../build/emu/felucca.wasm", import.meta.url));
 const { instance } = await WebAssembly.instantiate(wasm, WASI_STUB); const ex = instance.exports;

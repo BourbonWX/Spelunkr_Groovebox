@@ -261,3 +261,22 @@ export function mountControllerUI({ doc, after, storage, toast, act }) {
     },
   };
 }
+
+// (Dec 9, Ed's Linux laptop: "4 KEYBOARDS" for one MPK mini Plus II) what's plugged in, by device: a controller's ports
+// (MIDI, DAW, Plugin, DIN ..) are one, Linux's "Midi Through" none. { names: the devices, text: what the button says }
+export function midiDevices(portNames) {
+  const devs = [];
+  for (const n of portNames) {
+    if (/^midi\s*through/i.test(n || "")) continue;
+    let base = (n || "a keyboard").replace(/\s+\d+:\d+\s*$/, "");   // (ALSA's "client:port name 24:0")
+    if (base.includes(":")) base = base.split(":")[0];
+    base = base.replace(/\s+(midi|daw|plugin|din|mcu(\/hui)?|alv|ext|ctrl|control)(\s+(port|in|out|thru))?(\s+\d+)?\s*$/i, "").trim() || n;
+    const key = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, "");   // (one device's ports, named a little differently)
+    if (!devs.some((d) => key(d).includes(key(base)) || key(base).includes(key(d)))) devs.push(base);
+  }
+  return { names: devs, text: devs.length === 0 ? "NO KEYBOARD" : devs.length === 1 ? devs[0].toUpperCase() : `${devs.length} KEYBOARDS` };
+}
+// what to say when the browser has MIDI but no keyboard (Linux: Chromium only sees ALSA's sequencer)
+export const NO_KEYBOARD_TIP = "No keyboard found (Linux's \"Midi Through\" isn't one). Plug it in: it's found by itself. Still nothing? "
+  + "Restart the browser with it plugged in. On Linux: check it's listed by `aconnect -i` (if not: sudo modprobe snd-seq-midi); "
+  + "a Flatpak browser needs: flatpak override --user --device=all --filesystem=/run/udev:ro <its id>.";

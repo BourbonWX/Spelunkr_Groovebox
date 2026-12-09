@@ -869,7 +869,7 @@ import { zip as zipFiles, wav24 } from "../bounce.js";
 import { smfRead, stepsOf } from "../midifile.js";
 import { packSong, unpackSong } from "../worklet.js";
 import { crashLog, crashShow, bootMark, bootOk, resetAppAsk, safeStartOffer } from "../crash.js";
-import { mountControllerUI } from "../spk_controllers.js";
+import { mountControllerUI, midiDevices, NO_KEYBOARD_TIP } from "../spk_controllers.js";
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1457,17 +1457,20 @@ function midiBind() {
   CTL.ports(ins.map((i) => i.name || ""));
   for (const input of ins)
     input.onmidimessage = (e) => midiMsg(e.data);
-  if (ins.length) midiShow(ins.length > 1 ? `${ins.length} KEYBOARDS` : (ins[0].name || "KEYBOARD").toUpperCase(), "ok",
-    "MIDI: " + ins.map((i) => i.name || "a keyboard").join(", ") + " connected. It plays the picked channel (or LEAD).");
-  else midiShow("NO KEYBOARD", "warn", "MIDI is allowed, but no keyboard is plugged in (or it's switched off). Plug it in: it's found by itself. Still nothing? Unplug it, plug it back in, then reload.");
+  const dv = midiDevices(ins.map((i) => i.name || ""));   // (one device's ports one; Linux's Midi Through none)
+  if (dv.names.length) midiShow(dv.text, "ok", "MIDI: " + dv.names.join(", ") + " connected. It plays the picked channel (or LEAD).");
+  else midiShow("NO KEYBOARD", "warn", "MIDI is allowed, but " + NO_KEYBOARD_TIP);
 }
 async function midiOn(asked) {
   if (!navigator.requestMIDIAccess) { midiShow("NO MIDI HERE", "warn", "This browser has no MIDI for web pages (Safari, and every browser on an iPhone or iPad). Chrome, Edge, Firefox or Brave on a computer have it."); return; }
+  const waitT = setTimeout(() => { if (!midiAccess) midiShow("WAITING: ALLOW MIDI", "warn", "The browser is asking whether this page may use MIDI: a pop-up, or a small icon at the right of the address bar. Allow it (MIDI devices), then reload."); }, 900);
   try {
     midiAccess = await navigator.requestMIDIAccess();
+    clearTimeout(waitT);
     midiAccess.onstatechange = midiBind;
     midiBind();
   } catch {
+    clearTimeout(waitT);
     midiAccess = null;
     midiShow("ALLOW MIDI", "warn", (asked ? "MIDI wasn't allowed. " : "") + (/Firefox\//.test(navigator.userAgent)
       ? "Firefox asks to add a small 'site permission' add-on for MIDI: click ALLOW MIDI and accept it (it's from Firefox itself)."
