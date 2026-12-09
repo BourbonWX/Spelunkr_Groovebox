@@ -313,13 +313,20 @@ div.mname { cursor: default; }
 }
 /* CHANNEL (the sound, FL's channel settings) */
 .chan { padding: 8px; display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); gap: 8px; align-items: start; }
-.chanleft { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.bside h3 .bsgap { flex: 1; }
-.bside h3 .btn { min-width: 52px; }
-.bside.off { padding-bottom: 6px; } .bside.off h3 { margin: 0; }
-.bside .snd .big { font-size: 22px; min-width: 0; }
-.bside .knobs.bsk { grid-template-columns: repeat(3, 1fr); margin-top: 6px; }
-.bside .bsfoot { justify-content: center; margin-top: 6px; }
+.chan.v2 { grid-template-columns: 96px minmax(0, 1fr); }
+.chanright { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.chan:not(.v2) .chanright { grid-column: 1 / -1; }
+.chankeys { display: flex; flex-direction: column; gap: 4px; align-items: stretch; position: sticky; top: 0; }
+.chankeys > b { font: 16px var(--head); color: var(--yellow); text-align: center; letter-spacing: .04em; }
+.chankeys .btn { min-height: 44px; font-size: 18px; }
+.chankeys .btn.oct { border-color: var(--yellow); }
+.mod.side { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; }
+.mod.side > h3 { margin: 0; flex: 0 0 180px; flex-direction: column; align-items: flex-start; gap: 2px; }
+.mod.side > .snd { flex: 0 1 400px; }   /* (A and B line up, column for column) */
+.mod.side > .snd .big { font-size: 24px; min-width: 0; }
+.mod.side > .fxnote { flex: 1 1 100%; margin: 0; }
+.bside .knobs.bsk { grid-template-columns: repeat(3, 78px); gap: 4px; }
+.bside .bsfoot { margin: 0; }
 .cychead { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .cychead .btn { min-width: 44px; min-height: 40px; font-size: 20px; }
 .cyct { flex: 1; text-align: center; font: 28px/1 var(--head); color: var(--yellow); letter-spacing: .03em; }
@@ -1906,12 +1913,12 @@ function bsideSound(k, e, p) {
   toast(TRK_NAME[k] + " B SIDE: " + nmOf((names[e] || [])[p] || ""));
 }
 function bsideMod(k) {
-  const bs = bsOf(k), on = bs[0] === 1, m = el("div", "mod bside");
+  const bs = bsOf(k), on = bs[0] === 1, m = el("div", "mod bside side");
   const h = el("h3", "", "B SIDE"); h.append(el("small", "", "layered on every note"));
   const tg = el("button", "btn" + (on ? " on" : ""), on ? "ON" : "OFF"); tg.type = "button"; tg.setAttribute("aria-pressed", String(on));
   tg.title = on ? "Switch the B SIDE off (its sound is kept for when it comes back on)" : "Switch the B SIDE on: the first time, a copy of the A sound an octave up";
   tg.onclick = () => bsideSend({ op: "on", k, on: !on });
-  h.append(el("span", "bsgap"), tg); m.append(h);
+  h.append(tg); m.append(h);
   if (!on) { if (bs[0]) m.append(el("p", "fxnote", `Kept for later: ${nmOf(bs[5])} (${bs[4]}).`)); m.classList.add("off"); return m; }
   const sn = el("div", "snd"), prev = el("button", "btn", "◀"), next = el("button", "btn", "▶"); prev.type = next.type = "button";
   const e = bs[6], p = bs[7];
@@ -2684,17 +2691,22 @@ async function chanShow() {
   es.value = t.eng; es.onchange = () => loadSound(k, +es.value, 0);
   sn.append(prev, el("span", "big", nm), next, es);
   head.append(h, sn);
+  // (Dec 9, Ed: "make the main engine vertical so HEAR IT runs C5 on top, C3 on the bottom, and the two engines run
+  // the horizontal length"): HEAR IT a column of keys on the left; A, B and the engine's pages full-width rows beside it
+  const right = el("div", "chanright");
+  C.classList.toggle("v2", !isKit(k));
   if (!isKit(k)) {
-    const ks = el("div", "chords"); ks.style.marginTop = "8px";
-    ks.append(el("span", "", "HEAR IT"));
-    [48, 55, 60, 64, 67, 72].forEach((n) => { const b = el("button", "btn dim", noteName(n)); b.type = "button";
+    const ks = el("div", "mod chankeys");
+    ks.append(el("b", "", "HEAR IT"));
+    [72, 67, 64, 60, 55, 48].forEach((n) => { const b = el("button", "btn dim" + (n % 12 ? "" : " oct"), noteName(n)); b.type = "button";
+      b.title = "Hear " + noteName(n) + " on " + TRK_NAME[k] + (hasB ? " (A and B)" : "");
       b.onpointerdown = () => { send({ type: "mnote", k, note: n, vel: 100 }); addEventListener("pointerup", () => send({ type: "mnote", k, note: n, vel: 0 }), { once: true }); }; ks.append(b); });
-    head.append(ks);
+    C.append(ks);
   }
-  const left = el("div", "chanleft");                    // (Dec 9, Ed: "a better way to tackle this layout"): A and B
-  left.append(head);                                      // stacked in the left column, the engine's pages the right
-  if (hasB) left.append(bsideMod(k));
-  C.append(left);
+  head.classList.add("side");
+  right.append(head);
+  if (hasB) right.append(bsideMod(k));
+  C.append(right);
   const ed = el("div", "mod cyc"), ch = el("div", "cychead");
   const pages = groups.map(([t]) => t === "SOUND" ? "THE " + engName(t2eng) : t);
   let pg = clamp(pages.indexOf(lay.chanPage) >= 0 ? pages.indexOf(lay.chanPage) : groups.findIndex(([t]) => t === lay.chanPage), 0, pages.length - 1);
@@ -2710,7 +2722,7 @@ async function chanShow() {
   };
   pages.forEach((nm, j) => { const b = el("button", "btn dim", nm.replace(/^THE /, "")); b.type = "button"; b.onclick = () => show(j); tabs.append(b); });
   pb.onclick = () => show(pg - 1); nb.onclick = () => show(pg + 1);
-  C.append(ed);
+  right.append(ed);
   let at = 0;
   for (const [title, sub, ids] of groups) {
     const ds = all.slice(at, at + ids.length); at += ids.length;
