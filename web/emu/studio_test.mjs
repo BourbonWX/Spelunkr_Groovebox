@@ -3,7 +3,7 @@
 //   node web/emu/studio_test.mjs [build/emu/felucca.wasm] [OUTDIR: the bounces as WAV]
 import fs from "fs";
 import { WASI_STUB, storeSectors, restoreSectors, getSong, putSong, packSong, unpackSong } from "./worklet.js";
-import { bounceRun, zip } from "./bounce.js";
+import { bounceRun, zip, previewRun } from "./bounce.js";
 
 const wasmPath = process.argv[2] || new URL("../../build/emu/felucca.wasm", import.meta.url).pathname;
 const out = process.argv[3];
@@ -169,6 +169,25 @@ const NAMES = ["DRUMS", "KEYS", "BASS", "MELODY", "PERC"];
   const r = await device(own, song, 77); run(r, 1);
   const got = [0, 1, 2, 3, 4, 5].map((p) => r.web_pat_sig(p, 1));
   check(got.every((v, p) => v === want[p]), `IMPORT + SHARE: the visitor has every pattern the sharer imported (${got.map((v, p) => v === want[p] ? "ABCDEF"[p] : "-").join("")})`);
+}
+
+// IMPORT MIDI's PREVIEW (bounce.js previewRun): the import on a clone, the picked channels only, a chunk a pattern of
+// exactly its loop (the last with a tail), nothing from the channels left out; the live device untouched
+{
+  const d = await device(null, null, 9); run(d, 1);
+  d.web_m_transport(1); run(d, 0.5);                       // (cloned while the song plays)
+  const mem = d.memory.buffer.slice(0), sig0 = d.web_pat_sig(0, 1);
+  const keys = Array.from({ length: 8 }, (_, i) => [i * 8, 60 + (i % 4) * 4, 100, 6, 8]);
+  const drums = Array.from({ length: 16 }, (_, i) => [i * 4, i % 2 ? 38 : 36, 110, 1, 8]);
+  const pats = [0, 1].map((p) => ({ p, items: [{ k: 1, steps: keys, len: 64 }, { k: 0, steps: drums, len: 64 }] }));
+  const rms = (a) => Math.sqrt(a.reduce((s, x) => s + x * x, 0) / a.length);
+  const take = async (keep) => { const out = []; await previewRun({ wasm, mem: mem.slice(0), pats, keep, bpm: 100 }, (i, l) => out.push({ n: l.length, rms: rms(l) })); return out; };
+  const both = await take([0, 1]), keysOnly = await take([1]), none = await take([]);
+  const bar4 = Math.round(4 * 4 * 60 / 100 * 44100);
+  check(both.length === 2 && both[0].n === bar4 && both[1].n === bar4 + Math.round(44100 * 1.5), `PREVIEW: a chunk a pattern, 4 bars at 100 BPM each (${both.map((c) => c.n).join(", ")})`);
+  check(both.every((c) => c.rms > 0.005) && keysOnly.every((c) => c.rms > 0.002 && c.rms < both[0].rms), `PREVIEW: it sounds; KEYS alone quieter than KEYS + DRUMS (${keysOnly[0].rms.toFixed(4)} < ${both[0].rms.toFixed(4)})`);
+  check(none.every((c) => c.rms < 1e-4), "PREVIEW: nothing kept, nothing heard (the song's other channels, LEAD and JAM left out)");
+  check(d.web_pat_sig(0, 1) === sig0, "PREVIEW: the live device's pattern untouched");
 }
 
 console.log(fails ? `${fails} FAILED` : "studio: all ok");

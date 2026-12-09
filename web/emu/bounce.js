@@ -221,8 +221,63 @@ export async function resampleRun(job, progress = () => {}) {
   return { l: take.l.slice(0, take.n), r: take.r.slice(0, take.n), n: take.n, rate };
 }
 
+// IMPORT MIDI's PREVIEW (Ed, Dec 9 2026: "a preview on the midi load screen that way you can hear which tracks you're
+// assigning to which track"): the device cloned, the dialog's import done on the clone (worklet.js "mimportsong"'s
+// steps), the section's tempo, the channels not picked muted; then the patterns played in order, each queued at the end
+// of the one before as the song would, a chunk out per pattern (the page plays it while the next renders) and a short
+// tail after the last. The live song is never touched.
+//   in:  {wasm, mem, pats: [{p, items: [{k, steps, len}]}], keep: [k], bpm (0: the song's)}
+//   out: {type: "chunk", i, l, r, rate} per pattern, then {type: "done"}
+export async function previewRun(job, chunk) {
+  const { instance } = await WebAssembly.instantiate(job.wasm, WASI_STUB);
+  ex = instance.exports;
+  ex._initialize();
+  memory = ex.memory;
+  snapshot = job.mem;
+  rate = ex.web_sample_rate();
+  restore();
+  ex.web_bounce_stop();
+  ringOut(rate * 2);
+  for (const pt of job.pats) {                             // (the import, as the worklet's "mimportsong")
+    ex.web_cue(pt.p >>> 0);
+    ex.web_render(BLOCK);
+    for (const it of pt.items) {
+      const n = Math.min(it.steps.length, ex.web_mimp_max()), bb = new Uint8Array(memory.buffer, ex.web_mimp_buf(), Math.max(1, n) * 5);
+      it.steps.slice(0, n).forEach((st, i) => { for (let j = 0; j < 5; j++) bb[i * 5 + j] = st[j] & 255; });
+      ex.web_midi_import(it.k >>> 0, n, it.len >>> 0);
+    }
+  }
+  if (job.bpm) ex.web_tempo(job.bpm | 0);
+  const frames = [];                                       // (each pattern's loop, measured stopped)
+  for (const pt of job.pats) { ex.web_cue(pt.p >>> 0); ex.web_render(BLOCK); frames.push(ex.web_pattern_frames()); }
+  ex.web_cue(job.pats[0].p >>> 0); ex.web_render(BLOCK);
+  const all = (1 << ex.web_ntrk()) - 1, keep = (job.keep || []).reduce((m, k) => m | 1 << k, 0);
+  if (ex.web_bounce_go(0, all & ~keep)) throw new Error("the pattern could not start");
+  const take = new Take();
+  for (let i = 0; i < job.pats.length; i++) {
+    const want = frames[i] + (i === job.pats.length - 1 ? Math.round(rate * 1.5) : 0);   // (the last: its tail too)
+    let queued = false;
+    while (take.n < want) {
+      const n = Math.min(BLOCK, want - take.n);
+      ex.web_render(n); take.push(n);
+      if (!queued && i + 1 < job.pats.length) { ex.web_cue(job.pats[i + 1].p >>> 0); queued = true; }   // (next, at this loop's end)
+      if (i === job.pats.length - 1 && take.n >= frames[i] && !queued) { ex.web_bounce_stop(); queued = true; }
+    }
+    chunk(i, take.l.slice(0, take.n), take.r.slice(0, take.n));
+    take.n = 0;
+  }
+  return { rate };
+}
+
 if (typeof WorkerGlobalScope !== "undefined" && self instanceof WorkerGlobalScope) {
   self.onmessage = async (e) => {
+    if (e.data.kind === "mipreview") {
+      try {
+        const r = await previewRun(e.data, (i, l, r2) => self.postMessage({ type: "chunk", i, l, r: r2, rate }, [l.buffer, r2.buffer]));
+        self.postMessage({ type: "done", ...r });
+      } catch (err) { self.postMessage({ type: "error", message: String(err && err.message || err) }); }
+      return;
+    }
     if (e.data.kind === "resample") {
       try { const r = await resampleRun(e.data, (done, of, what, seconds) => self.postMessage({ type: "progress", done, of, what, seconds })); self.postMessage({ type: "done", ...r }, [r.l.buffer, r.r.buffer]); }
       catch (err) { self.postMessage({ type: "error", message: String(err && err.message || err) }); }

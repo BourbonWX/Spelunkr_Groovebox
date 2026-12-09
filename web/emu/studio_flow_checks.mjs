@@ -64,7 +64,27 @@ ok(bs[4] === "FM" && bs[5] === want2 && a !== want2, `the browser's sound went o
   const sec = [await p.inputValue("#mimpbar"), await p.inputValue("#mimplen")], picked = await p.locator("#mimpparts label.on").count();
   ok(sec[0] === "1" && picked === 2, `IMPORT MIDI: the section ${sec.join("+")} bars, both parts picked`);
   await p.fill("#mimpbar", "9"); await p.fill("#mimplen", "8"); await p.dispatchEvent("#mimplen", "input"); await sleep(150);
+  // (Dec 9) PREVIEW: the section heard as it would import (a copy of the engine: the song untouched), the playhead moving;
+  // a part's ▶ alone on its channel; the wheel zooms, SECTION / ALL; closing would end it, IMPORT ends it
+  const rows1 = await p.evaluate(() => JSON.stringify(__studio.G.song.rows));
+  await p.click("#mimpprev"); await sleep(1800);
+  const pv = await p.evaluate(() => { const { mimp, prev } = __studio.mi(); return { on: !!prev, chunks: prev ? prev.ends.length : 0, bar: mimp.playBar || 0, info: document.getElementById("mimpprevinfo").textContent }; });
+  ok(pv.on && pv.chunks === 2 && pv.bar >= 9 && pv.bar < 17, `PREVIEW: both patterns queued, the playhead at bar ${pv.bar.toFixed(2)} (${pv.info})`);
+  await p.locator("#mimpparts .aud").first().click(); await sleep(900);
+  const one = await p.evaluate(() => { const { prev } = __studio.mi(); return prev ? prev.only : null; });
+  ok(one !== null && one !== undefined, "PREVIEW: a part's ▶ plays it alone, on channel " + one);
+  await p.locator("#mimpparts .aud.on").click(); await sleep(200);
+  ok(await p.evaluate(() => __studio.mi().prev === null), "PREVIEW: its ■ stops it");
+  const cvb = await p.locator("#mimpcv").boundingBox();
+  await p.mouse.move(cvb.x + cvb.width * 0.6, cvb.y + 25); for (let i = 0; i < 4; i++) { await p.mouse.wheel(0, -300); await sleep(50); }
+  const zm = await p.evaluate(() => __studio.mi().mimp.vz);
+  await p.click("#mimpzsec"); await sleep(100); const zs = await p.evaluate(() => { const m = __studio.mi().mimp; return [m.v0, m.v0 + m.bars / m.vz]; });
+  await p.click("#mimpzfit"); await sleep(100); const za = await p.evaluate(() => __studio.mi().mimp.vz);
+  ok(zm > 1.5 && zs[0] <= 9 && zs[1] >= 17 && za === 1, `ZOOM: the wheel (x${zm.toFixed(1)}), SECTION shows bars ${zs.map((v) => v.toFixed(1)).join("-")}, ALL`);
+  ok((await p.evaluate(() => JSON.stringify(__studio.G.song.rows))) === rows1, "PREVIEW: the song untouched");
+  await p.click("#mimpprev"); await sleep(300);
   await p.click("#mimpgo"); await sleep(2200);
+  ok(await p.evaluate(() => __studio.mi().prev === null), "PREVIEW: IMPORT ends it");
   const after = await p.evaluate(() => ({ rows: __studio.G.song.rows, bpm: __studio.G.bpm, d: __studio.steps[0].filter((x) => x && x.hit).length }));
   ok(after.rows.length === 2 && after.rows[0].slice(1).join() === "0,0,-1,-1,-1" && after.bpm === 101 && after.d >= 16,
     `IMPORT MIDI: 8 bars into A-B, the song's 2 sections (${JSON.stringify(after.rows)}), ${after.bpm} BPM, ${after.d} drum steps`);
