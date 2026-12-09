@@ -4069,13 +4069,16 @@ $("midiin").addEventListener("change", async (e) => {
     r.parts.forEach((p, i) => sel.append(new Option(`${p.name} · channel ${p.ch + 1} · ${p.notes.length} notes`, String(i))));
     const pick = r.parts.findIndex((p) => kit ? p.ch === 9 : p.ch !== 9);
     sel.value = String(pick < 0 ? 0 : pick);
-    $("mimpbar").value = 1; $("mimpsnap").checked = false;
+    $("mimpbar").value = mimpFirstBar(); $("mimpsnap").checked = false;   // (Dec 9: from the part's first note, not bar 1:
+                                                          // a part that starts at bar 18 found nothing in bars 1-4)
     $("mimpbpm").checked = false; $("mimpbpm").disabled = !r.bpm; $("mimpfbpm").textContent = r.bpm || "none";
     $("mimpwhat").textContent = `${f.name} into ${ROLE[G.sel]}'s pattern ${"ABCDEF"[G.cur] || ""} (it replaces what's there: UNDO brings it back).`;
     mimpShow();
     $("mimpdlg").showModal();
   } catch (err) { studioSay("Couldn't read it: " + (err && err.message || err) + "."); }
 });
+function mimpFirstBar() { const part = mimp && (mimp.parts[+$("mimppart").value] || mimp.parts[0]); return part ? Math.floor(part.notes[0].tick / (4 * mimp.ppq)) + 1 : 1; }
+$("mimppart").addEventListener("change", () => { $("mimpbar").value = mimpFirstBar(); });
 for (const id of ["mimppart", "mimpbar", "mimpsnap"]) $(id).addEventListener(id === "mimpbar" ? "input" : "change", mimpShow);
 $("mimpform").addEventListener("submit", (e) => {
   e.preventDefault();

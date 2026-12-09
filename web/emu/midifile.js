@@ -49,7 +49,8 @@ export function notesOfCapture(cap, { rate = 44100, bpm = 120, end = Infinity } 
   return by;                                            // Map k -> [{tick, len, note, vel}]
 }
 
-// Uint8Array -> {ppq, bpm, parts: [{name, ch, notes: [{tick, len, note, vel}]}]} (one part a track and channel)
+// Uint8Array -> {ppq, bpm, parts: [{name, ch, prog, notes: [{tick, len, note, vel}]}], tempos: [[tick, bpm]], end} (one
+// part a track and channel; prog: its first Program Change, -1 none; end: the last note's end, in ticks)
 export function smfRead(u8) {
   const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
   const id = (o) => String.fromCharCode(u8[o], u8[o + 1], u8[o + 2], u8[o + 3]);
@@ -57,23 +58,25 @@ export function smfRead(u8) {
   const hl = dv.getUint32(4), ntr = dv.getUint16(10), div = dv.getUint16(12);
   if (div & 0x8000) throw new Error("its timing is in SMPTE frames, not beats");
   const ppq = div || 480, parts = [];
-  let o = 8 + hl, bpm = 0, tn = 0;
+  let o = 8 + hl, bpm = 0, tn = 0, end = 0;
+  const tempos = [], progAt = new Map();
   while (o + 8 <= u8.length && tn < ntr + 8) {
     const len = dv.getUint32(o + 4), start = o + 8, stop = Math.min(u8.length, start + len);
     if (id(o) !== "MTrk") { o = stop; continue; }
     tn++;
     let p = start, t = 0, run = 0, name = "";
-    const open = new Map(), byCh = new Map();
+    const open = new Map(), byCh = new Map(), prog = new Map();
     const rd = () => { let v = 0, b; do { b = u8[p++]; v = (v << 7) | (b & 127); } while (b & 128 && p < stop); return v; };
     while (p < stop) {
       t += rd();
       let st = u8[p];
       if (st & 0x80) p++; else st = run;
-      if (st === 0xFF) { const ty = u8[p++], l = rd(); if (ty === 0x51 && l === 3 && !bpm) bpm = 60e6 / ((u8[p] << 16) | (u8[p + 1] << 8) | u8[p + 2]); if (ty === 0x03 && !name) name = String.fromCharCode(...u8.subarray(p, p + Math.min(l, 32))).replace(/[^\x20-\x7E]/g, "").trim(); p += l; continue; }
+      if (st === 0xFF) { const ty = u8[p++], l = rd(); if (ty === 0x51 && l === 3) { const b = 60e6 / ((u8[p] << 16) | (u8[p + 1] << 8) | u8[p + 2]); if (!bpm) bpm = b; tempos.push([t, Math.round(b)]); } if (ty === 0x03 && !name) name = String.fromCharCode(...u8.subarray(p, p + Math.min(l, 32))).replace(/[^\x20-\x7E]/g, "").trim(); p += l; continue; }
       if (st === 0xF0 || st === 0xF7) { p += rd(); continue; }
       if (st < 0x80) break;                               // (a broken track: what came before is kept)
       run = st;
       const hi = st & 0xF0, ch = st & 15, d1 = u8[p++], d2 = hi === 0xC0 || hi === 0xD0 ? 0 : u8[p++];
+      if (hi === 0xC0) { if (!prog.has(ch)) prog.set(ch, d1 & 127); if (!progAt.has(ch)) progAt.set(ch, d1 & 127); }
       if (hi === 0x90 || hi === 0x80) {
         const key = ch * 128 + d1, prev = open.get(key);
         if (prev) { prev.len = Math.max(1, t - prev.tick); open.delete(key); }
@@ -85,11 +88,37 @@ export function smfRead(u8) {
       }
     }
     for (const n of open.values()) n.len = Math.max(1, t - n.tick) || ppq / 4;
-    for (const [ch, notes] of [...byCh.entries()].sort((a, b) => a[0] - b[0])) if (notes.length) parts.push({ name: name || `Track ${tn}`, ch, notes });
+    for (const [ch, notes] of [...byCh.entries()].sort((a, b) => a[0] - b[0])) if (notes.length) {
+      parts.push({ name: name || `Track ${tn}`, ch, prog: prog.has(ch) ? prog.get(ch) : -1, notes });
+      for (const n of notes) end = Math.max(end, n.tick + n.len);
+    }
     o = stop;
   }
   if (!parts.length) throw new Error("it has no notes");
-  return { ppq, bpm: bpm ? Math.round(bpm) : 0, parts };
+  for (const pt of parts) if (pt.prog < 0 && progAt.has(pt.ch)) pt.prog = progAt.get(pt.ch);   // (a program set in another track)
+  tempos.sort((a, b) => a[0] - b[0]);
+  return { ppq, bpm: bpm ? Math.round(bpm) : 0, parts, tempos, end };
+}
+// what a part is, from its General MIDI program (channel 10: drums) and its track's name
+const GM_FAMILY = ["PIANO", "KEYS", "ORGAN", "GUITAR", "BASS", "STRINGS", "ENSEMBLE", "BRASS", "REED", "PIPE", "SYNTH LEAD",
+  "SYNTH PAD", "SYNTH FX", "ETHNIC", "PERCUSSIVE", "SOUND FX"];
+const GM_SOME = { 0: "PIANO", 4: "E.PIANO", 6: "HARPSICHORD", 16: "ORGAN", 19: "CHURCH ORGAN", 24: "NYLON GUITAR", 25: "STEEL GUITAR",
+  29: "OVERDRIVE GUITAR", 30: "DISTORTION GUITAR", 33: "BASS", 34: "PICK BASS", 38: "SYNTH BASS", 40: "VIOLIN", 42: "CELLO", 47: "TIMPANI",
+  48: "STRINGS", 52: "CHOIR", 53: "VOICE OOHS", 56: "TRUMPET", 57: "TROMBONE", 60: "HORN", 61: "BRASS", 65: "SAX", 73: "FLUTE", 80: "SQUARE LEAD", 81: "SAW LEAD" };
+export function partKind(p) {
+  if (p.ch === 9) return "DRUMS";
+  if (p.prog >= 0) return GM_SOME[p.prog] || GM_FAMILY[p.prog >> 3];
+  return "";
+}
+export function partLabel(p) {
+  const k = partKind(p), nm = /^Track \d+$/.test(p.name) ? "" : p.name;
+  return [k || "PART", nm && nm.toUpperCase() !== k ? nm : ""].filter(Boolean).join(" · ");
+}
+// the tempo at tick t (the file's map; bpm0 before its first)
+export function tempoAt(tempos, t, bpm0 = 120) {
+  let b = bpm0;
+  for (const [tt, v] of tempos || []) { if (tt <= t) b = v; else break; }
+  return b;
 }
 
 // a part's notes from bar `bar` (1 = the start; 4/4) -> the steps they land on (16ths: up to max), each

@@ -2549,7 +2549,8 @@ EXPORT uint32_t web_midi_import(uint32_t k, uint32_t n, uint32_t len)
     uint8_t used[NSTEP] = {0};
     if (k >= NTRK || chain_busy())
         return 1;
-    if (!n || n > MIMP_MAX)
+    if (n > MIMP_MAX)                                   /* (n 0: the pattern emptied, at len: a stretch of a section's
+                                                         * import where this part rests) */
         return 2;
     if (song.playing)
         seq_stop();

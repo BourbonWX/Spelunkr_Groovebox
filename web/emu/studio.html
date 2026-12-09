@@ -503,6 +503,23 @@ dialog h2 { margin: 0 0 8px; font: 30px var(--head); color: var(--yellow); }
 .bfs { border: 2px solid var(--rule); margin: 0 0 10px; padding: 8px 10px; display: grid; gap: 6px; font-size: 19px; }
 .bfs input[type=number] { width: 4.2em; font: 18px var(--mono); background: var(--night); color: var(--ink); border: 2px solid var(--rule); }
 .bfs small { color: var(--soft); font-size: 16px; }
+/* IMPORT MIDI (Dec 9): the file drawn, a section, up to 4 parts */
+dialog.mimpdlg { max-width: min(1180px, 96vw); width: 1180px; }
+.mimpwhat { margin: 0 0 6px; color: var(--soft); font-size: 17px; }
+.mimpview { border: 2px solid var(--rule); background: var(--night); overflow: hidden; }
+#mimpcv { display: block; width: 100%; cursor: crosshair; touch-action: none; }
+.mimpsec { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 8px 0; font: 18px var(--head); }
+.mimpsec input { width: 4.2em; font: 18px var(--mono); background: var(--night); color: var(--ink); border: 2px solid var(--rule); }
+#mimpsecinfo { font: 16px var(--mono); color: var(--yellow); }
+.mimpparts { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 3px 10px; max-height: 220px; overflow: auto; margin-bottom: 8px; }
+.mimpparts label { display: flex; align-items: center; gap: 8px; padding: 3px 6px; border: 2px solid transparent; font-size: 16px; cursor: pointer; }
+.mimpparts label.on { border-color: var(--rule); background: var(--rest); }
+.mimpparts label.off { opacity: .45; }
+.mimpparts .sw { width: 14px; height: 14px; flex: 0 0 14px; background: #555; }
+.mimpparts .pn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mimpparts .pc { color: var(--dim); font-size: 14px; white-space: nowrap; }
+.mimpparts select { font: 14px var(--mono); }
+.mimpopts { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
 .bfs select { font: 17px var(--mono); background: var(--night); color: var(--ink); border: 2px solid var(--rule); max-width: 100%; }
 #bounceprog, #resprog { width: 100%; margin: 0 0 10px; }
 dialog table { border-collapse: collapse; width: 100%; }
@@ -826,17 +843,23 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
     <div class="genrow" style="justify-content:flex-end"><button class="btn" value="cancel" id="rescancel">CANCEL</button><button class="btn hot" value="go" id="resgo">RESAMPLE</button></div>
   </form>
 </dialog>
-<dialog id="mimpdlg">
+<dialog id="mimpdlg" class="mimpdlg">
   <form method="dialog" id="mimpform">
     <h2>IMPORT MIDI</h2>
-    <p id="mimpwhat" style="margin:0 0 8px"></p>
-    <fieldset class="bfs">
-      <label>The part <select id="mimppart"></select></label>
-      <label>From bar <input type="number" id="mimpbar" min="1" max="999" value="1"></label>
+    <p id="mimpwhat" class="mimpwhat"></p>
+    <div class="mimpview"><canvas id="mimpcv" aria-label="The file: a row for each part, its notes across the bars. Drag across it to pick the section"></canvas></div>
+    <div class="mimpsec">
+      <label>SECTION: from bar <input type="number" id="mimpbar" min="1" max="999" value="1"></label>
+      <label>for <input type="number" id="mimplen" min="1" max="24" value="24"> bars</label>
+      <span id="mimpsecinfo"></span>
+    </div>
+    <div class="mimpparts" id="mimpparts" role="group" aria-label="The parts: pick up to 4"></div>
+    <fieldset class="bfs mimpopts">
+      <label><input type="checkbox" id="mimpsong" checked> Make the song: its sections play the patterns in order</label>
+      <label><input type="checkbox" id="mimpbpm" checked> Set the tempo to the section's (<span id="mimpfbpm"></span> BPM)</label>
       <label><input type="checkbox" id="mimpsnap"> Snap every note onto its step</label>
-      <label><input type="checkbox" id="mimpbpm"> Set the tempo to the file's (<span id="mimpfbpm"></span> BPM)</label>
-      <small id="mimpinfo"></small>
     </fieldset>
+    <small id="mimpinfo"></small>
     <div class="genrow" style="justify-content:flex-end"><button class="btn" value="cancel">CANCEL</button><button class="btn hot" value="go" id="mimpgo">IMPORT</button></div>
   </form>
 </dialog>
@@ -880,7 +903,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
 import * as SPK from "../spk_samples.js";
 import { PROJ_FORMAT, PROJ_MAX, projSign, projVerify, projChecked, stamp, download } from "../project.js";
 import { zip as zipFiles, wav24 } from "../bounce.js";
-import { smfRead, stepsOf } from "../midifile.js";
+import { smfRead, stepsOf, partLabel, partKind, tempoAt } from "../midifile.js";
 import { packSong, unpackSong } from "../worklet.js";
 import { crashLog, crashShow, bootMark, bootOk, resetAppAsk, safeStartOffer } from "../crash.js";
 import { mountControllerUI, midiDevices, NO_KEYBOARD_TIP } from "../spk_controllers.js";
@@ -1067,6 +1090,14 @@ async function undoRedo(from, to, word) {
   const u = from.pop();
   if (!u) {                                               // (nothing of ours: the groovebox's own UNDO, e.g. a tool or a new song)
     if (from === undo) { send({ type: "undo" }); setTimeout(() => readSteps(), 300); toast("UNDO"); }
+    return;
+  }
+  if (u.song) {                                           // (IMPORT MIDI: the whole song back as it was; again: as it was after)
+    const now = await songNow();
+    if (G && (G.play || G.song.running)) stop();
+    await reboot(loadFlash(), u.song);                     // (reboot empties both lists: this one's way back goes on after)
+    if (now) to.push({ song: now, label: u.label });
+    toast(word + ": " + u.label);
     return;
   }
   if (u.dev) {                                            // (a tool, a jam clear, an accompaniment: the groovebox's own UNDO, again = redo)
@@ -1398,47 +1429,203 @@ $("resform").addEventListener("submit", async (e) => {
   w.postMessage({ kind: "resample", wasm: wasmBytes.slice(0), mem: snap.mem, only, loops }, [snap.mem]);
 });
 $("smpres").addEventListener("click", resOpen);
-// IMPORT MIDI (Dec 3: the main page's): a part of a .mid into the picked channel's pattern (felucca_web.c web_midi_import);
-// UNDO (Ctrl Z: the device's) brings the pattern back
-let mimp = null;
-function mimpShow() {
-  if (!mimp) return;
-  const part = mimp.parts[+$("mimppart").value] || mimp.parts[0];
-  const r = stepsOf(part.notes, mimp.ppq, { bar: +$("mimpbar").value || 1, snap: $("mimpsnap").checked });
-  mimp.r = r;
-  $("mimpinfo").textContent = r.steps.length ? `${r.steps.length} notes onto ${r.len} steps (${r.len / 16} bar${r.len > 16 ? "s" : ""})` + (r.cut ? `; ${r.cut} past bar ${(+$("mimpbar").value || 1) + 4} left out` : "") + "." : "No notes from that bar on.";
-  $("mimpgo").disabled = !r.steps.length;
+// IMPORT MIDI (Ed, Dec 9: "a smallish screen that shows a graphical version of the midi file then the user can pick a
+// section and up to 4 tracks to bring into the groovebox"): the file drawn (a row a part, its notes over the bars, the
+// tempo's changes), a SECTION of up to 24 bars (6 patterns of 4: drag across the drawing, or type it), up to 4 parts,
+// each onto a channel (drums onto DRUMS or PERC, the rest onto SYNTH 1-3). IMPORT: pattern A..F a stretch of 4 bars each,
+// each part's notes on its channel's steps (felucca_web.c web_midi_import: up to 4 notes a step), the song its sections in
+// order (the other channels silent), the section's tempo. UNDO: the whole song as it was (a snapshot taken first)
+const MI_CH = [[0, "DRUMS"], [4, "PERC"], [1, "SYNTH 1"], [2, "SYNTH 2"], [3, "SYNTH 3"]];
+const MI_COL = { 0: "#ff9f3a", 4: "#ff6fb5", 1: "#45d6ff", 2: "#7cf05c", 3: "#c58cff" };
+const MI_MAXBARS = 24, MI_MAXPARTS = 4;
+let mimp = null;                                           // { name, ppq, parts, tempos, bars, start, len, pick: Map(part -> k), drag }
+const miBarT = () => 4 * mimp.ppq;
+const miIsDrum = (p) => p.ch === 9;
+function miNotesIn(p, from, len) { const a = (from - 1) * miBarT(), b = a + len * miBarT(); let n = 0; for (const x of p.notes) if (x.tick >= a && x.tick < b) n++; return n; }
+function miDefaults() {
+  const m = mimp, L = Math.min(MI_MAXBARS, m.bars);
+  let best = 1, bs = -1;                                   // (the section: the 24 bars with the most going on)
+  for (let s0 = 1; s0 + L - 1 <= m.bars; s0++) {
+    let sc = 0; for (const p of m.parts) { const n = miNotesIn(p, s0, L); sc += n ? 200 + Math.min(n, 400) : 0; }
+    if (sc > bs) { bs = sc; best = s0; }
+  }
+  m.start = best; m.len = L;
+  miAutoPick();
 }
+function miAutoPick() {                                    // (the parts: the busiest drums onto DRUMS; the 3 busiest others onto
+  const m = mimp; m.pick = new Map();                      // SYNTH 1-3, the lowest onto SYNTH 2 (its power-on sound a bass))
+  const busy = (p) => miNotesIn(p, m.start, m.len);
+  const dr = m.parts.filter((p) => miIsDrum(p) && busy(p)).sort((a, b) => busy(b) - busy(a));
+  if (dr[0]) m.pick.set(dr[0], 0);
+  const mel = m.parts.filter((p) => !miIsDrum(p) && busy(p)).sort((a, b) => busy(b) - busy(a)).slice(0, MI_MAXPARTS - m.pick.size);
+  const avg = (p) => p.notes.reduce((s, x) => s + x.note, 0) / p.notes.length;
+  const byLow = mel.slice().sort((a, b) => avg(a) - avg(b));
+  const order = byLow.length >= 2 ? [2, 1, 3] : [1];
+  byLow.forEach((p, i) => { if (i === 0 && byLow.length >= 2) m.pick.set(p, 2); });
+  let free = [1, 3, 2].filter((k) => ![...m.pick.values()].includes(k));
+  for (const p of mel) if (!m.pick.has(p) && free.length) m.pick.set(p, free.shift());
+  void order;
+}
+function miDraw() {
+  const m = mimp, cv = $("mimpcv"), dpr = devicePixelRatio || 1;
+  const W = cv.clientWidth || 1100, RH = 15, TOP = 18, LBL = 150, H = TOP + m.parts.length * RH + 4;
+  cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px";
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const css = getComputedStyle(document.documentElement), ink = css.getPropertyValue("--ink") || "#fff", dim = css.getPropertyValue("--dim") || "#888";
+  c.fillStyle = css.getPropertyValue("--night") || "#000"; c.fillRect(0, 0, W, H);
+  const px = (W - LBL - 4) / m.bars, X = (bar) => LBL + (bar - 1) * px, T = (tick) => LBL + tick / miBarT() * px;
+  m.geo = { LBL, px, TOP, RH, H };
+  // the section
+  const sx0 = X(m.start), sx1 = X(m.start + m.len);
+  c.fillStyle = "rgba(255,215,64,.13)"; c.fillRect(sx0, 0, sx1 - sx0, H);
+  c.strokeStyle = "#ffd740"; c.lineWidth = 2; c.strokeRect(sx0 + 1, 1, sx1 - sx0 - 2, H - 2);
+  c.font = "11px monospace"; c.textBaseline = "top";
+  for (let p = 0; p * 4 < m.len; p++) {                    // (its patterns: A.. every 4 bars)
+    const x = X(m.start + p * 4);
+    if (p) { c.strokeStyle = "rgba(255,215,64,.55)"; c.lineWidth = 1; c.beginPath(); c.moveTo(x, TOP); c.lineTo(x, H); c.stroke(); }
+    c.fillStyle = "#ffd740"; c.fillText("ABCDEF"[p], x + 3, 3);
+  }
+  // the bars
+  for (let b = 1; b <= m.bars; b++) {
+    const x = X(b), major = (b - 1) % 8 === 0;
+    if (!major && px < 5) continue;
+    c.strokeStyle = major ? "rgba(255,255,255,.18)" : "rgba(255,255,255,.06)"; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(x, TOP); c.lineTo(x, H); c.stroke();
+    if (major && (b < m.start || b >= m.start + m.len)) { c.fillStyle = dim; c.fillText(String(b), x + 2, 3); }
+  }
+  // the tempo's changes
+  for (const [t, v] of m.tempos.slice(1)) { const x = T(t); c.strokeStyle = "#ff6e6e"; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(x, TOP); c.lineTo(x, H); c.stroke(); c.setLineDash([]); c.fillStyle = "#ff6e6e"; c.fillText(v + " BPM", x + 2, TOP + 1); }
+  // the parts
+  m.parts.forEach((p, i) => {
+    const y = TOP + i * RH, k = m.pick.get(p), col = k !== undefined ? MI_COL[k] : "rgba(170,170,190,.45)";
+    if (i % 2) { c.fillStyle = "rgba(255,255,255,.03)"; c.fillRect(0, y, W, RH); }
+    c.fillStyle = k !== undefined ? col : dim; c.font = (k !== undefined ? "bold " : "") + "11px monospace";
+    c.fillText(partLabel(p).slice(0, 19), 4, y + 2);
+    let lo = 127, hi = 0; for (const x of p.notes) { lo = Math.min(lo, x.note); hi = Math.max(hi, x.note); }
+    const span = Math.max(1, hi - lo + 1);
+    c.fillStyle = col;
+    for (const x of p.notes) {
+      const xx = T(x.tick), w = Math.max(1, x.len / miBarT() * px), yy = y + 2 + (1 - (x.note - lo + 0.5) / span) * (RH - 5);
+      c.fillRect(xx, Math.round(yy), w, 2);
+    }
+  });
+  c.strokeStyle = "rgba(255,255,255,.2)"; c.beginPath(); c.moveTo(LBL - 2, 0); c.lineTo(LBL - 2, H); c.stroke();
+  void ink;
+}
+function miPartsShow() {
+  const m = mimp, box = $("mimpparts"); box.replaceChildren();
+  const full = m.pick.size >= MI_MAXPARTS;
+  m.parts.forEach((p) => {
+    const k = m.pick.get(p), on = k !== undefined, n = miNotesIn(p, m.start, m.len);
+    const lab = el("label", on ? "on" : full || !n ? "off" : ""), cb = el("input"); cb.type = "checkbox"; cb.checked = on; cb.disabled = !on && (full || !n);
+    const sw = el("span", "sw"); sw.style.background = on ? MI_COL[k] : "";
+    lab.append(cb, sw, el("span", "pn", partLabel(p) + ` · ch ${p.ch + 1}`), el("span", "pc", n ? `${n} notes here` : "rests here"));
+    cb.onchange = () => {
+      if (cb.checked) {
+        const used = new Set(m.pick.values()), want = miIsDrum(p) ? [0, 4] : [1, 2, 3];
+        const k2 = want.find((x) => !used.has(x)) ?? want.find((x) => true);
+        for (const [q, kk] of m.pick) if (kk === k2) m.pick.delete(q);   // (its channel taken: that part off it)
+        m.pick.set(p, k2);
+      } else m.pick.delete(p);
+      miRefresh();
+    };
+    if (on) {
+      const sl = el("select"); sl.setAttribute("aria-label", "Onto the channel");
+      for (const [kk, nm] of MI_CH) if (miIsDrum(p) ? kk === 0 || kk === 4 : kk >= 1 && kk <= 3) sl.append(new Option(nm, kk));
+      sl.value = k; sl.onclick = (e) => e.stopPropagation();
+      sl.onchange = () => { const kk = +sl.value; for (const [q, x] of m.pick) if (x === kk && q !== p) m.pick.set(q, k); m.pick.set(p, kk); miRefresh(); };
+      lab.append(el("span", "pc", "→"), sl);
+    }
+    box.append(lab);
+  });
+}
+function miRefresh() {
+  const m = mimp;
+  m.start = clamp(m.start | 0, 1, m.bars); m.len = clamp(m.len | 0, 1, Math.min(MI_MAXBARS, m.bars - m.start + 1));
+  $("mimpbar").value = m.start; $("mimplen").value = m.len;
+  const np = Math.ceil(m.len / 4), bpm = tempoAt(m.tempos, (m.start - 1) * miBarT(), m.bpm || 120);
+  m.secBpm = bpm;
+  const tch = m.tempos.filter(([t]) => t > (m.start - 1) * miBarT() && t < (m.start - 1 + m.len) * miBarT());
+  $("mimpsecinfo").textContent = `bars ${m.start}-${m.start + m.len - 1} → pattern${np > 1 ? "s A-" + "ABCDEF"[np - 1] : " A"}` + (tch.length ? ` · its tempo changes inside (${tch.map((t) => t[1]).join(", ")} BPM): it plays at ${bpm}` : "");
+  $("mimpfbpm").textContent = bpm;
+  const parts = [...m.pick.entries()];
+  $("mimpgo").disabled = !parts.length;
+  $("mimpinfo").textContent = parts.length
+    ? `IMPORT puts ${parts.map(([p, k]) => partKind(p) || "a part").join(", ")} onto ${parts.map(([, k]) => TRK_NAME[k]).join(", ")}: their patterns A-${"ABCDEF"[np - 1]} are replaced` + ($("mimpsong").checked ? ", and the song's sections" : "") + ". UNDO brings it all back."
+    : "Pick up to 4 parts (tick them).";
+  miPartsShow(); miDraw();
+}
+function miCanvasBar(e) { const g = mimp.geo, r = $("mimpcv").getBoundingClientRect(); return clamp(Math.floor((e.clientX - r.left - g.LBL) / g.px) + 1, 1, mimp.bars); }
+$("mimpcv").addEventListener("pointerdown", (e) => {
+  if (!mimp || !mimp.geo) return;
+  const r = $("mimpcv").getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, g = mimp.geo;
+  if (x < g.LBL) {                                         // (a part's name: tick it, or untick it)
+    const i = Math.floor((y - g.TOP) / g.RH), p = mimp.parts[i];
+    if (p) { const cbs = $("mimpparts").querySelectorAll("input[type=checkbox]"); const cb = cbs[i]; if (cb && !cb.disabled) { cb.checked = !cb.checked; cb.onchange(); } }
+    return;
+  }
+  const b0 = miCanvasBar(e), inside = b0 >= mimp.start && b0 < mimp.start + mimp.len;
+  mimp.drag = inside && !e.shiftKey ? { move: true, from: b0, start0: mimp.start } : { move: false, from: b0 };
+  if (!mimp.drag.move) { mimp.start = b0; mimp.len = 1; miRefresh(); }
+  $("mimpcv").setPointerCapture(e.pointerId);
+});
+$("mimpcv").addEventListener("pointermove", (e) => {
+  if (!mimp || !mimp.drag) return;
+  const b = miCanvasBar(e), d = mimp.drag;
+  if (d.move) mimp.start = clamp(d.start0 + b - d.from, 1, Math.max(1, mimp.bars - mimp.len + 1));
+  else { const a = Math.min(d.from, b), z = Math.max(d.from, b); mimp.start = a; mimp.len = Math.min(MI_MAXBARS, z - a + 1); if (b < d.from && z - a + 1 > MI_MAXBARS) mimp.start = z - MI_MAXBARS + 1; }
+  miRefresh();
+});
+$("mimpcv").addEventListener("pointerup", () => { if (mimp) mimp.drag = null; });
+$("mimpbar").addEventListener("input", () => { if (mimp) { mimp.start = +$("mimpbar").value || 1; miRefresh(); } });
+$("mimplen").addEventListener("input", () => { if (mimp) { mimp.len = +$("mimplen").value || 1; miRefresh(); } });
+$("mimpsong").addEventListener("change", () => mimp && miRefresh());
+addEventListener("resize", () => { if (mimp && $("mimpdlg").open) miDraw(); });
 $("midiin").addEventListener("change", async (e) => {
   const f = e.target.files[0]; e.target.value = "";
   if (!f || !node) return;
   try {
     if (f.size > 4 << 20) throw new Error("it's far bigger than a MIDI file");
     const r = smfRead(new Uint8Array(await f.arrayBuffer()));
-    const kit = sel === 0 || sel === 4;
-    mimp = { ...r, k: sel };
-    const sl = $("mimppart"); sl.replaceChildren();
-    r.parts.forEach((p, i) => sl.append(new Option(`${p.name} · channel ${p.ch + 1} · ${p.notes.length} notes`, String(i))));
-    const pick = r.parts.findIndex((p) => kit ? p.ch === 9 : p.ch !== 9);
-    sl.value = String(pick < 0 ? 0 : pick);
-    $("mimpbar").value = 1; $("mimpsnap").checked = false;
-    $("mimpbpm").checked = false; $("mimpbpm").disabled = !r.bpm; $("mimpfbpm").textContent = r.bpm || "none";
-    $("mimpwhat").textContent = `${f.name} into ${ROLE[sel]}'s pattern ${G ? "ABCDEF"[G.cur] || "" : ""} (it replaces what's there: UNDO brings it back).`;
-    mimpShow();
+    mimp = { ...r, name: f.name, bars: Math.max(1, Math.ceil(r.end / (4 * r.ppq))), pick: new Map() };
+    miDefaults();
+    $("mimpwhat").textContent = `${f.name}: ${r.parts.length} part${r.parts.length > 1 ? "s" : ""}, ${mimp.bars} bars (of 4 beats)` + (r.tempos.length > 1 ? `, its tempo ${[...new Set(r.tempos.map((t) => t[1]))].join(" / ")} BPM` : r.bpm ? `, ${r.bpm} BPM` : "") +
+      `. Drag across it for the section (up to ${MI_MAXBARS} bars: 6 patterns of 4), tick up to ${MI_MAXPARTS} parts.`;
     $("mimpdlg").showModal();
+    miRefresh();
   } catch (err) { toast("Couldn't read it: " + (err && err.message || err) + ".", 6000); }
 });
-for (const id of ["mimppart", "mimpbar", "mimpsnap"]) $(id).addEventListener(id === "mimpbar" ? "input" : "change", mimpShow);
+const songNow = () => new Promise((res) => { if (!node) return res(null); const id = "h" + (++sxId); pend.set(id, (m) => res(m && m.song || null)); node.port.postMessage({ type: "share", id }); setTimeout(() => { if (pend.delete(id)) res(null); }, 4000); });
 $("mimpform").addEventListener("submit", async (e) => {
   e.preventDefault();
   const go = e.submitter && e.submitter.value === "go";
   $("mimpdlg").close();
-  if (!go || !mimp || !mimp.r || !node) return;
-  if ($("mimpbpm").checked && mimp.bpm) setBpm(mimp.bpm);
-  const k = mimp.k, n = mimp.r.steps.length;
-  const m = await new Promise((res) => { const id = "i" + (++sxId); pend.set(id, res); node.port.postMessage({ type: "mimport", id, k, steps: mimp.r.steps, len: mimp.r.len }); setTimeout(() => { if (pend.delete(id)) res({ rc: 9 }); }, 3000); });
-  if (m.rc === 0) { devUndo("IMPORT MIDI"); toast(`IMPORTED ${n} NOTES INTO ${ROLE[k]}`, 3000); setTimeout(async () => { await readTracks(); await readSteps(); drawAll(); }, 200); }
-  else toast(m.rc === 1 ? "STOP THE SONG FIRST, THEN IMPORT" : "NOTHING TO IMPORT", 3000);
+  if (!go || !mimp || !node || !mimp.pick.size) return;
+  const m = mimp, snap = $("mimpsnap").checked, np = Math.ceil(m.len / 4);
+  if (G && (G.play || G.song.running)) { stop(); await new Promise((r) => setTimeout(r, 350)); }
+  const before = await songNow();                          // (UNDO: the song as it was)
+  const pats = [];
+  let notes = 0;
+  for (let p = 0; p < np; p++) {
+    const bars = Math.min(4, m.len - p * 4), max = bars * 16, items = [];
+    for (const [part, k] of m.pick) {
+      const r = stepsOf(part.notes, m.ppq, { bar: m.start + p * 4, max, snap });
+      items.push({ k, steps: r.steps, len: max }); notes += r.steps.length;
+    }
+    pats.push({ p, items });
+  }
+  const r = await new Promise((res) => { const id = "i" + (++sxId); pend.set(id, res); node.port.postMessage({ type: "mimportsong", id, pats }); setTimeout(() => { if (pend.delete(id)) res({ rc: 9 }); }, 5000); });
+  if (r.rc !== 0) { toast(r.rc === 1 ? "STOP THE SONG FIRST, THEN IMPORT" : "NOTHING TO IMPORT", 3000); return; }
+  if ($("mimpsong").checked) {
+    const ks = new Set(m.pick.values());
+    await songPut(pats.map(({ p }) => [1, ...[0, 1, 2, 3, 4].map((k) => ks.has(k) ? p : -1)]));
+    setMode("song");
+  }
+  send({ type: "cue", p: 0 });
+  if ($("mimpbpm").checked && m.secBpm) setBpm(m.secBpm);
+  if (before) { undo.push({ song: before, label: "IMPORT MIDI" }); redo.length = 0; }
+  toast(`IMPORTED ${notes} NOTES: BARS ${m.start}-${m.start + m.len - 1} INTO PATTERNS A-${"ABCDEF"[np - 1]}`, 4000);
+  setTimeout(async () => { await readTracks(); await readSteps(); drawAll(); }, 300);
 });
 // MIDI KEYBOARD (Dec 3: the main page's, here too): Web MIDI; a keyboard plays the picked channel (or LEAD) whatever its
 // MIDI channel (felucca_web.c web_midi_sel), its knobs' CCs as the device's. The button says what's going on and asks

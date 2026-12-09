@@ -368,6 +368,21 @@ if (typeof registerProcessor === "function") {
           rc = ex.web_midi_import(m.k >>> 0, n, m.len >>> 0);
         }
         this.port.postMessage({ type: "mimport", id: m.id, rc });
+      } else if (m.type === "mimportsong") {          // (Dec 9) IMPORT MIDI's section: pattern by pattern (each made the current one,
+        let rc = 2;                                   // stopped: at once), each channel's steps into it; rc 0 all done
+        if (ex.web_midi_import && Array.isArray(m.pats)) {
+          rc = 0;
+          for (const pt of m.pats) {
+            ex.web_cue(pt.p >>> 0);
+            for (const it of pt.items) {
+              const n = Math.min(it.steps.length, ex.web_mimp_max()), bb = new Uint8Array(ex.memory.buffer, ex.web_mimp_buf(), Math.max(1, n) * 5);
+              it.steps.slice(0, n).forEach((st, i) => { for (let j = 0; j < 5; j++) bb[i * 5 + j] = st[j] & 255; });
+              const r = ex.web_midi_import(it.k >>> 0, n, it.len >>> 0);
+              if (r === 1) rc = 1;
+            }
+          }
+        }
+        this.port.postMessage({ type: "mimport", id: m.id, rc });
       } else if (m.type === "rectime") { if (ex.web_rec_timing) ex.web_rec_timing(m.lag >>> 0, m.snap ? 1 : 0);   // (seq.c rec_lag, rec_snap)
       } else if (m.type === "tempo") { ex.web_tempo(m.bpm);
       } else if (m.type === "swing") { ex.web_swing(m.v);

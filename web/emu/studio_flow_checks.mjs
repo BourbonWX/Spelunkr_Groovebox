@@ -53,6 +53,24 @@ const bt = p.locator('#blist .eng[data-e="24"] li button').first(); await p.loca
 const want2 = await bt.textContent(); await bt.click(); await sleep(900);
 const bs = await p.evaluate(() => __studio.G.tracks[1].bs), a = await p.evaluate(() => __studio.G.tracks[1].sound);
 ok(bs[4] === "FM" && bs[5] === want2 && a !== want2, `the browser's sound went on B (${bs[4]} ${bs[5]}), A stays ${a}`);
+// (Dec 9) IMPORT MIDI: the file drawn, a section, parts onto channels; the song made; UNDO brings the song back
+{
+  const { smfWrite } = await import(new URL("./midifile.js", import.meta.url));
+  const T = 480, bar = 4 * T, drums = [], bass = [];
+  for (let b = 8; b < 16; b++) for (let q = 0; q < 4; q++) { drums.push({ tick: b * bar + q * T, len: 120, note: q % 2 ? 38 : 36, vel: 100 }); bass.push({ tick: b * bar + q * T, len: 400, note: 36 + (b % 4) * 2, vel: 90 }); }
+  const mid = smfWrite({ bpm: 101, tracks: [{ name: "DRUMS", ch: 9, notes: drums }, { name: "BASS", ch: 1, notes: bass }] });
+  const rows0 = await p.evaluate(() => JSON.stringify(__studio.G.song.rows));
+  await p.setInputFiles("#midiin", { name: "test.mid", mimeType: "audio/midi", buffer: Buffer.from(mid) }); await sleep(600);
+  const sec = [await p.inputValue("#mimpbar"), await p.inputValue("#mimplen")], picked = await p.locator("#mimpparts label.on").count();
+  ok(sec[0] === "1" && picked === 2, `IMPORT MIDI: the section ${sec.join("+")} bars, both parts picked`);
+  await p.fill("#mimpbar", "9"); await p.fill("#mimplen", "8"); await p.dispatchEvent("#mimplen", "input"); await sleep(150);
+  await p.click("#mimpgo"); await sleep(2200);
+  const after = await p.evaluate(() => ({ rows: __studio.G.song.rows, bpm: __studio.G.bpm, d: __studio.steps[0].filter((x) => x && x.hit).length }));
+  ok(after.rows.length === 2 && after.rows[0].slice(1).join() === "0,0,-1,-1,-1" && after.bpm === 101 && after.d >= 16,
+    `IMPORT MIDI: 8 bars into A-B, the song's 2 sections (${JSON.stringify(after.rows)}), ${after.bpm} BPM, ${after.d} drum steps`);
+  await p.keyboard.press("Control+z"); await sleep(3500);
+  ok((await p.evaluate(() => JSON.stringify(__studio.G.song.rows))) === rows0, "IMPORT MIDI: UNDO brings the song back");
+}
 // (Dec 9) JAM: a MIDI keyboard plays LEAD, as the page's keys do
 await p.click('.tab[data-v="jam"]'); await sleep(500);
 const ld0 = await p.evaluate(() => __studio.G.lead.f);
