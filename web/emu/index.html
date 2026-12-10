@@ -22,6 +22,13 @@
       return;
     }
     if (location.hash.length > 1 || q.has("box") || sessionStorage.getItem(key) === "classic") return;
+    /* (Dec 10) FIRST RUN: a visit with nothing of the groovebox's here (no song, no tour, never welcomed) goes to
+       welcome/ first: a song plays while the layout, the palette and the skin are picked. CLASSIC picked there (or
+       kept since: spelunkr-groovebox-layout) stays on this page */
+    var L = localStorage;
+    if (!L.getItem("spelunkr-groovebox-welcomed") && !L.getItem("spelunkr-groovebox-flash") && !L.getItem("spelunkr-groovebox-tour") &&
+        !L.getItem("spelunkr-groovebox-studiotour") && !q.has("nowelcome")) { location.replace("welcome/" + location.search); return; }
+    if (L.getItem("spelunkr-groovebox-layout") === "classic") return;
   } catch (e) { if (c !== null) return; }
   location.replace("studio/" + location.search);
 })();
@@ -5836,7 +5843,7 @@ function boxSay(t, ms = 6000, info = false) {             // a line over the box
 }
 // the STUDIO toggle (/studio, Ed, Nov 30 2026: top right): the song saved first, so the studio opens it as it is now
 $("studiobtn").addEventListener("click", async (e) => {
-  try { sessionStorage.removeItem("spelunkr-groovebox-view"); localStorage.removeItem("spelunkr-groovebox-view"); } catch {}   // (this tab: the Studio again)
+  try { sessionStorage.removeItem("spelunkr-groovebox-view"); localStorage.removeItem("spelunkr-groovebox-view"); localStorage.setItem("spelunkr-groovebox-layout", "studio"); } catch {}   // (this tab, and the next visit: the Studio again)
   if (!node || e.ctrlKey || e.metaKey || e.shiftKey) return;
   e.preventDefault();
   await saveStopped();

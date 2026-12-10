@@ -15,7 +15,8 @@ const errs = []; p.on("pageerror", (e) => errs.push(e.message));
 const ok = (c, w) => { console.log((c ? "ok   " : "FAIL ") + w); if (!c) fails++; };
 // landing: a plain visit goes to the Studio even after CLASSIC was picked before
 await p.goto(B + "?classic"); await p.evaluate(() => { localStorage.clear(); localStorage.setItem("spelunkr-groovebox-view", "classic"); localStorage.setItem("spelunkr-groovebox-tour", "done"); localStorage.setItem("spelunkr-groovebox-studiotour", "done"); localStorage.setItem("spelunkr-groovebox-popups", "off"); });
-const p2 = await b.newPage(); await p2.goto(B); await sleep(800); ok(p2.url().includes("/studio/"), "a plain visit lands on the Studio: " + p2.url()); await p2.close();
+const p2 = await b.newPage(); await p2.goto(B + "studio/"); await p2.evaluate(() => localStorage.setItem("spelunkr-groovebox-tour", "done"));   // (a returning visitor; a first one goes to welcome/: welcome_checks.mjs)
+await p2.goto(B); await sleep(800); ok(p2.url().includes("/studio/"), "a plain visit lands on the Studio: " + p2.url()); await p2.close();
 await p.reload(); await sleep(500); ok(!p.url().includes("studio"), "CLASSIC stays for the tab on a reload: " + p.url());
 // classic: play, change tempo, switch while playing
 await p.locator("#go").click(); await sleep(5000);

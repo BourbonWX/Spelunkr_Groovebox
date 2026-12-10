@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Welcome · Spelunkr Groovebox</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=VT323&family=Nunito:wght@600;800&display=swap">
+<!-- FIRST RUN (Ed, Dec 10 2026: "a landing page that plays a random song in the background. The page will walk users
+     through initial customisation options like Classic Tracker or Modern Studio and then go through skin a pallet
+     options"). The root sends a first visit here (no song stored, no tour taken, never welcomed); the picks go into the
+     keys the groovebox already reads (spelunkr-groovebox-theme, -skin), the layout into spelunkr-groovebox-layout (the
+     root keeps Classic for it), and KEEP puts the song that played into the groovebox's storage. -->
+<style>
+:root { --night: #0B0530; --indigo: #1C0A57; --panel: #0E1E78; --orange: #E2741F; --yellow: #FFE13A; --ink: #F4F4FF; --dim: #9FB4FF; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--night); color: var(--ink); font-family: Nunito, system-ui, sans-serif; transition: background .3s, color .3s; }
+button { font: inherit; cursor: pointer; }
+#viz { position: fixed; left: 0; right: 0; bottom: 64px; width: 100%; height: 260px; opacity: .3; pointer-events: none; }
+header { position: relative; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 18px 28px; }
+.logo { font-family: "Jersey 10", sans-serif; font-size: 34px; letter-spacing: 1px; color: var(--yellow); }
+.skip { background: none; border: 0; color: var(--dim); font-weight: 800; font-size: 15px; padding: 8px; }
+main { position: relative; display: flex; justify-content: center; padding: 8px 20px 110px; }
+.card { width: 100%; max-width: 980px; background: var(--indigo); border: 3px solid var(--panel); border-radius: 16px; padding: 28px 32px; }
+.dots { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 22px; }
+.dots span { font-family: VT323, monospace; font-size: 20px; padding: 2px 12px; border-radius: 999px; color: var(--dim); }
+.dots span.done { background: var(--panel); }
+.dots span.now { background: var(--yellow); color: var(--night); }
+h1 { margin: 0; font-family: "Jersey 10", sans-serif; font-weight: 400; font-size: 52px; line-height: 1; }
+h1.big { font-size: 64px; }
+.lede { margin: 12px 0 22px; font-size: 18px; line-height: 1.5; color: var(--dim); max-width: 660px; }
+.row { display: flex; flex-wrap: wrap; gap: 14px; }
+.hot { border: 0; border-radius: 10px; padding: 16px 26px; font-weight: 800; font-size: 18px; background: var(--yellow); color: var(--night); }
+.plain { border: 2px solid var(--dim); border-radius: 10px; padding: 13px 22px; font-weight: 800; font-size: 16px; background: transparent; color: var(--ink); }
+.opt { text-align: left; border: 3px solid transparent; border-radius: 14px; padding: 14px; background: var(--night); color: var(--ink); }
+.opt[aria-pressed="true"] { border-color: var(--yellow); }
+.opt .nm { font-family: "Jersey 10", sans-serif; font-size: 28px; margin-top: 10px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.opt .tag { font-family: Nunito, sans-serif; font-size: 13px; font-weight: 800; color: var(--yellow); }
+.opt p { margin: 4px 0 0; font-size: 15px; line-height: 1.45; color: var(--dim); }
+.lay { flex: 1 1 300px; }
+.pic { height: 130px; border-radius: 8px; background: var(--panel); padding: 10px; display: flex; flex-direction: column; gap: 6px; overflow: hidden; }
+.pic div { display: flex; gap: 4px; height: 20px; font-family: VT323, monospace; font-size: 17px; color: var(--yellow); }
+.pic span { flex: 1 1 0; border-radius: 3px; background: var(--indigo); padding-left: 3px; }
+.pic span.on { background: var(--orange); }
+.pic.trk span { background: transparent; }
+.pic.trk div.at span { background: var(--indigo); }
+.pal { flex: 1 1 260px; display: flex; align-items: center; gap: 14px; }
+.sw { display: flex; border-radius: 6px; overflow: hidden; flex-shrink: 0; }
+.sw i { width: 22px; height: 44px; }
+.pal .nm { margin: 0; font-size: 26px; }
+.skin { flex: 1 1 280px; padding: 10px; }
+.mini { height: 96px; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.mini .bar { height: 14px; }
+.mini .ctl { display: flex; gap: 10px; align-items: center; }
+.mini .k { width: 28px; height: 28px; }
+.mini .steps { flex-grow: 1; display: flex; gap: 3px; }
+.mini .steps i { flex: 1; height: 16px; }
+.nav { display: flex; justify-content: space-between; margin-top: 26px; gap: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0; }
+.chips span { font-family: VT323, monospace; font-size: 24px; padding: 6px 14px; border-radius: 8px; background: var(--panel); }
+label.keep { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; }
+label.keep input { width: 22px; height: 22px; }
+.fine { margin: 10px 0 24px; font-size: 15px; color: var(--dim); }
+footer { position: fixed; left: 0; right: 0; bottom: 0; min-height: 64px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
+         padding: 10px 28px; background: var(--indigo); border-top: 3px solid var(--panel); }
+footer .ic { font-family: VT323, monospace; font-size: 24px; color: var(--yellow); width: 18px; }
+footer #now { flex-grow: 1; font-size: 15px; font-weight: 600; }
+footer button { border: 2px solid var(--dim); border-radius: 8px; padding: 8px 14px; font-weight: 800; font-size: 14px; background: transparent; color: var(--ink); }
+[hidden] { display: none !important; }
+@media (max-width: 600px) { .card { padding: 20px 18px; } h1 { font-size: 40px; } h1.big { font-size: 48px; } header { padding: 14px 16px; } }
+</style>
+</head>
+<body>
+<canvas id="viz" aria-hidden="true"></canvas>
+<header><span class="logo">SPELUNKR GROOVEBOX</span><button class="skip" type="button" id="skip">Skip setup →</button></header>
+<main>
+<section class="card" aria-live="polite">
+<div class="dots" id="dots"></div>
+<div data-step="0">
+<h1 class="big">Make a song in a minute.</h1>
+<p class="lede">A groovebox in your browser: drums, synths, a tracker and a studio. It's ready to make up a song for you. Let's set it up the way you like: three quick picks, and you can change any of them later.</p>
+<div class="row"><button class="hot" type="button" id="go">▶ PLAY ME A SONG</button><button class="plain" type="button" id="straight">Take me straight in</button></div>
+</div>
+<div data-step="1" hidden>
+<h1>How do you like to work?</h1>
+<p class="lede">Both play the same song with the same sounds. Switch any time.</p>
+<div class="row">
+<button class="opt lay" type="button" data-lay="studio" aria-pressed="true">
+<div class="pic" aria-hidden="true"><div><span class="on"></span><span></span><span></span><span></span><span class="on"></span><span></span><span></span><span></span></div><div><span></span><span></span><span class="on"></span><span></span><span></span><span></span><span class="on"></span><span></span></div><div><span class="on"></span><span></span><span class="on"></span><span class="on"></span><span></span><span class="on"></span><span></span><span></span></div><div><span></span><span class="on"></span><span></span><span></span><span class="on"></span><span></span><span></span><span class="on"></span></div></div>
+<div class="nm">MODERN STUDIO <span class="tag">NEW HERE? START HERE</span></div>
+<p>A channel rack, a piano roll, a song playlist and a mixer, like a DAW. Click steps on, drag notes about.</p>
+</button>
+<button class="opt lay" type="button" data-lay="classic" aria-pressed="false">
+<div class="pic trk" aria-hidden="true"><div><span>00</span><span>KIK</span><span>E-3</span><span>A-1</span></div><div><span>01</span><span>CHH</span><span>···</span><span>···</span></div><div class="at"><span>02</span><span>SNR</span><span>C-3</span><span>A-2</span></div><div><span>03</span><span>CHH</span><span>···</span><span>···</span></div></div>
+<div class="nm">CLASSIC TRACKER <span class="tag">FOR TRACKER FANS</span></div>
+<p>The original: notes scrolling down in columns, the FM-1's screen and every knob, played from the keyboard.</p>
+</button>
+</div>
+</div>
+<div data-step="2" hidden>
+<h1>Pick a palette</h1>
+<p class="lede">The whole page changes as you pick, the way the groovebox will look.</p>
+<div class="row" id="pals"></div>
+</div>
+<div data-step="3" hidden>
+<h1>Pick a skin</h1>
+<p class="lede">The shape of the panels and knobs, in the palette you picked.</p>
+<div class="row" id="skins"></div>
+</div>
+<div data-step="4" hidden>
+<h1 class="big">You're set.</h1>
+<div class="chips"><span id="cLay"></span><span id="cPal"></span><span id="cSkin"></span></div>
+<label class="keep" id="keepRow"><input type="checkbox" id="keep" checked> Start with the song that's playing</label>
+<p class="fine">Change any of these later: the palette and skin from the LOOK menu, the layout from the button at the top right.</p>
+<button class="hot" type="button" id="on">SWITCH ON</button>
+</div>
+<div class="nav" id="nav" hidden><button class="plain" type="button" id="back">← Back</button><button class="hot" type="button" id="next">Next →</button></div>
+</section>
+</main>
+<footer><span class="ic" id="ic" aria-hidden="true">▶</span><span id="now">Press play: browsers only let a page make sound after you click.</span>
+<button type="button" id="another">Another song</button><button type="button" id="mute">Mute</button></footer>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const K = { theme: "spelunkr-groovebox-theme", skin: "spelunkr-groovebox-skin", layout: "spelunkr-groovebox-layout", done: "spelunkr-groovebox-welcomed", flash: "spelunkr-groovebox-flash" };
+// the palettes and skins: index.html THEMES / SKINS, their colours from its :root[data-theme] blocks
+const PALS = [["", "SPELUNKR", "#0B0530", "#1C0A57", "#0E1E78", "#E2741F", "#FFE13A", "#F4F4FF", "#9FB4FF"],
+  ["mallneon", "MALL NEON", "#230530", "#480A57", "#125D6A", "#26D1C9", "#FF44B8", "#F5FBFE", "#9AF2FA"],
+  ["gamecart", "GAME CART", "#141D0E", "#263B1C", "#41592D", "#D34C2E", "#DEFA3F", "#F9FCF7", "#D0E3BB"],
+  ["publicaccess", "PUBLIC ACCESS", "#1A0D0B", "#392019", "#674529", "#2DBFBD", "#EBCE76", "#FDFAF6", "#ECCEBD"],
+  ["snowday", "SNOW DAY", "#071C2E", "#0E2C53", "#145F90", "#D82931", "#3AE8FF", "#F4F9FF", "#BFE9FD"],
+  ["latelate", "LATE LATE SHOW", "#131417", "#272830", "#3C3E4A", "#E2711F", "#FFC03A", "#F9F9FA", "#C8CBD6"]]
+  .map(([id, name, night, indigo, panel, orange, yellow, ink, dim]) => ({ id, name, night, indigo, panel, orange, yellow, ink, dim }));
+const SKINS = [["", "CONTROL ROOM"], ["primetime", "PRIME TIME"], ["amp", "SPGB AMP"], ["aero", "AERO GLASS"], ["mt", "MULTITRACKER"], ["qy", "MUSIC SEQUENCER"]];
+// boot_song.c RS_GENRE_NAME, the first 19 (the modern styles): the songs played here
+const GENRES = ["CHIPTUNE", "CHILLWAVE", "ELECTRO", "LO-FI", "VAPORWAVE", "CITY POP", "FUTURE FUNK", "JUNGLE", "DRUM & BASS", "HOUSE",
+  "TRANCE", "UK GARAGE", "BREAKBEAT", "SYNTHWAVE", "EUROBEAT", "TRIP-HOP", "BOOM BAP", "TECHNO", "FOOTWORK"];
+const pick = { layout: "studio", pal: 0, skin: 0 };
+try { const t = localStorage.getItem(K.theme), s = localStorage.getItem(K.skin);
+  if (t) pick.pal = Math.max(0, PALS.findIndex((p) => p.id === t)); if (s) pick.skin = Math.max(0, SKINS.findIndex((x) => x[0] === s)); } catch {}
+let step = 0;
+const NAMES = ["WELCOME", "LAYOUT", "PALETTE", "SKIN", "READY"];
+function paint() {
+  const p = PALS[pick.pal], r = document.documentElement.style;
+  for (const k of ["night", "indigo", "panel", "orange", "yellow", "ink", "dim"]) r.setProperty("--" + k, p[k]);
+  $("dots").innerHTML = NAMES.map((n, i) => `<span class="${i === step ? "now" : i < step ? "done" : ""}">${i + 1} ${n}</span>`).join("");
+  document.querySelectorAll("[data-step]").forEach((d) => { d.hidden = +d.dataset.step !== step; });
+  $("nav").hidden = step < 1; $("next").hidden = step > 3;   // (READY: BACK only, SWITCH ON its own)
+  document.querySelectorAll("[data-lay]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lay === pick.layout)));
+  pals(); skins();
+  $("cLay").textContent = pick.layout === "studio" ? "MODERN STUDIO" : "CLASSIC TRACKER";
+  $("cPal").textContent = p.name; $("cSkin").textContent = SKINS[pick.skin][1];
+  $("keepRow").hidden = !eng.node;
+}
+function pals() {
+  $("pals").innerHTML = PALS.map((q, i) => `<button class="opt pal" type="button" data-pal="${i}" aria-pressed="${i === pick.pal}"
+    style="background:${q.night};color:${q.ink};border-color:${i === pick.pal ? q.yellow : q.panel}">
+    <span class="sw" aria-hidden="true"><i style="background:${q.indigo}"></i><i style="background:${q.panel}"></i><i style="background:${q.orange}"></i><i style="background:${q.yellow}"></i></span>
+    <span class="nm">${q.name}</span></button>`).join("");
+}
+function skins() {
+  const p = PALS[pick.pal];
+  const S = [[`background:${p.panel};border-radius:10px`, `background:${p.indigo};border-radius:4px`, `border-radius:50%;background:${p.night};border:3px solid ${p.dim}`],
+    [`background:${p.panel};border:4px solid ${p.night};box-shadow:6px 6px 0 rgba(0,0,0,.4)`, `background:${p.orange};border-left:8px solid ${p.yellow}`, `background:${p.night};border:3px solid ${p.yellow}`],
+    [`background:linear-gradient(${p.panel},${p.night});border-radius:6px;border:2px solid ${p.dim}`, `background:${p.night};border-radius:2px`, `border-radius:50%;background:radial-gradient(circle at 35% 35%,${p.ink},${p.night})`],
+    [`background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.45);border-radius:16px`, `background:rgba(255,255,255,.3);border-radius:8px`, `border-radius:50%;background:rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.7)`],
+    [`background:#050505;border:1px solid #444`, `background:#1d1d1d;border-bottom:1px solid #555`, `background:#2a2a2a;border:1px solid #777`],
+    [`background:#9aa58c;border-radius:4px;border:4px solid #3b3f36`, `background:#3b3f36`, `background:#3b3f36;border-radius:2px`]];
+  $("skins").innerHTML = SKINS.map(([, name], i) => {
+    const [panel, bar, knob] = S[i], on = i === 5 ? "background:#3b3f36" : `background:${p.yellow};border-radius:2px`, off = i === 5 ? "border:2px solid #3b3f36" : `background:${p.night};border-radius:2px`;
+    return `<button class="opt skin" type="button" data-skin="${i}" aria-pressed="${i === pick.skin}"><div class="mini" aria-hidden="true" style="${panel}">
+      <div class="bar" style="${bar}"></div><div class="ctl"><i class="k" style="${knob}"></i><i class="k" style="${knob}"></i>
+      <span class="steps"><i style="${on}"></i><i style="${off}"></i><i style="${on}"></i><i style="${off}"></i></span></div></div>
+      <div class="nm">${name}</div></button>`;
+  }).join("");
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.lay) { pick.layout = b.dataset.lay; paint(); }
+  else if (b.dataset.pal) { pick.pal = +b.dataset.pal; paint(); b.blur(); document.querySelector(`[data-pal="${pick.pal}"]`)?.focus(); }
+  else if (b.dataset.skin) { pick.skin = +b.dataset.skin; paint(); document.querySelector(`[data-skin="${pick.skin}"]`)?.focus(); }
+});
+const go = (s) => { step = Math.max(0, Math.min(4, s)); paint(); scrollTo(0, 0); };
+$("next").onclick = () => go(step + 1);
+$("back").onclick = () => go(step - 1);
+$("skip").onclick = () => go(4);
+$("straight").onclick = () => finish(false);
+$("go").onclick = async () => { go(1); await start(); };
+$("on").onclick = () => finish($("keep").checked);
+// ------------------------------------------------------------------ the song (the groovebox's own engine, worklet.js)
+const eng = { ac: null, node: null, gain: null, an: null, genre: -1, bpm: 0, muted: false };
+const WASM_SIMD = (() => { try { return WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch { return false; } })();
+const fetchWasm = (f) => fetch(f).then((r) => { if (!r.ok) throw new Error(f + ": " + r.status); return r.arrayBuffer(); });
+const wasmEarly = (WASM_SIMD ? fetchWasm("../felucca-simd.wasm").catch(() => fetchWasm("../felucca.wasm")) : fetchWasm("../felucca.wasm"));
+wasmEarly.catch(() => {});
+const say = (ic, t) => { $("ic").textContent = ic; $("now").textContent = t; };
+async function start() {
+  if (eng.node) return;
+  say("…", "Waking the groovebox up…");
+  try {
+    const ac = eng.ac = new AudioContext({ sampleRate: 44100, latencyHint: "playback" });
+    const [wasm] = await Promise.all([wasmEarly, ac.audioWorklet.addModule("../worklet.js")]);
+    const n = new AudioWorkletNode(ac, "felucca", { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [2] });
+    await new Promise((res, rej) => {
+      n.port.onmessage = (e) => {
+        const m = e.data;
+        if (m.type === "ready") res();
+        else if (m.type === "error") rej(new Error(m.message));
+        else if (m.type === "frame" && m.guide) { try { const g = JSON.parse(new TextDecoder().decode(m.guide)); if (g.bpm && g.bpm !== eng.bpm) { eng.bpm = g.bpm; nowShow(); } } catch {} }
+        else if (m.type === "saved" && eng.saved) { eng.saved(m); eng.saved = null; }
+      };
+      n.port.postMessage({ type: "load", wasm, sectors: {}, master: 700, plain: 1 });   // (a fresh memory: nothing of the visitor's)
+    });
+    eng.gain = ac.createGain(); eng.an = ac.createAnalyser(); eng.an.fftSize = 256;
+    n.connect(eng.gain); eng.gain.connect(eng.an); eng.an.connect(ac.destination);
+    eng.node = n;
+    n.port.postMessage({ type: "noscreen", guideMs: 400 });
+    await ac.resume();
+    another();
+  } catch (err) {
+    eng.node = null;
+    say("!", "The sound couldn't start here (" + (err && err.message || err) + "). The picks still work.");
+  }
+  paint();
+}
+function another() {
+  if (!eng.node) { start(); return; }
+  let g; do g = Math.floor(Math.random() * GENRES.length); while (g === eng.genre && GENRES.length > 1);
+  eng.genre = g; eng.bpm = 0;
+  eng.node.port.postMessage({ type: "newsong", random: 1, genre: g });
+  setTimeout(() => eng.node && eng.node.port.postMessage({ type: "mtransport", v: 1 }), 120);
+  nowShow();
+}
+function nowShow() {
+  if (!eng.node) return;
+  const name = GENRES[eng.genre] || "brand-new";
+  say(eng.muted ? "‖" : "♪", `Now playing: a ${name} song the groovebox just made up` + (eng.bpm ? ` · ${eng.bpm} BPM` : ""));
+}
+$("another").onclick = () => another();
+$("mute").onclick = () => {
+  if (!eng.node) { start(); return; }
+  eng.muted = !eng.muted; eng.gain.gain.value = eng.muted ? 0 : 1;
+  $("mute").textContent = eng.muted ? "Unmute" : "Mute"; nowShow();
+};
+// ------------------------------------------------------------------ SWITCH ON: the picks kept, the groovebox opened
+async function finish(keep) {
+  try {
+    localStorage.setItem(K.done, "1");
+    localStorage.setItem(K.theme, PALS[pick.pal].id); localStorage.setItem(K.skin, SKINS[pick.skin][0]);
+    localStorage.setItem(K.layout, pick.layout);
+  } catch {}
+  if (keep && eng.node) {                                  // (the song that played: into the groovebox's storage, stopped first)
+    $("on").disabled = true; $("on").textContent = "KEEPING THE SONG…";
+    eng.node.port.postMessage({ type: "mtransport", v: 2 });   // (2: STOP; a save waits for a stopped song)
+    await new Promise((r) => setTimeout(r, 400));
+    for (let tries = 0; tries < 3; tries++) {
+      const m = await new Promise((res) => { eng.saved = res; eng.node.port.postMessage({ type: "save", id: "w" }); setTimeout(() => res({ rc: 9 }), 3000); });
+      if (m.rc === 0 && m.sectors) {
+        try { const raw = {}; for (const [off, u8] of Object.entries(m.sectors)) { let s = ""; for (let i = 0; i < u8.length; i += 4096) s += String.fromCharCode.apply(null, u8.subarray(i, i + 4096)); raw[off] = btoa(s); }
+          localStorage.setItem(K.flash, JSON.stringify(raw)); } catch {}
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 400));
+    }
+  }
+  if (eng.ac) try { await eng.ac.close(); } catch {}
+  location.href = pick.layout === "classic" ? "../?classic" : "../studio/";
+}
+// ------------------------------------------------------------------ the background: the song's own spectrum
+const cv = $("viz"), cx = cv.getContext("2d"), fq = new Uint8Array(128);
+function draw(t) {
+  const w = cv.width = cv.clientWidth * (devicePixelRatio || 1), h = cv.height = cv.clientHeight * (devicePixelRatio || 1), n = 48, bw = w / n;
+  const p = PALS[pick.pal];
+  if (eng.an && !eng.muted) eng.an.getByteFrequencyData(fq);
+  for (let i = 0; i < n; i++) {
+    const live = eng.an && !eng.muted ? fq[Math.min(127, Math.floor(i * 1.6) + 1)] / 255 : 0.12 + 0.08 * Math.sin(t / 700 + i * 0.6);
+    const bh = Math.max(4, live * h);
+    cx.fillStyle = i % 3 === 0 ? p.orange : p.yellow;
+    cx.fillRect(i * bw + 3, h - bh, bw - 6, bh);
+  }
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+paint();
+window.__welcome = { pick, eng, go };   // (tests: welcome_checks.mjs)
+</script>
+</body>
+</html>

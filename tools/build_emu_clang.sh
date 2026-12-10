@@ -45,6 +45,8 @@ wait $p2
 sed -e "s/@VERSION@/$VERSION/g" -e "s/@PREVIEW@//g" -e "s|@SHARE_API@|${SHARE_API:-@SHARE_API@}|g" -e "s|@SOURCE@|${EMU_SOURCE:-https://github.com/BourbonWX/Dungeon-Tracker}|g" web/emu/index.html > "$OUT/index.html"
 cp web/emu/worklet.js web/emu/bounce.js web/emu/spk_samples.js web/emu/project.js web/emu/midifile.js web/emu/crash.js web/emu/spk_controllers.js "$OUT/"
 # /studio: the STUDIO page (web/emu/studio.html), wearing index.html's themes and skins (tools/studio_css.py)
+mkdir -p "$OUT/welcome"                       # /welcome: the first visit's setup (web/emu/welcome.html), a song playing
+cp web/emu/welcome.html "$OUT/welcome/index.html"
 mkdir -p "$OUT/studio"
 python3 tools/studio_css.py web/emu/index.html web/emu/studio.html "$OUT/studio/index.html"
 sed -i -e "s/@VERSION@/$VERSION/g" -e "s|@SHARE_API@|${SHARE_API:-@SHARE_API@}|g" "$OUT/studio/index.html"
