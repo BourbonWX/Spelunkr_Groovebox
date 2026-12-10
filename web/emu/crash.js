@@ -24,7 +24,15 @@ export function crashLog(m) {
 
 // a start that didn't get going: marked at SWITCH ON, cleared once the sound has run a while
 export function bootMark() { try { localStorage.setItem(BOOT_KEY, String(Date.now())); } catch {} }
-export function bootOk() { try { localStorage.removeItem(BOOT_KEY); } catch {} }
+export function bootOk() { try { localStorage.removeItem(BOOT_KEY); localStorage.removeItem(BOOT_KEY + "-step"); } catch {} }
+// the start's steps (Ed, Dec 10: Firefox on Linux froze the Studio at SWITCH ON, Classic fine): each kept as it's
+// reached, so the next visit's SAFE START says where the last start stopped (and console.info shows it as it goes)
+export function bootStep(name) {
+  try { localStorage.setItem(BOOT_KEY + "-step", JSON.stringify({ name, at: Math.round(performance.now()), ua: navigator.userAgent })); } catch {}
+  try { console.info("[startup] " + name + " at " + Math.round(performance.now()) + " ms"); } catch {}
+}
+export function bootStepLast() { try { return JSON.parse(localStorage.getItem(BOOT_KEY + "-step") || "null"); } catch { return null; } }
+const uaShort = (ua) => (/(Firefox|Chrome|Chromium|Edg|Safari)\/[\d.]+/.exec(ua || "") || [""])[0] + (/Linux/.test(ua || "") ? " on Linux" : /Windows/.test(ua || "") ? " on Windows" : /Mac OS/.test(ua || "") ? " on a Mac" : "");
 export function bootFailed() {
   try { const t = +localStorage.getItem(BOOT_KEY); return t > 0 && Date.now() - t < 7 * 864e5; } catch { return false; }
 }
@@ -143,6 +151,7 @@ export function safeStartOffer(box, { start, onSafe, normal }) {
   const b = (t, cls, fn) => { const x = el("button", { type: "button", className: "btn " + (cls || ""), textContent: t }); x.addEventListener("click", fn); return x; };
   p.append(
     el("p", { textContent: "The last time, the groovebox didn't finish starting. Something stored in this browser may be tripping it up." }),
+    ...(() => { const st = bootStepLast(); return st ? [el("p", { className: "bootstep", textContent: `It got as far as: ${st.name} (${(st.at / 1000).toFixed(1)} s in${uaShort(st.ua) ? ", " + uaShort(st.ua) : ""}).` })] : []; })(),
     b("SAFE START", "orange", () => { done(); onSafe(); start(); }),
     b("RESET THE APP…", "", () => resetAsk(null)),
     b("TRY AGAIN NORMALLY", "", () => { bootOk(); done(); if (normal) normal(); }));

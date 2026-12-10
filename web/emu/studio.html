@@ -928,7 +928,7 @@ import { PROJ_FORMAT, PROJ_MAX, projSign, projVerify, projChecked, stamp, downlo
 import { zip as zipFiles, wav24 } from "../bounce.js";
 import { smfRead, stepsOf, partLabel, partKind, tempoAt } from "../midifile.js";
 import { packSong, unpackSong } from "../worklet.js";
-import { crashLog, crashShow, bootMark, bootOk, resetAppAsk, safeStartOffer } from "../crash.js";
+import { crashLog, crashShow, bootMark, bootOk, bootStep, resetAppAsk, safeStartOffer } from "../crash.js";
 import { mountControllerUI, midiDevices, NO_KEYBOARD_TIP } from "../spk_controllers.js";
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
@@ -4111,22 +4111,40 @@ window.__crash = { test: (why) => send({ type: "__crash", why }) };   // (tests:
 safeStartOffer(document.querySelector("#start > div"), { start: () => {}, onSafe: () => { location.href = "../?classic=once"; }, normal: () => $("go").click() });   // (SAFE START is the main page's)
 async function switchOn() {
   const go = $("go"); go.disabled = true; go.textContent = "STARTING…";
+  let step = "", done = false;
+  const at = (s) => { step = s; bootStep(s); };             // (crash.js: the step reached, kept for the next visit)
+  const watch = setTimeout(() => {                         // (a step that never ends: said, not a silent STARTING…)
+    if (done) return;
+    say(`Starting is stuck at: ${step}. Reload to try again; if it sticks at the same step, tell us which (and the browser).`);
+  }, 15000);
   try {
+    bootMark();                                           // (crash.js: cleared once the sound has run a while)
+    at("the sound device (AudioContext)");
     ac = new AudioContext({ sampleRate: 44100, latencyHint: smooth ? "playback" : "interactive" });
+    at("loading the engine and the audio worklet");
     const [wasm] = await Promise.all([wasmEarly.catch(() => fetchWasm("../felucca.wasm")), ac.audioWorklet.addModule("../worklet.js")]);
     wasmBytes = wasm;
-    bootMark();                                           // (crash.js: cleared once the sound has run a while)
+    at("starting the engine in the audio worklet");
     await bootNode(loadFlash());
+    at("starting the sound (resume)");
     await ac.resume();
-    await info(); await readTracks(); await readSteps(); await readSends();
-    await browserBuild();
+    at("reading the song (info)"); await info();
+    at("reading the channels"); await readTracks();
+    at("reading the steps"); await readSteps();
+    at("reading the sends"); await readSends();
+    at("building the sound browser"); await browserBuild();
+    at("showing the Studio");
     $("start").hidden = true;
+    at("MIDI");
     midiOn(false);
     if (tourDue()) setTimeout(() => tourShow(0), 700);     // first visit: the tour (then each window's tip as it's opened)
     setView(lay.view || "rack");
     setInterval(() => { if (!document.hidden && !dragging()) { readSteps(); leadRead(); } }, 1500);
     setInterval(() => { if (!document.hidden) readSends(); }, 4000);
+    at("running (the first 8 s)");
+    done = true; clearTimeout(watch);
   } catch (err) {
+    done = true; clearTimeout(watch);
     node = null; go.disabled = false; go.textContent = "SWITCH ON";
     say("Could not start: " + (err && err.message || err) + ". A current Chrome, Edge, Firefox or Safari should work.");
   }
