@@ -516,6 +516,12 @@ dialog.mimpdlg { max-width: min(1180px, 96vw); width: 1180px; }
 .mimpbar2 #mimpprev.on { background: var(--play); color: var(--night); }
 #mimpprevinfo { color: var(--yellow); }
 .mimpparts .aud { font: 13px var(--mono); padding: 1px 7px; min-width: 0; }
+.mimppats { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin: 6px 0; font: 15px var(--mono); color: var(--dim); }
+.mimppats .pt { display: inline-flex; gap: 5px; align-items: center; }
+.mimppats .tag { background: #ffd740; color: #1a1030; padding: 0 5px; font-weight: bold; }
+.mimppats input { width: 4.2em; }
+.mimppats .btn { min-width: 2em; padding: 1px 8px; }
+.mimpsec.free label { opacity: .5; }
 .mimpparts .aud.on { background: var(--play); color: var(--night); }
 .mimpsec { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 8px 0; font: 18px var(--head); }
 .mimpsec input { width: 4.2em; font: 18px var(--mono); background: var(--night); color: var(--ink); border: 2px solid var(--rule); }
@@ -869,6 +875,7 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
       <label>for <input type="number" id="mimplen" min="1" max="24" value="24"> bars</label>
       <span id="mimpsecinfo"></span>
     </div>
+    <div class="mimppats" id="mimppats" role="group" aria-label="Each pattern's bars: drag a pattern's yellow tag on the drawing to move just that one"></div>
     <div class="mimpparts" id="mimpparts" role="group" aria-label="The parts: pick up to 4"></div>
     <fieldset class="bfs mimpopts">
       <label><input type="checkbox" id="mimpsong" checked> Make the song: its sections play the patterns in order</label>
@@ -1454,9 +1461,18 @@ $("smpres").addEventListener("click", resOpen);
 const MI_CH = [[0, "DRUMS"], [4, "PERC"], [1, "KEYS"], [2, "BASS"], [3, "MELODY"]];
 const MI_COL = { 0: "#ff9f3a", 4: "#ff6fb5", 1: "#45d6ff", 2: "#7cf05c", 3: "#c58cff" };
 const MI_MAXBARS = 24, MI_MAXPARTS = 4;
-let mimp = null;                                           // { name, ppq, parts, tempos, bars, start, len, pick: Map(part -> k), drag }
+let mimp = null;                                           // { name, ppq, parts, tempos, bars, start, len, segs, free, pick: Map(part -> k), drag }
 const miBarT = () => 4 * mimp.ppq;
 const miIsDrum = (p) => p.ch === 9;
+// the patterns' bars (Ed, Dec 9: "select patterns in the midi A - F independent of each other ... 'this section for
+// pattern A and this section for pattern B'"): segs [{s: first bar, n: 1..4 bars}] a pattern each, A first. In a row
+// (free false) they follow the SECTION (start, len: 4 bars each, back to back, the drag across the file); free: each
+// its own (its tag dragged, or its bar typed), until IN A ROW, a new drag across or the SECTION's boxes
+const miContig = (m) => Array.from({ length: Math.ceil(m.len / 4) }, (_, p) => ({ s: m.start + p * 4, n: Math.min(4, m.len - p * 4) }));
+const miSpan = (m) => [Math.min(...m.segs.map((g) => g.s)), Math.max(...m.segs.map((g) => g.s + g.n))];   // [first, after the last)
+const miNotesSegs = (p) => mimp.segs.reduce((a, g) => a + miNotesIn(p, g.s, g.n), 0);
+const miSegAt = (b) => { for (let i = mimp.segs.length - 1; i >= 0; i--) { const g = mimp.segs[i]; if (b >= g.s && b < g.s + g.n) return i; } return -1; };
+const miSecText = (m) => !m.free ? `bars ${m.start}-${m.start + m.len - 1}` : m.segs.map((g, i) => `${"ABCDEF"[i]} ${g.s}${g.n > 1 ? "-" + (g.s + g.n - 1) : ""}`).join(" · ");
 function miNotesIn(p, from, len) { const a = (from - 1) * miBarT(), b = a + len * miBarT(); let n = 0; for (const x of p.notes) if (x.tick >= a && x.tick < b) n++; return n; }
 function miDefaults() {
   const m = mimp, L = Math.min(MI_MAXBARS, m.bars);
@@ -1465,12 +1481,12 @@ function miDefaults() {
     let sc = 0; for (const p of m.parts) { const n = miNotesIn(p, s0, L); sc += n ? 200 + Math.min(n, 400) : 0; }
     if (sc > bs) { bs = sc; best = s0; }
   }
-  m.start = best; m.len = L;
+  m.start = best; m.len = L; m.free = false; m.segs = miContig(m);
   miAutoPick();
 }
 function miAutoPick() {                                    // (the parts: the busiest drums onto DRUMS; the 3 busiest others onto
   const m = mimp; m.pick = new Map();                      // KEYS / BASS / MELODY, the lowest onto BASS)
-  const busy = (p) => miNotesIn(p, m.start, m.len);
+  const busy = (p) => miNotesSegs(p);
   const dr = m.parts.filter((p) => miIsDrum(p) && busy(p)).sort((a, b) => busy(b) - busy(a));
   if (dr[0]) m.pick.set(dr[0], 0);
   const mel = m.parts.filter((p) => !miIsDrum(p) && busy(p)).sort((a, b) => busy(b) - busy(a)).slice(0, MI_MAXPARTS - m.pick.size);
@@ -1505,17 +1521,21 @@ function miDraw() {
   const v0 = m.v0, vis = miVis(), px = (W - LBL - 4) / vis, X = (bar) => LBL + (bar - v0) * px, T = (tick) => LBL + (tick / miBarT() + 1 - v0) * px;
   m.geo = { LBL, px, TOP, RH, H, v0 };
   c.save(); c.beginPath(); c.rect(LBL - 1, 0, W - LBL + 1, H); c.clip();
-  // the section
-  const sx0 = X(m.start), sx1 = X(m.start + m.len);
-  c.fillStyle = "rgba(255,215,64,.13)"; c.fillRect(sx0, 0, sx1 - sx0, H);
-  c.strokeStyle = "#ffd740"; c.lineWidth = 2; c.strokeRect(sx0 + 1, 1, sx1 - sx0 - 2, H - 2);
+  // the patterns: a yellow box each, its tag (drag it: that pattern alone) at its top left
   c.font = "11px monospace"; c.textBaseline = "top";
-  for (let p = 0; p * 4 < m.len; p++) {                    // (its patterns: A.. every 4 bars, a yellow tag each)
-    const x = X(m.start + p * 4);
-    if (p) { c.strokeStyle = "rgba(255,215,64,.55)"; c.lineWidth = 1; c.beginPath(); c.moveTo(x, TOP); c.lineTo(x, H); c.stroke(); }
+  m.segs.forEach((g, i) => {
+    const x0 = X(g.s), x1 = X(g.s + g.n), hot = m.drag && m.drag.one === i;
+    c.fillStyle = hot ? "rgba(255,215,64,.24)" : "rgba(255,215,64,.13)"; c.fillRect(x0, 0, x1 - x0, H);
+    c.strokeStyle = m.free ? "#ffd740" : "rgba(255,215,64,.55)"; c.lineWidth = m.free ? 2 : 1; c.strokeRect(x0 + 1, 1, x1 - x0 - 2, H - 2);
+  });
+  if (!m.free) { const sx0 = X(m.start), sx1 = X(m.start + m.len); c.strokeStyle = "#ffd740"; c.lineWidth = 2; c.strokeRect(sx0 + 1, 1, sx1 - sx0 - 2, H - 2); }
+  m.tagX = [];                                             // (patterns on the same first bar: their tags side by side)
+  m.segs.forEach((g, i) => {
+    const j = m.segs.slice(0, i).filter((q) => q.s === g.s).length, x = X(g.s) + j * 12;
+    m.tagX[i] = x;
     c.fillStyle = "#ffd740"; c.fillRect(x + 1, 2, 11, 13);
-    c.fillStyle = "#1a1030"; c.fillText("ABCDEF"[p], x + 3, 3);
-  }
+    c.fillStyle = "#1a1030"; c.fillText("ABCDEF"[i], x + 3, 3);
+  });
   // the bars (and, zoomed in, the beats)
   const every = px >= 26 ? 1 : px >= 13 ? 2 : px >= 6 ? 4 : 8, b1 = Math.max(1, Math.floor(v0)), b2 = Math.min(m.bars, Math.ceil(v0 + vis));
   for (let b = b1; b <= b2 + 1; b++) {
@@ -1524,8 +1544,8 @@ function miDraw() {
     if (!major && px < 5) continue;
     c.strokeStyle = major ? "rgba(255,255,255,.2)" : "rgba(255,255,255,.07)"; c.lineWidth = 1;
     c.beginPath(); c.moveTo(x, TOP); c.lineTo(x, H); c.stroke();
-    const inSec = b >= m.start && b < m.start + m.len, tag = inSec && (b - m.start) % 4 === 0;
-    if (major && b <= m.bars && (!inSec || px >= 26)) { c.fillStyle = inSec ? "#ffd740" : dim; c.fillText(String(b), x + (tag ? 15 : 2), 3); }
+    const inSec = miSegAt(b) >= 0, tags = m.segs.filter((g) => g.s === b).length;
+    if (major && b <= m.bars && (!inSec || px >= 26 + tags * 12)) { c.fillStyle = inSec ? "#ffd740" : dim; c.fillText(String(b), x + (tags ? 3 + tags * 12 : 2), 3); }
   }
   // the tempo's changes
   for (const [t, v] of m.tempos.slice(1)) { const x = T(t); c.strokeStyle = "#ff6e6e"; c.setLineDash([3, 3]); c.beginPath(); c.moveTo(x, TOP); c.lineTo(x, H); c.stroke(); c.setLineDash([]); c.fillStyle = "#ff6e6e"; c.fillText(v + " BPM", x + 2, TOP + 1); }
@@ -1562,7 +1582,7 @@ function miPartsShow() {
   const m = mimp, box = $("mimpparts"); box.replaceChildren();
   const full = m.pick.size >= MI_MAXPARTS;
   m.parts.forEach((p) => {
-    const k = m.pick.get(p), on = k !== undefined, n = miNotesIn(p, m.start, m.len);
+    const k = m.pick.get(p), on = k !== undefined, n = miNotesSegs(p);
     const lab = el("label", on ? "on" : full || !n ? "off" : ""), cb = el("input"); cb.type = "checkbox"; cb.checked = on; cb.disabled = !on && (full || !n);
     const sw = el("span", "sw"); sw.style.background = on ? MI_COL[k] : "";
     lab.append(cb, sw, el("span", "pn", partLabel(p) + ` · ch ${p.ch + 1}`), el("span", "pc", n ? `${n} notes here` : "rests here"));
@@ -1589,14 +1609,52 @@ function miPartsShow() {
     box.append(lab);
   });
 }
+function miPatsRow() {                                     // PATTERNS: A [bar] [bars] .. + − IN A ROW (rebuilt as they change in count)
+  const m = mimp, box = $("mimppats");
+  if (box._mi !== m || box.dataset.n !== String(m.segs.length) || box.dataset.free !== String(!!m.free)) {   // (a new file: anew)
+    box._mi = m;
+    box.replaceChildren(el("span", "", "PATTERNS:"));
+    m.segs.forEach((g, i) => {
+      const L = "ABCDEF"[i], pt = el("span", "pt"), bar = el("input"), len = el("select");
+      bar.type = "number"; bar.min = 1; bar.max = m.bars; bar.dataset.i = i; bar.className = "pbar";
+      bar.setAttribute("aria-label", `Pattern ${L} starts at bar`); bar.title = `Pattern ${L}: its first bar (or drag its yellow tag on the drawing)`;
+      for (let n = 1; n <= 4; n++) len.append(new Option(n + (n > 1 ? " bars" : " bar"), n));
+      len.dataset.i = i; len.className = "plen"; len.setAttribute("aria-label", `Pattern ${L}: how many bars`);
+      bar.oninput = () => { const v = +bar.value; if (!v) return; m.free = true; m.segs[i].s = v; miRefresh(); };
+      len.onchange = () => { m.free = true; m.segs[i].n = +len.value; miRefresh(); };
+      pt.append(el("b", "tag", L), bar, len); box.append(pt);
+    });
+    const add = el("button", "btn", "+"), del = el("button", "btn", "−");
+    add.type = del.type = "button"; add.title = "Another pattern, after the last"; del.title = "The last pattern off";
+    add.setAttribute("aria-label", "Add a pattern"); del.setAttribute("aria-label", "Remove the last pattern");
+    add.disabled = m.segs.length >= 6; del.disabled = m.segs.length <= 1;
+    add.onclick = () => { const g = m.segs[m.segs.length - 1]; m.free = true; m.segs.push({ s: Math.min(g.s + g.n, Math.max(1, m.bars - 3)), n: Math.min(4, m.bars) }); miRefresh(); };
+    del.onclick = () => { m.free = true; m.segs.pop(); miRefresh(); };
+    box.append(add, del);
+    if (m.free) {
+      const row = el("button", "btn", "IN A ROW"); row.type = "button"; row.title = "Line them up again: back to back from pattern A's bar";
+      row.onclick = () => { m.start = m.segs[0].s; m.len = Math.min(MI_MAXBARS, m.segs.length * 4); m.free = false; miRefresh(); };
+      box.append(row);
+    }
+    box.dataset.n = String(m.segs.length); box.dataset.free = String(!!m.free);
+  }
+  box.querySelectorAll(".pbar").forEach((b) => { if (b !== document.activeElement) b.value = m.segs[+b.dataset.i].s; });
+  box.querySelectorAll(".plen").forEach((b) => { b.value = m.segs[+b.dataset.i].n; });
+}
 function miRefresh() {
   const m = mimp;
-  m.start = clamp(m.start | 0, 1, m.bars); m.len = clamp(m.len | 0, 1, Math.min(MI_MAXBARS, m.bars - m.start + 1));
-  $("mimpbar").value = m.start; $("mimplen").value = m.len;
-  const np = Math.ceil(m.len / 4), bpm = tempoAt(m.tempos, (m.start - 1) * miBarT(), m.bpm || 120);
+  if (!m.free) {
+    m.start = clamp(m.start | 0, 1, m.bars); m.len = clamp(m.len | 0, 1, Math.min(MI_MAXBARS, m.bars - m.start + 1));
+    m.segs = miContig(m);
+  } else for (const g of m.segs) { g.n = clamp(g.n | 0, 1, 4); g.s = clamp(g.s | 0, 1, Math.max(1, m.bars - g.n + 1)); }
+  $("mimpbar").closest(".mimpsec").classList.toggle("free", !!m.free);
+  $("mimpbar").closest(".mimpsec").title = m.free ? "The patterns are each on their own bars: typing here lines them up again, back to back" : "";
+  $("mimpbar").value = m.free ? m.segs[0].s : m.start; $("mimplen").value = m.free ? m.segs.reduce((a, g) => a + g.n, 0) : m.len;
+  const np = m.segs.length, bpm = tempoAt(m.tempos, (m.segs[0].s - 1) * miBarT(), m.bpm || 120);
   m.secBpm = bpm;
-  const tch = m.tempos.filter(([t]) => t > (m.start - 1) * miBarT() && t < (m.start - 1 + m.len) * miBarT());
-  $("mimpsecinfo").textContent = `bars ${m.start}-${m.start + m.len - 1} → pattern${np > 1 ? "s A-" + "ABCDEF"[np - 1] : " A"}` + (tch.length ? ` · its tempo changes inside (${tch.map((t) => t[1]).join(", ")} BPM): it plays at ${bpm}` : "");
+  const tch = m.tempos.filter(([t]) => m.segs.some((g) => t > (g.s - 1) * miBarT() && t < (g.s - 1 + g.n) * miBarT()));
+  $("mimpsecinfo").textContent = (m.free ? "each its own: " : "") + `${miSecText(m)} → pattern${np > 1 ? "s A-" + "ABCDEF"[np - 1] : " A"}` + (tch.length ? ` · its tempo changes inside (${tch.map((t) => t[1]).join(", ")} BPM): it plays at ${bpm}` : "");
+  miPatsRow();
   $("mimpfbpm").textContent = bpm;
   const parts = [...m.pick.entries()];
   $("mimpgo").disabled = !parts.length;
@@ -1620,7 +1678,7 @@ const miZoomBy = (f) => { if (!mimp) return; const vis = miVis(), mid = mimp.v0 
 $("mimpzi").addEventListener("click", () => miZoomBy(1.6));
 $("mimpzo").addEventListener("click", () => miZoomBy(1 / 1.6));
 $("mimpzfit").addEventListener("click", () => mimp && miView(1, 1, 0));
-$("mimpzsec").addEventListener("click", () => { if (!mimp) return; const pad = Math.max(1, mimp.len / 6), vis = mimp.len + 2 * pad; miView(mimp.bars / vis, mimp.start - pad, 0); });
+$("mimpzsec").addEventListener("click", () => { if (!mimp) return; const [a, z] = miSpan(mimp), w = z - a, pad = Math.max(1, w / 6), vis = w + 2 * pad; miView(mimp.bars / vis, a - pad, 0); });
 $("mimppan").addEventListener("input", () => { if (!mimp) return; const vis = miVis(); mimp.v0 = 1 + (+$("mimppan").value / 1000) * Math.max(0, mimp.bars - vis); miDraw(); });
 $("mimpcv").addEventListener("pointerdown", (e) => {
   if (!mimp || !mimp.geo) return;
@@ -1630,21 +1688,28 @@ $("mimpcv").addEventListener("pointerdown", (e) => {
     if (p) { const cbs = $("mimpparts").querySelectorAll("input[type=checkbox]"); const cb = cbs[i]; if (cb && !cb.disabled) { cb.checked = !cb.checked; cb.onchange(); } }
     return;
   }
-  const b0 = miCanvasBar(e), inside = b0 >= mimp.start && b0 < mimp.start + mimp.len;
-  mimp.drag = inside && !e.shiftKey ? { move: true, from: b0, start0: mimp.start } : { move: false, from: b0 };
-  if (!mimp.drag.move) { mimp.start = b0; mimp.len = 1; miRefresh(); }
+  const b0 = miCanvasBar(e), at = miSegAt(b0), m = mimp;
+  const tagHit = y < g.TOP && m.tagX ? m.tagX.findIndex((tx) => x >= tx && x < tx + 13) : -1, one = tagHit >= 0 ? tagHit : at;
+  if (y < g.TOP && one >= 0 && !e.shiftKey) m.drag = { one, from: b0, s0: m.segs[one].s };   // (a pattern's tag strip: that one)
+  else if (at >= 0 && !e.shiftKey) m.drag = { move: true, from: b0, start0: m.start, s0: m.segs.map((q) => q.s) };   // (inside: all)
+  else { m.drag = { move: false, from: b0 }; m.free = false; m.start = b0; m.len = 1; miRefresh(); }   // (across: a new row)
   $("mimpcv").setPointerCapture(e.pointerId);
 });
 $("mimpcv").addEventListener("pointermove", (e) => {
   if (!mimp || !mimp.drag) return;
   const b = miCanvasBar(e), d = mimp.drag;
-  if (d.move) mimp.start = clamp(d.start0 + b - d.from, 1, Math.max(1, mimp.bars - mimp.len + 1));
+  if (d.one !== undefined) { mimp.free = true; mimp.segs[d.one].s = clamp(d.s0 + b - d.from, 1, Math.max(1, mimp.bars - mimp.segs[d.one].n + 1)); }
+  else if (d.move && mimp.free) {
+    const lo = Math.min(...d.s0), hi = Math.max(...d.s0.map((s, i) => s + mimp.segs[i].n - 1));
+    const dl = clamp(b - d.from, 1 - lo, mimp.bars - hi);
+    mimp.segs.forEach((q, i) => { q.s = d.s0[i] + dl; });
+  } else if (d.move) mimp.start = clamp(d.start0 + b - d.from, 1, Math.max(1, mimp.bars - mimp.len + 1));
   else { const a = Math.min(d.from, b), z = Math.max(d.from, b); mimp.start = a; mimp.len = Math.min(MI_MAXBARS, z - a + 1); if (b < d.from && z - a + 1 > MI_MAXBARS) mimp.start = z - MI_MAXBARS + 1; }
   miRefresh();
 });
-$("mimpcv").addEventListener("pointerup", () => { if (mimp) mimp.drag = null; });
-$("mimpbar").addEventListener("input", () => { if (mimp) { mimp.start = +$("mimpbar").value || 1; miRefresh(); } });
-$("mimplen").addEventListener("input", () => { if (mimp) { mimp.len = +$("mimplen").value || 1; miRefresh(); } });
+$("mimpcv").addEventListener("pointerup", () => { if (mimp) { mimp.drag = null; miDraw(); } });
+$("mimpbar").addEventListener("input", () => { if (mimp) { if (mimp.free) { mimp.len = Math.min(MI_MAXBARS, mimp.segs.length * 4); mimp.free = false; } mimp.start = +$("mimpbar").value || 1; miRefresh(); } });
+$("mimplen").addEventListener("input", () => { if (mimp) { if (mimp.free) { mimp.start = mimp.segs[0].s; mimp.free = false; } mimp.len = +$("mimplen").value || 1; miRefresh(); } });
 $("mimpsong").addEventListener("change", () => mimp && miRefresh());
 $("mimpbpm").addEventListener("change", () => miPrevAgain());
 $("mimpsnap").addEventListener("change", () => miPrevAgain());
@@ -1658,7 +1723,7 @@ $("midiin").addEventListener("change", async (e) => {
     mimp = { ...r, name: f.name, bars: Math.max(1, Math.ceil(r.end / (4 * r.ppq))), pick: new Map() };
     miDefaults();
     $("mimpwhat").textContent = `${f.name}: ${r.parts.length} part${r.parts.length > 1 ? "s" : ""}, ${mimp.bars} bars (of 4 beats)` + (r.tempos.length > 1 ? `, its tempo ${[...new Set(r.tempos.map((t) => t[1]))].join(" / ")} BPM` : r.bpm ? `, ${r.bpm} BPM` : "") +
-      `. Drag across it for the section (up to ${MI_MAXBARS} bars: 6 patterns of 4), tick up to ${MI_MAXPARTS} parts.`;
+      `. Drag across it for the section (up to ${MI_MAXBARS} bars: 6 patterns of 4), or a pattern's yellow tag to move just that one; tick up to ${MI_MAXPARTS} parts.`;
     $("mimpdlg").showModal();
     miRefresh();
   } catch (err) { toast("Couldn't read it: " + (err && err.message || err) + ".", 6000); }
@@ -1666,13 +1731,13 @@ $("midiin").addEventListener("change", async (e) => {
 // the section's patterns as IMPORT puts them (worklet.js "mimportsong"): A.. 4 bars each, every picked part on its
 // channel's steps; only: that one channel's part alone (a part's ▶)
 function miPats(only) {
-  const m = mimp, snap = $("mimpsnap").checked, np = Math.ceil(m.len / 4), pats = [];
+  const m = mimp, snap = $("mimpsnap").checked, np = m.segs.length, pats = [];
   let notes = 0;
   for (let p = 0; p < np; p++) {
-    const bars = Math.min(4, m.len - p * 4), max = bars * 16, items = [];
+    const g = m.segs[p], max = g.n * 16, items = [];
     for (const [part, k] of m.pick) {
       if (only !== undefined && k !== only) continue;
-      const r = stepsOf(part.notes, m.ppq, { bar: m.start + p * 4, max, snap });
+      const r = stepsOf(part.notes, m.ppq, { bar: g.s, max, snap });
       items.push({ k, steps: r.steps, len: max }); notes += r.steps.length;
     }
     pats.push({ p, items });
@@ -1708,7 +1773,7 @@ async function miPreview(only) {
   if (G && (G.play || G.song.running)) stop();             // (the song quiet while you listen)
   if (ac.state !== "running") try { await ac.resume(); } catch {}
   const gain = ac.createGain(); gain.connect(ac.destination);
-  const v = miPrev = { w: null, srcs: [], t0: 0, ends: [], bars: pats.map((_, i) => Math.min(4, m.len - i * 4)), only, raf: 0, gain };
+  const v = miPrev = { w: null, srcs: [], t0: 0, ends: [], bars: pats.map((_, i) => m.segs[i].n), segs: m.segs.map((g) => ({ ...g })), only, raf: 0, gain };
   $("mimpprev").classList.toggle("on", only === undefined); $("mimpprev").textContent = only === undefined ? "■ STOP" : "▶ PREVIEW";
   document.querySelectorAll("#mimpparts .aud").forEach((b) => { const on = only !== undefined && +b.dataset.k === only; b.classList.toggle("on", on); b.textContent = on ? "■" : "▶"; });
   $("mimpprevinfo").textContent = only !== undefined ? `${TRK_NAME[only]} alone…` : "Getting it ready…";
@@ -1732,7 +1797,7 @@ async function miPreview(only) {
     v.ends.push([at, at + loop]); at += len;
     if (d.i === pats.length - 1) src.onended = () => { if (miPrev === v) miPrevStop(); };
     $("mimpprevinfo").textContent = (only !== undefined ? `${TRK_NAME[only]} alone · ` : "") +
-      `bars ${m.start}-${m.start + m.len - 1} at ${$("mimpbpm").checked ? m.secBpm : (G && G.bpm) || ""} BPM, as it would import`;
+      `${miSecText(m)} at ${$("mimpbpm").checked ? m.secBpm : (G && G.bpm) || ""} BPM, as it would import`;
   };
   w.postMessage({ kind: "mipreview", wasm: wasmBytes.slice(0), mem: snap.mem, pats, keep, bpm: $("mimpbpm").checked ? m.secBpm : 0 }, [snap.mem]);
 }
@@ -1740,7 +1805,7 @@ function miPrevHead(v) {                                    // the playhead: the
   if (miPrev !== v || !mimp) return;
   const t = ac.currentTime, m = mimp;
   let bar = 0;
-  v.ends.forEach(([a, b], i) => { if (t >= a && t < b) bar = m.start + i * 4 + (t - a) / (b - a) * v.bars[i]; });
+  v.ends.forEach(([a, b], i) => { if (t >= a && t < b && v.segs[i]) bar = v.segs[i].s + (t - a) / (b - a) * v.bars[i]; });
   if (bar !== (m.playBar || 0)) {
     m.playBar = bar;
     const vis = miVis();
@@ -1756,7 +1821,7 @@ $("mimpform").addEventListener("submit", async (e) => {
   const go = e.submitter && e.submitter.value === "go";
   $("mimpdlg").close();
   if (!go || !mimp || !node || !mimp.pick.size) return;
-  const m = mimp, np = Math.ceil(m.len / 4);
+  const m = mimp, np = m.segs.length;
   miPrevStop();
   if (G && (G.play || G.song.running)) { stop(); await new Promise((r) => setTimeout(r, 350)); }
   const before = await songNow();                          // (UNDO: the song as it was)
@@ -1771,7 +1836,7 @@ $("mimpform").addEventListener("submit", async (e) => {
   send({ type: "cue", p: 0 });
   if ($("mimpbpm").checked && m.secBpm) setBpm(m.secBpm);
   if (before) { undo.push({ song: before, label: "IMPORT MIDI" }); redo.length = 0; }
-  toast(`IMPORTED ${notes} NOTES: BARS ${m.start}-${m.start + m.len - 1} INTO PATTERNS A-${"ABCDEF"[np - 1]}`, 4000);
+  toast(`IMPORTED ${notes} NOTES: ${miSecText(m).toUpperCase()} INTO PATTERN${np > 1 ? "S A-" + "ABCDEF"[np - 1] : " A"}`, 4000);
   setTimeout(async () => { await readTracks(); await readSteps(); drawAll(); }, 300);
 });
 // MIDI KEYBOARD (Dec 3: the main page's, here too): Web MIDI; a keyboard plays the picked channel (or LEAD) whatever its

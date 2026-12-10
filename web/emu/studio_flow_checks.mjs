@@ -90,6 +90,33 @@ ok(bs[4] === "FM" && bs[5] === want2 && a !== want2, `the browser's sound went o
     `IMPORT MIDI: 8 bars into A-B, the song's 2 sections (${JSON.stringify(after.rows)}), ${after.bpm} BPM, ${after.d} drum steps`);
   await p.keyboard.press("Control+z"); await sleep(3500);
   ok((await p.evaluate(() => JSON.stringify(__studio.G.song.rows))) === rows0, "IMPORT MIDI: UNDO brings the song back");
+  // (Dec 9) each pattern its own bars: typed, a tag dragged, the same bars twice; IN A ROW and the SECTION line them up
+  await p.setInputFiles("#midiin", { name: "test2.mid", mimeType: "audio/midi", buffer: Buffer.from(mid) }); await sleep(600);
+  await p.fill("#mimpbar", "9"); await p.fill("#mimplen", "8"); await p.dispatchEvent("#mimplen", "input"); await sleep(150);
+  const seg = () => p.evaluate(() => { const m = __studio.mi().mimp; return { free: !!m.free, s: m.segs.map((g) => g.s + "x" + g.n).join(" ") }; });
+  ok((await seg()).s === "9x4 13x4" && await p.locator("#mimppats .pbar").count() === 2, "PATTERNS: a row per pattern, A 9 and B 13 from the section");
+  await p.locator("#mimppats .pbar").nth(1).fill("9"); await sleep(150);
+  await p.locator("#mimppats .plen").nth(0).selectOption("2"); await sleep(150);
+  const s1 = await seg();
+  ok(s1.free && s1.s === "9x2 9x4", `PATTERNS: B typed onto A's bars, A 2 bars long (${s1.s})`);
+  const cb = await p.locator("#mimpcv").boundingBox(), gg = await p.evaluate(() => { const m = __studio.mi().mimp; return { ...m.geo, tx: m.tagX }; });
+  const bx = (bar) => cb.x + gg.LBL + (bar - gg.v0 + 0.5) * gg.px;
+  await p.mouse.move(cb.x + gg.tx[1] + 5, cb.y + 8); await p.mouse.down(); await p.mouse.move(bx(13), cb.y + 8, { steps: 5 }); await p.mouse.up(); await sleep(150);
+  ok((await seg()).s === "9x2 13x4", "PATTERNS: B's tag (beside A's) dragged on its own to bar 13");
+  await p.locator("#mimppats .pbar").nth(1).fill("9"); await sleep(150);
+  await p.click("#mimpgo"); await sleep(2200);
+  const lenOf = async (q) => { await p.evaluate((q) => __studio.node.port.postMessage({ type: "cue", p: q }), q); await sleep(400); return p.evaluate(() => [__studio.G.cur, __studio.G.tracks[0].len, __studio.G.tracks[0].pats.slice(0, 2).join(",")]); };
+  const la = await lenOf(0), lb = await lenOf(1);
+  ok(la[0] === 0 && la[1] === 32 && lb[0] === 1 && lb[1] === 64 && la[2].split(",").every((v) => +v > 0) && await p.evaluate(() => __studio.G.song.rows.length) === 2,
+    `PATTERNS: imported each from its own bars (DRUMS: A ${la[1]} steps, B ${lb[1]}, both with notes: ${la[2]})`);
+  await p.keyboard.press("Control+z"); await sleep(3500);
+  ok((await p.evaluate(() => JSON.stringify(__studio.G.song.rows))) === rows0, "PATTERNS: UNDO brings the song back");
+  await p.setInputFiles("#midiin", { name: "test3.mid", mimeType: "audio/midi", buffer: Buffer.from(mid) }); await sleep(600);
+  await p.locator("#mimppats .pbar").nth(0).fill("12"); await sleep(150);
+  await p.locator("#mimppats button", { hasText: "IN A ROW" }).click(); await sleep(150);
+  const s3 = await seg();
+  ok(!s3.free && s3.s === "12x4 16x1", `PATTERNS: IN A ROW lines them up from A's bar, up to the file's end (${s3.s})`);
+  await p.keyboard.press("Escape"); await sleep(200);
 }
 // (Dec 9) JAM: a MIDI keyboard plays LEAD, as the page's keys do
 await p.click('.tab[data-v="jam"]'); await sleep(500);
