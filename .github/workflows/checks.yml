@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Checks on every push and pull request: the engine and firmware tests (the host suite), the emulator's tests in
 # node, and the pages in a real browser (web/emu/page_checks.mjs: every tour card and pop-up tip in every skin, the
-# Studio). Separate from Pages (pages.yml deploys either way); a red X here, and GitHub's e-mail, say something broke.
+# Studio). Pages (pages.yml) deploys only after this passes on a push to main; a red X here holds the deploy back.
 name: Checks
 
 on:

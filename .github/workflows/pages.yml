@@ -1,11 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# Builds the groovebox site (tools/make_emu_site.sh) on every push to main and publishes it to https://spgb.app
-# (Cloudflare, needs the CLOUDFLARE_API_TOKEN repository secret) and to GitHub Pages.
+# Builds the groovebox site (tools/make_emu_site.sh) and publishes it to https://spgb.app (Cloudflare, needs the
+# CLOUDFLARE_API_TOKEN repository secret) and to GitHub Pages, once the Checks workflow (checks.yml) has passed on a
+# push to main: a red Checks run never goes live. It builds the very commit Checks tested. Run by hand (Actions >
+# Pages > Run workflow) it deploys main as it is, without waiting.
 # Once, in the repository: Settings > Pages > Build and deployment > Source: GitHub Actions.
 name: Pages
 
 on:
-  push:
+  workflow_run:
+    workflows: [Checks]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -20,12 +24,16 @@ concurrency:
 
 jobs:
   build:
+    # only after Checks passed on a push to main (not a pull request's run, not a failed or cancelled one)
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-24.04
     env:
       WASI_SYSROOT: ${{ github.workspace }}/../wasi/wasi-sysroot-25.0
       WASI_RT: ${{ github.workspace }}/../wasi/libclang_rt.builtins-wasm32-wasi-25.0
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}   # the commit Checks passed
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
