@@ -6012,9 +6012,21 @@ idbAll().then((o) => {
 smpShow();
 
 // SAVE / OPEN: the saves as a .spgb file (older saves were .phantom: OPEN still takes them): project.js signs and checks
+// (Ed, Dec 11: "Stop and save", as the Studio: SAVE and SHARE while the music plays stop it and go ahead; the device
+// saves only stopped, and a save refused while the transport winds down is tried again, as saveStopped)
+async function askStopped(what) {
+  if (G && G.play) { tapButton(B.PLAY); await new Promise((r) => setTimeout(r, 300)); }
+  let m = {};
+  for (let i = 0; i < 4; i++) {
+    try { m = await ask(what); } catch { m = {}; }
+    if (m.rc !== 1) return m;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+  return m;
+}
 $("saveproj").addEventListener("click", async () => {
   if (!node || node.down) return saveProjectFile(loadFlash());   // (the engine down: what this browser has stored)
-  const m = await ask("save");
+  const m = await askStopped("save");
   if (m.rc === 1) { studioSay("Stop playback first (Space), then SAVE: the music is saved as it stands when stopped."); return; }
   saveFlash(m.sectors);
   await saveProjectFile(m.sectors);
@@ -6849,7 +6861,7 @@ addEventListener("hashchange", async () => {
 });
 $("share").addEventListener("click", async () => {
   if (!node) return;
-  const m = await ask("share");
+  const m = await askStopped("share");
   if (m.rc === 1) { studioSay("Stop playback first (Space), then SHARE: the song is shared as it stands when stopped."); return; }
   if (m.rc) { studioSay("Couldn't make the link."); return; }
   const packed = await packSong(m.song), samples = sharePackageSamples(m.spk || 0);

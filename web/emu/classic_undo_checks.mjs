@@ -54,6 +54,16 @@ const mid = await p.evaluate(() => __ul.UL.undo.length);
 await p.keyboard.press("Control+z"); await sleep(1200);
 ok((await p.evaluate(() => __ul.UL.undo.length)) === mid - 1, "Ctrl+Z after the tool: the groovebox's UNDO, one entry gone");
 ok((await p.textContent("#redobtn")).includes("REDO"), "a REDO button beside UNDO");
+// (Ed, Dec 11: "Stop and save") SAVE while the music plays: it stops and the project file downloads, as the Studio
+await p.evaluate(() => document.activeElement && document.activeElement.blur());
+await p.keyboard.press("Space"); await sleep(1500);
+ok((await p.textContent("#tstate")) === "PLAYING", "the music plays");
+const dl = p.waitForEvent("download", { timeout: 10000 }).catch(() => null);
+await p.evaluate(() => document.getElementById("saveproj").click());
+const f = await dl;
+ok(!!f && /\.spgb$/.test(f.suggestedFilename()), "SAVE while playing: the project file downloads (" + (f ? f.suggestedFilename() : "none") + ")");
+await sleep(500);
+ok((await p.textContent("#tstate")) === "STOPPED", "and the music stopped for it");
 ok(errs.length === 0, "no page errors" + (errs.length ? ": " + errs.join(" | ") : ""));
 await b.close();
 console.log(fails ? `classic undo: ${fails} failed` : "classic undo: all ok");
