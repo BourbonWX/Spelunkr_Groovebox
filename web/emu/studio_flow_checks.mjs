@@ -152,10 +152,10 @@ await p.keyboard.press("Escape"); await p.click('.tab[data-v="rack"]'); await sl
   // the groovebox keeps one UNDO (again = redo): two tools leave one in the list, and UNDO twice doesn't redo the first
   await p.evaluate(() => __studio.menu("rnd")); await sleep(400); await p.evaluate(() => __studio.menu("clear")); await sleep(500);
   ok((await p.evaluate(() => __studio.undo.filter((u) => u.dev).map((u) => u.label).join(","))) === "CLEAR", "two tools: only the newest (CLEAR) can be undone by the groovebox");
-  await p.evaluate(() => { const port = __studio.node.port, post = port.postMessage.bind(port); window.__sent = []; port.postMessage = (m, ...r) => { window.__sent.push(m); return post(m, ...r); }; });
+  await p.evaluate(() => { const port = __studio.node.port, post = port.postMessage.bind(port); window.__sent2 = []; port.postMessage = (m, ...r) => { window.__sent2.push(m); return post(m, ...r); }; });   // (its own list: JAM's hook above is on this port too)
   await p.keyboard.press("Control+z"); await sleep(600);
   await p.evaluate(() => { __studio.undo.length = 0; }); await p.keyboard.press("Control+z"); await sleep(600);
-  const undos = await p.evaluate(() => window.__sent.filter((m) => m.type === "undo").length);
+  const undos = await p.evaluate(() => window.__sent2.filter((m) => m.type === "undo").length);
   ok(undos === 1, `UNDO, then UNDO with nothing left: one groovebox UNDO, not a redo (${undos})`);
   // a double-click on the sample's wave: one chop there, not a second one on top of it
   const n = 44100, wav = Buffer.alloc(44 + n * 2), w = (o, t) => wav.write(t, o, "ascii");

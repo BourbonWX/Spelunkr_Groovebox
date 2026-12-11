@@ -3672,12 +3672,15 @@ $("wave").addEventListener("contextmenu", (e) => {
   if (c >= 0) { s.chops.splice(c, 1); smpChanged(smpSel); }
 });
 $("wave").addEventListener("dblclick", (e) => { const s = smp[smpSel]; if (!s) return; const { i } = waveAt(e); const c = smpChops(s).find(([a, b]) => i >= a && i < b); if (c) smpHear(c[0], c[1]); });
+const waveAdd = { t: -1e9, px: -99 };                     // (the last chop a click put on the wave: when and where)
 $("wave").addEventListener("pointerdown", (e) => {
   const s = smp[smpSel]; if (!s || e.button) return;
   const at = waveAt(e), n = s.pcm.length, near = (i) => Math.abs(i / n * at.w - at.px) < 8;
   const end = near(s.trim[0]) ? 0 : near(s.trim[1]) ? 1 : -1;
   if (end < 0) {                                          // a click: a chop there (inside one: it splits it)
-    if (e.detail > 1) return;                             // (a double-click's second press: no second chop on the first; dblclick plays it)
+    const t = performance.now();                          // (a double-click's second press, or a quick second click on the same spot: no
+    if (t - waveAdd.t < 500 && Math.abs(at.px - waveAdd.px) < 6) return;   //  second chop on top of the first; the dblclick plays it)
+    waveAdd.t = t; waveAdd.px = at.px;
     if (at.i <= s.trim[0] + 64 || at.i >= s.trim[1] - 64) return;
     if (s.chops.length >= SPK.NSLICE) { say2(`${SPK.NSLICE} chops at most`, true); return; }
     s.chops.sort((x, y) => x[0] - y[0]);
