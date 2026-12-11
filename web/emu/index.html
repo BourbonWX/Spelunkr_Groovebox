@@ -1697,6 +1697,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
       </div>
     </div>
     <button class="btn" id="undobtn" type="button">&#8630; UNDO</button>
+    <button class="btn" id="redobtn" type="button">&#8631; REDO</button>
     <div class="dd">
       <button class="btn ddbtn" id="ddaudio" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="ddaudiom">AUDIO <span id="rectime"></span> <i aria-hidden="true">&#9662;</i></button>
       <div class="ddm" id="ddaudiom" role="menu" aria-label="Audio" hidden>
@@ -2086,7 +2087,7 @@ body.boxv .padsgo, body.boxpanel .padsgo { display: none; }
     <div class="geninst" id="geninst"></div>
     <label class="genfresh" id="genfreshrow" hidden><input type="checkbox" id="genfresh"> Start a new song instead (a new tempo, chords and arrangement)</label>
     <p class="genwhat" id="genwhat" aria-live="polite"></p>
-    <small>Changed your mind afterwards? UNDO brings it back (and again puts it back).</small>
+    <small>Changed your mind afterwards? UNDO brings it back (and REDO puts it back).</small>
     <div class="buttons"><button class="btn" value="cancel">CANCEL</button><button class="btn orange" value="go" id="gengo">MAKE IT</button></div>
   </form>
 </dialog>
@@ -2189,7 +2190,7 @@ const btnBy = new Map(), keyBy = new Map();
 let hwWs = null, hwSent = "", hwBattLow = false;   // (the box's hardware: see hwConnect)
 let boxPg = null, boxPgEl = null;                         // (the box's own page open: VAPOR / SAMPLES, below)
 let boxKeyEls = [], boxDeckEls = [], boxKnob = null;      // (the device view's octave, 15 keys and knob: filled further down)
-const send = (m) => { crashLog(m); if (node) node.port.postMessage(m); };
+const send = (m) => { crashLog(m); if (node) node.port.postMessage(m); ulInput(m); };   // (ulInput: UNDO's list watches what you do)
 try { power = localStorage.getItem(POWER) === "1"; } catch {}
 $("power").checked = power;
 
@@ -2980,7 +2981,104 @@ $("taptempo").addEventListener("pointerdown", (e) => {   // TAP: the tempo of th
   if (taps.length >= 2) setBpm(60000 * (taps.length - 1) / (taps[taps.length - 1] - taps[0]));
 });
 for (const id of ["keyroot", "keyscale", "keysnap"]) $(id).addEventListener("change", sendKey);
-$("undobtn").addEventListener("click", () => { send({ type: "undo" }); studioSay("Undone (the screen says what). UNDO again puts it back."); });
+// ------------------------------------------------------------------ UNDO, many steps (Ed, Dec 11: "Many steps on both", as the Studio's Ctrl+Z list)
+// The page reads the pattern's steps (EDITOR_PROTOCOL.md TRACK_STEP) a moment after each thing you do on the groovebox and
+// keeps what changed: Ctrl+Z / UNDO puts the steps back as they were, Ctrl+Y / Ctrl+Shift+Z / REDO again, up to 200 steps.
+// What only the groovebox can take back (a NEW / RANDOM song, ACCOMPANIMENT, a sound picked, a track tool, LEAD, JAM,
+// IMPORT MIDI) is one entry that is its own UNDO: it keeps one, and again would redo, so only the newest stays in the list
+// (as studio.html devUndo). Nothing is kept while the song plays, while it records, or across a load.
+const UL = { undo: [], redo: [], base: null, timer: 0, busy: false, devUndone: false, gen: 0, quiet: false };
+const UL_IN = new Set(["keys", "buttons", "enc", "touch", "midi", "tnote", "cue", "leadnote"]);
+const UL_DEV = { tool: "TRACK TOOL", leadclear: "LEAD", jamclear: "JAM", jamkeep: "JAM", mimport: "IMPORT MIDI" };
+const ulQuiet = () => !!(G && !G.song.running && !(G.play && G.rec) && !(G.lead && G.lead.rec) && !(G.jam && G.jam.rec) && !G.recask);
+const ulSig = (g) => JSON.stringify(g.tracks.map((t) => [t.sound, t.engine, t.b, t.bs && t.bs.slice(0, 1)]));   // (what the groovebox's UNDO takes back)
+function ulReset() { UL.undo.length = UL.redo.length = 0; UL.base = null; UL.devUndone = false; UL.gen++; clearTimeout(UL.timer); }
+function ulSoon(ms = 450) { clearTimeout(UL.timer); UL.timer = setTimeout(ulCheck, ms); }
+function ulInput(m) {
+  if (!m || !node) return;
+  if (UL_DEV[m.type]) ulDev(UL_DEV[m.type]);
+  else if (UL_IN.has(m.type)) ulSoon();
+}
+function ulDev(label) {                               // (the groovebox's own UNDO: the newest only, then the steps read afresh)
+  for (let i = UL.undo.length - 1; i >= 0; i--) if (UL.undo[i].dev) UL.undo.splice(i, 1);
+  UL.undo.push({ dev: true, label }); UL.redo.length = 0; UL.devUndone = false;
+  UL.base = null; UL.gen++; ulSoon(600);
+}
+async function ulRead() {                             // every track's steps in this pattern (5 x 64 TRACK_STEP replies)
+  if (!node || !G) return null;
+  const pat = G.cur, sig = ulSig(G), fr = [];
+  for (let k = 0; k < 5; k++) for (let i = 0; i < 64; i++) fr.push([30, k, i]);
+  const r = await genSx(fr);
+  if (r.some((a) => !a || a.length < 10)) return null;
+  const steps = [];
+  for (let k = 0; k < 5; k++) steps.push(r.slice(k * 64, k * 64 + 64).map((a) => a.slice(0, 17)));
+  return { pat, sig, steps };
+}
+async function ulCheck() {
+  UL.timer = 0;
+  if (UL.busy) { ulSoon(); return; }
+  UL.busy = true;
+  try {
+    const gen = UL.gen, now = await ulRead();
+    if (!now || gen !== UL.gen) return;               // (a load, or a NEW meanwhile: read again later)
+    const was = UL.base; UL.base = now;
+    if (!was || !ulQuiet() || was.pat !== now.pat) return;
+    if (was.sig !== now.sig) { ulDev("LAST CHANGE"); UL.base = now; return; }   // (a sound picked, a preset: the groovebox's)
+    const b = [];
+    for (let k = 0; k < 5; k++) for (let i = 0; i < 64; i++)
+      if (was.steps[k][i].join() !== now.steps[k][i].join()) b.push({ k, i, old: was.steps[k][i], now: now.steps[k][i] });
+    if (!b.length) return;
+    UL.undo.push({ b, pat: now.pat }); if (UL.undo.length > 200) UL.undo.shift();
+    UL.redo.length = 0;
+  } finally { UL.busy = false; }
+}
+function ulGuide(g) {                                 // (each frame: after playing a song or recording, start from what's there)
+  const q = ulQuiet();
+  if (q && !UL.quiet) { UL.base = null; ulSoon(200); }
+  UL.quiet = q;
+  if (q && !UL.base && !UL.timer) ulSoon(200);
+}
+function ulDevSend(word) {
+  node.port.postMessage({ type: "undo" }); crashLog({ type: "undo" });
+  studioSay(word === "UNDO" ? "Undone (the screen says what). REDO puts it back." : "Redone (the screen says what).");
+  UL.base = null; UL.gen++; ulSoon(600);
+}
+async function ulDo(from, to, word) {
+  if (!node) { studioSay("Switch the groovebox on first."); return; }
+  clearTimeout(UL.timer); UL.timer = 0;
+  while (UL.busy) await new Promise((r) => setTimeout(r, 30));
+  if (UL.base) await ulCheck();                       // (an edit just made goes in the list first)
+  const u = from.pop();
+  if (!u) {                                           // (nothing of ours: the groovebox's own UNDO, e.g. a load)
+    if (from !== UL.undo) { studioSay("Nothing to redo."); return; }
+    if (UL.devUndone) { studioSay("Nothing more to undo."); return; }   // (its UNDO again would redo what was just undone)
+    ulDevSend(word); return;
+  }
+  if (u.dev) { to.push(u); ulDevSend(word); UL.devUndone = from === UL.undo; return; }
+  if (!G || G.song.running || G.cur !== u.pat) {
+    from.push(u);
+    studioSay(G && G.cur !== u.pat ? `That edit is in pattern ${"ABCDEF"[u.pat]}: go back to pattern ${"ABCDEF"[u.pat]} to ${word === "UNDO" ? "undo" : "redo"} it.` : "Stop the song first, then undo.");
+    return;
+  }
+  UL.busy = true;
+  try {
+    const back = from === UL.undo, fr = (back ? u.b.slice().reverse() : u.b).map((x) => { const a = (back ? x.old : x.now).slice(); a[8] &= 3; return [30, ...a]; });
+    await genSx(fr);
+    to.push(u);
+    UL.base = await ulRead();
+  } finally { UL.busy = false; }
+  const n = new Set(u.b.map((x) => x.k)).size;
+  studioSay(back2(word, u.b.length, n));
+}
+const back2 = (word, steps, tracks) => `${word === "UNDO" ? "Undone" : "Redone"}: ${steps} step${steps === 1 ? "" : "s"}${tracks > 1 ? ` on ${tracks} tracks` : ""}. ${word === "UNDO" ? "REDO puts " + (steps === 1 ? "it" : "them") + " back." : ""}`.trim();
+$("undobtn").addEventListener("click", () => ulDo(UL.undo, UL.redo, "UNDO"));
+$("redobtn").addEventListener("click", () => ulDo(UL.redo, UL.undo, "REDO"));
+addEventListener("keydown", (e) => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target.closest?.("input, select, textarea, dialog, [contenteditable]")) return;
+  const k = e.key.toLowerCase();
+  if (k === "z") { e.preventDefault(); e.shiftKey ? $("redobtn").click() : $("undobtn").click(); }
+  else if (k === "y") { e.preventDefault(); $("redobtn").click(); }
+});
 
 // REC tapped while stopped (Ed, Nov 22): the device waits (felucca_web.c web_rec_ask); the page asks about the metronome
 let recAsking = false, recQuietTill = 0;
@@ -3018,6 +3116,7 @@ function showGuide(g) {
   if (g.play && !mainPlayed && pl.n) plStop("STOPPED: your own song is playing");   // (PLAY on the groovebox: the playlist stops)
   mainPlayed = !!g.play;
   G = g;
+  try { ulGuide(g); } catch {}
   try { tipsGuide(g); } catch {}                          // (a first-use tip the device's state brings up: LEAD, PATTERNS, ...)
   const pos = (k) => g.tracks[k].pos, order = [...g.tracks.keys()].sort((a, b) => pos(a) - pos(b));
   const sel = g.tracks[g.sel], letter = (p) => "ABCDEF"[p] ?? "-";
@@ -3798,6 +3897,7 @@ async function restart(sectors, song) {
   node = null;
   if (old) { old.port.postMessage({ type: "off" }); old.disconnect(); old.port.onmessage = null; }
   guideSig = "";
+  ulReset();                                            // (a new engine: nothing of its own to undo yet)
   node = await boot(sectors, song);
   syncButtons(); syncKeys();
   send({ type: "visible", on: !document.hidden });
@@ -6087,7 +6187,8 @@ const TIPS = {
   "#mlclear": "Forget every link to your controller.",
   "#mldone": "Done learning (Esc too). The links stay in this browser.",
   "#midiroute": "What a MIDI keyboard plays: the track you picked (whatever its channel), or each track on its own channel (1 DRUMS, 2 KEYS, 3 BASS, 4 MELODY).",
-  "#undobtn": "UNDO: take back the last thing you did to the music: a NEW SONG, a PRESET or RANDOM, a sound you picked, BEAT / RANDOM / VARY / CLEAR on a track, a pattern copied, cleared or made by accident, LEAD's last take. Click again to put it back.",
+  "#undobtn": "UNDO: take back the last thing you did to the music: a NEW SONG, a PRESET or RANDOM, a sound you picked, BEAT / RANDOM / VARY / CLEAR on a track, a pattern copied, cleared or made by accident, LEAD's last take. Your edits to the steps go back one at a time, up to 200 (Ctrl+Z).",
+  "#redobtn": "REDO: put back what UNDO took back, one step at a time (Ctrl+Y or Ctrl+Shift+Z).",
   "#bpmdn": "Slower (hold to keep going; the mouse wheel over the number too).",
   "#bpmup": "Faster (hold to keep going; the mouse wheel over the number too).",
   "#bpm": "The tempo, in beats a minute.",
@@ -6443,6 +6544,7 @@ async function genOpen() {
     if (keep) GEN_PARTS.forEach(([b], i) => { if (p.parts & b) seeds[1 + i] = fresh[1 + i]; });
     genPending = { g: p.g, key: p.key, seeds, keep, parts: p.parts, before: genSong };
     node.port.postMessage({ type: "gen", g: p.g, key: p.key, parts: p.parts, fresh: !keep, seeds, force: [0, 1, 2, 3, 4].map((k) => p.snd[k] || 0) });
+    ulDev("ACCOMPANIMENT");
     if (!keep) {
       firstSongOn = false;
       padsApply(null);
@@ -6462,7 +6564,7 @@ function genReply(m) {                                // (the worklet: the song 
   const kind = mode === 0 || mode === 1 ? "minor" : "major";   // (boot_song.c RM_MIN RM_DOR: minor)
   const name = GEN_NAME[gi] || "A song", from = gi === 4 && GEN_NAME[src] ? ` (${GEN_NAME[src].toLowerCase()} through VAPOR)` : "";
   const parts = listAnd(GEN_PARTS.filter(([b]) => q.parts & b).map(([, n]) => n));
-  studioSay(q.keep ? `New ${parts}, the rest kept. UNDO takes it back; UNDO again puts it back.`
+  studioSay(q.keep ? `New ${parts}, the rest kept. UNDO takes it back; REDO puts it back.`
     : `${name}${from} in ${NOTES[root % 12]} ${kind}, ${m.bpm} BPM: ${parts}. PLAY (Space) loops main A (pattern B); PLAY on the SONG screen (MIX twice) `
       + "plays it intro to ending. MELODY is picked and the keys stay in key: play or record your tune over it, or record a take on LEAD.");
 }
@@ -6484,6 +6586,7 @@ function newSong(random) {
   d.onclose = () => {
     if (d.returnValue !== "go") return;
     node.port.postMessage({ type: "newsong", random, genre: -1 });
+    ulDev(random ? "RANDOM SONG" : "NEW SONG");
     genForget();                                        // (GENERATE: this one isn't its song)
     firstSongOn = false;
     padsApply(null);                                    // (a new song: the locked FX pads off)
@@ -7260,6 +7363,7 @@ function padSync(g) {                                     // (showGuide) the tra
 }
 const smpSigOf = (slot) => { const s = slot ? smp[slot - 1] : null; return s ? s.name + smpChops(s).map((c) => c.join("-")).join(",") : ""; };
 $("padsgo").addEventListener("click", () => padShow(true));
+window.__ul = { UL, check: ulCheck, read: ulRead, sx: genSx };   // (tests: classic_undo_checks.mjs)
 window.__recAsk = (g) => recAsk(g);                       // (tests: a late "asking" frame)
 window.__chops = () => { const s = smp[smpSel]; return s ? { len: s.pcm.length, chops: smpChops(s) } : null; };   // (tests)
 $("padsx").addEventListener("click", () => padShow(false));

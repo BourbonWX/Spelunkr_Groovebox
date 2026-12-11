@@ -61,4 +61,5 @@ jobs:
           sleep 1
           node web/emu/page_checks.mjs http://127.0.0.1:8097/
           node web/emu/studio_flow_checks.mjs http://127.0.0.1:8097/
+          node web/emu/classic_undo_checks.mjs http://127.0.0.1:8097/
           node web/emu/welcome_checks.mjs http://127.0.0.1:8097/
