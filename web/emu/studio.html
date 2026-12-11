@@ -1092,7 +1092,11 @@ const nmOf = (nm) => (isOff(nm) ? nm.slice(1) : nm);
 
 // ------------------------------------------------------------------ edits (with the page's own undo)
 const undo = [], redo = [];
-const devUndo = (label) => { undo.push({ dev: true, label }); redo.length = 0; };
+let devUndone = false;                                    // (the groovebox's one UNDO: its last step taken back, so UNDO again would redo it)
+const devUndo = (label) => {                              // (it keeps one UNDO, and again = redo: an older one of its steps can't come back,
+  for (let i = undo.length - 1; i >= 0; i--) if (undo[i].dev) undo.splice(i, 1);   //  so only the newest stays in the list)
+  undo.push({ dev: true, label }); redo.length = 0; devUndone = false;
+};
 let edBatch = null;
 function stepPut(k, i, s) {
   const old = steps[k][i] ? copyStep(steps[k][i]) : emptyStep();
@@ -1112,7 +1116,9 @@ async function edit(fn, label) {                          // fn() returns frames
 async function undoRedo(from, to, word) {
   const u = from.pop();
   if (!u) {                                               // (nothing of ours: the groovebox's own UNDO, e.g. a tool or a new song)
-    if (from === undo) { send({ type: "undo" }); setTimeout(() => readSteps(), 300); toast("UNDO"); }
+    if (from !== undo) return;
+    if (devUndone) { toast("NOTHING MORE TO UNDO"); return; }   // (its UNDO again would redo what was just undone)
+    send({ type: "undo" }); setTimeout(() => readSteps(), 300); toast("UNDO");
     return;
   }
   if (u.song) {                                           // (IMPORT MIDI: the whole song back as it was; again: as it was after)
@@ -1124,7 +1130,7 @@ async function undoRedo(from, to, word) {
     return;
   }
   if (u.dev) {                                            // (a tool, a jam clear, an accompaniment: the groovebox's own UNDO, again = redo)
-    to.push(u); send({ type: "undo" }); toast(word + ": " + u.label);
+    to.push(u); send({ type: "undo" }); toast(word + ": " + u.label); devUndone = from === undo;
     setTimeout(async () => { await readTracks(); await readSteps(); drawAll(); }, 350);
     return;
   }
@@ -1266,8 +1272,8 @@ dds.forEach((d) => {
 });
 addEventListener("pointerdown", (e) => { if (!e.target.closest(".dd")) ddClose(); if (!e.target.closest(".pick")) pickClose(); });
 function menuAct(a) {
-  if (a === "new") { if (confirm("Start a new, empty song? (UNDO brings this one back.)")) { send({ type: "newsong", random: 0 }); devUndo("NEW SONG"); [0, 1, 2, 3].forEach((j) => send({ type: "vapor", k: j, v: 0 })); send({ type: "vaporkind", m: 0 }); polAllOff(); afterBig(); } }
-  else if (a === "random") { send({ type: "newsong", random: 1, genre: -1 }); devUndo("RANDOM SONG"); polAllOff(); afterBig(); }
+  if (a === "new") { if (confirm("Start a new, empty song? (UNDO brings this one back.)")) { send({ type: "newsong", random: 0 }); devUndo("NEW SONG"); songForget(); [0, 1, 2, 3].forEach((j) => send({ type: "vapor", k: j, v: 0 })); send({ type: "vaporkind", m: 0 }); polAllOff(); afterBig(); } }
+  else if (a === "random") { send({ type: "newsong", random: 1, genre: -1 }); devUndo("RANDOM SONG"); songForget(); polAllOff(); afterBig(); }
   else if (a === "accomp") genOpen();
   else if (a === "share") shareSong();
   else if (a === "code") { $("codein").value = ""; $("codeinfo").textContent = SHARE_API ? "" : "Song codes aren't set up on this copy of the groovebox: share links still work."; $("codedlg").showModal(); $("codein").focus(); }
@@ -1292,6 +1298,9 @@ function menuAct(a) {
   else if (a === "terms") open("../terms.html", "_blank", "noopener");
   else if (a === "reset") resetAppAsk();
 }
+function songForget() {                                  // (a new song: GENERATE starts fresh, and the last song's locked FX pads go,
+  try { localStorage.removeItem(GENKEY); localStorage.removeItem(PADKEY); } catch {}   //  as the main page's newSong: genForget, padsApply(null))
+}
 async function leave(hash = "") {                         // (to the main page: the song saved first, so it opens there as it is now;
   if (node) {                                            //  a code's hash: the main page opens it, asking first)
     if (G && (G.play || G.song.running)) stop();
@@ -1310,12 +1319,16 @@ const PADKEY = "spelunkr-groovebox-pads";
 const saveNow = () => new Promise((res) => { const id = ++sxId; pend.set("s" + id, res); node.port.postMessage({ type: "save", id: "s" + id }); setTimeout(() => res({}), 2500); });
 async function projSave() {
   if (!node) return;
+  if (node.down) { await projFile(loadFlash()); return; }  // (the engine stopped: what this browser has stored, as the crash dialog's SAVE MY PROJECT)
   if (G && (G.play || G.song.running)) { stop(); await new Promise((r) => setTimeout(r, 150)); }
   const m = await saveNow();
   if (m.rc === 1 || !m.sectors) { toast("STOP FIRST, THEN SAVE"); return; }
-  const sectors = {};
-  for (const [off, u8] of Object.entries(m.sectors)) sectors[off] = b64(u8);
   saveFlash(m.sectors);
+  await projFile(m.sectors);
+}
+async function projFile(flash) {                         // (the .spgb of these sectors: SAVE PROJECT's, and the crash dialog's SAVE MY PROJECT)
+  const sectors = {};
+  for (const [off, u8] of Object.entries(flash)) sectors[off] = b64(u8);
   const samples = smp.map((s, k) => s && { k, ...stored(s), pcm16: SPK.b64of(new Uint8Array(SPK.toInt16(s.pcm, 0).buffer)) }).filter(Boolean);
   const { text, fp } = await projSign({ format: PROJ_FORMAT, version: 2, app: "spelunkr-groovebox", firmware: "@VERSION@", saved: new Date().toISOString(),
                                         sectors, samples, pads: padsStateStored(), polish: polStateNow() });
@@ -1825,9 +1838,14 @@ $("mimpform").addEventListener("submit", async (e) => {
   miPrevStop();
   if (G && (G.play || G.song.running)) { stop(); await new Promise((r) => setTimeout(r, 350)); }
   const before = await songNow();                          // (UNDO: the song as it was)
+  if (!before) { toast("COULDN'T KEEP AN UNDO COPY, SO NOTHING WAS IMPORTED: TRY AGAIN", 4000); return; }   // (no import without its way back)
   const { pats, notes } = miPats();
   const r = await new Promise((res) => { const id = "i" + (++sxId); pend.set(id, res); node.port.postMessage({ type: "mimportsong", id, pats }); setTimeout(() => { if (pend.delete(id)) res({ rc: 9 }); }, 5000); });
-  if (r.rc !== 0) { toast(r.rc === 1 ? "STOP THE SONG FIRST, THEN IMPORT" : "NOTHING TO IMPORT", 3000); return; }
+  if (r.rc !== 0) {                                       // (1: a pattern refused, 9: no answer: patterns before it may be written already,
+    if (r.rc !== 2) { undo.push({ song: before, label: "IMPORT MIDI" }); redo.length = 0; setTimeout(async () => { await readTracks(); await readSteps(); drawAll(); }, 300); }   //  so UNDO takes them back)
+    toast(r.rc === 1 ? "STOP THE SONG FIRST, THEN IMPORT (UNDO TAKES BACK ANY PART THAT WENT IN)" : r.rc === 9 ? "THE IMPORT DIDN'T FINISH: UNDO TAKES BACK ANY PART THAT WENT IN" : "NOTHING TO IMPORT", 4000);
+    return;
+  }
   if ($("mimpsong").checked) {
     const ks = new Set(m.pick.values());
     await songPut(pats.map(({ p }) => [1, ...[0, 1, 2, 3, 4].map((k) => ks.has(k) ? p : -1)]));
@@ -1835,7 +1853,7 @@ $("mimpform").addEventListener("submit", async (e) => {
   }
   send({ type: "cue", p: 0 });
   if ($("mimpbpm").checked && m.secBpm) setBpm(m.secBpm);
-  if (before) { undo.push({ song: before, label: "IMPORT MIDI" }); redo.length = 0; }
+  undo.push({ song: before, label: "IMPORT MIDI" }); redo.length = 0;
   toast(`IMPORTED ${notes} NOTES: ${miSecText(m).toUpperCase()} INTO PATTERN${np > 1 ? "S A-" + "ABCDEF"[np - 1] : " A"}`, 4000);
   setTimeout(async () => { await readTracks(); await readSteps(); drawAll(); }, 300);
 });
@@ -2147,7 +2165,7 @@ async function openLink(text) {
       else { smp[x.k] = null; if (x.src) later.push(x); }
       await idbPut(x.k, stored(smp[x.k]));
     }
-    try { if (o.pads) localStorage.setItem(PADKEY, JSON.stringify(o.pads)); } catch {}
+    try { if (o.pads) localStorage.setItem(PADKEY, JSON.stringify(o.pads)); else localStorage.removeItem(PADKEY); } catch {}
     try { if (o.polish) localStorage.setItem(POLKEY, JSON.stringify(o.polish)); else localStorage.removeItem(POLKEY); localStorage.removeItem(GENKEY); } catch {}
     polLoad();
     await reboot(loadFlash(), o.song);
@@ -3659,6 +3677,7 @@ $("wave").addEventListener("pointerdown", (e) => {
   const at = waveAt(e), n = s.pcm.length, near = (i) => Math.abs(i / n * at.w - at.px) < 8;
   const end = near(s.trim[0]) ? 0 : near(s.trim[1]) ? 1 : -1;
   if (end < 0) {                                          // a click: a chop there (inside one: it splits it)
+    if (e.detail > 1) return;                             // (a double-click's second press: no second chop on the first; dblclick plays it)
     if (at.i <= s.trim[0] + 64 || at.i >= s.trim[1] - 64) return;
     if (s.chops.length >= SPK.NSLICE) { say2(`${SPK.NSLICE} chops at most`, true); return; }
     s.chops.sort((x, y) => x[0] - y[0]);
@@ -3984,10 +4003,18 @@ async function genOpen(g) {
     genPending = { g: p.g, key: p.key, seeds, keep, before: prev };
     send({ type: "gen", g: p.g, key: p.key, parts: p.parts, fresh: !keep, seeds, force: [0, 1, 2, 3, 4].map((k) => p.snd[k] || 0) });
     devUndo("ACCOMPANIMENT");
-    if (!keep) { polAllOff(); setTimeout(() => send({ type: "track", k: 3 }), 150); }
+    if (!keep) { polAllOff(); try { localStorage.removeItem(PADKEY); } catch {} setTimeout(() => send({ type: "track", k: 3 }), 150); }
     afterBig();
   };
   d.showModal();
+}
+function genUndone(m) {                                  // (UNDO: GENERATE's re-roll swapped back, or a fresh one undone: the main page's genUndone)
+  const s = genGet(GENKEY, null); if (!s) return;
+  let now;
+  if (m.kind === 1 && s.prev) now = { ...s, seeds: s.prev, prev: s.seeds };
+  else if (m.kind === 2 && s.before !== undefined) now = s.before;
+  else return;
+  try { if (now) localStorage.setItem(GENKEY, JSON.stringify(now)); else localStorage.removeItem(GENKEY); } catch {}
 }
 function genReply(m) {
   const q = genPending; genPending = null; if (!q) return;
@@ -4058,6 +4085,7 @@ async function bootNode(sectors, chime = true, song = null) {
       } else if (m.type === "sx") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m.out); } }
       else if (m.type === "lead") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
       else if (m.type === "gen") genReply(m);
+      else if (m.type === "undone") genUndone(m);
       else if (m.type === "rec") liveTake(m);
       else if (m.type === "jamkept") toast(m.n ? `KEPT: ${m.n} moves` : "NOTHING TO KEEP");
       else if (m.type === "saved") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
@@ -4082,7 +4110,7 @@ async function reboot(sectors, song = null) {                // (song: a shared 
   node = null;
   if (old) { old.port.postMessage({ type: "off" }); old.disconnect(); old.port.onmessage = null; }
   await bootNode(sectors, false, song);
-  undo.length = redo.length = 0;
+  undo.length = redo.length = 0; devUndone = false;        // (a new engine: nothing of its own to undo yet)
   await info(); await readTracks(); await readSteps(); await readSends();
   await browserBuild();
   drawAll(); chanShow();
@@ -4097,7 +4125,7 @@ function engineDown(n, info) {
                                     tracks: G && (G.tracks || []).map((t) => `${t.sound || "?"} (${t.engine || "?"})`).join(" | "),
                                     samples: smp.map((x, k) => x ? `${k + 1}:${x.name} ${(x.pcm.length / SPK.RATE).toFixed(1)}s` : "").filter(Boolean).join(" | ") || "none",
                                     audio: ac ? `${ac.state} ${ac.sampleRate} Hz` : "-" }),
-                    restart: () => reboot(loadFlash()) });
+                    restart: () => reboot(loadFlash()), save: () => projFile(loadFlash()) });
 }
 setInterval(() => {
   const n = node;
@@ -4153,7 +4181,7 @@ const dragging = () => !!document.querySelector(".note[style*=translate], .knob:
 $("go").onclick = switchOn;
 document.addEventListener("visibilitychange", () => send({ type: "visible", on: !document.hidden }));
 addEventListener("resize", () => drawAll());
-window.__studio = { get G() { return G; }, get node() { return node; }, steps, sx, sxReplies, trk: () => trk, sel: () => sel, smp, midiIn: midiMsg, ctl: CTL, mi: () => ({ mimp, prev: miPrev }) };   // (tests)
+window.__studio = { get G() { return G; }, get node() { return node; }, steps, sx, sxReplies, trk: () => trk, sel: () => sel, smp, midiIn: midiMsg, ctl: CTL, mi: () => ({ mimp, prev: miPrev }), menu: menuAct, undo, smpSel: () => smpSel };   // (tests)
 </script>
 <div id="arrbar" role="status" hidden><span>ARRANGING: drag a tab along the row, or a chop pad onto another to swap them</span><button class="btn hot" type="button" id="arrdone">DONE</button></div>
 </body>

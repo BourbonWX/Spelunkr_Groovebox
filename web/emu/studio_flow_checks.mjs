@@ -141,6 +141,42 @@ ok((await p.textContent(".ctlheard")).startsWith("CC 70 = 40"), "MAP: HEARD " + 
 await p.locator('.ctldlg tr[data-key="k1"] button').click(); await p.evaluate(() => __studio.midiIn([0xB0, 30, 64])); await sleep(150);
 ok((await p.textContent('.ctldlg tr[data-key="k1"] .ctlsrc')).startsWith("CC 30"), "MAP: TEACH knob 2 -> CC 30");
 await p.locator(".ctldlg .ctlreset").click(); await p.locator(".ctldlg .ctldone").click(); await sleep(150);
+// (Dec 11) the Studio's safety fixes (Ed: "make sure that the two are as similar as possible")
+await p.keyboard.press("Escape"); await p.click('.tab[data-v="rack"]'); await sleep(300);
+{
+  const keys = () => p.evaluate(() => ["spelunkr-groovebox-pads", "spelunkr-groovebox-gen"].map((k) => localStorage.getItem(k)));
+  await p.evaluate(() => { localStorage.setItem("spelunkr-groovebox-pads", JSON.stringify([{ x: 10, y: 20 }])); localStorage.setItem("spelunkr-groovebox-gen", JSON.stringify({ g: 1, key: 0, seeds: [1, 3, 5, 7, 9, 11] })); });
+  await p.evaluate(() => __studio.menu("random")); await sleep(1500);
+  const kk = await keys();
+  ok(kk[0] === null && kk[1] === null, "RANDOM SONG: the last song's locked FX pads and ACCOMPANIMENT's memory go (as Classic's): " + kk.join(" / "));
+  // the groovebox keeps one UNDO (again = redo): two tools leave one in the list, and UNDO twice doesn't redo the first
+  await p.evaluate(() => __studio.menu("rnd")); await sleep(400); await p.evaluate(() => __studio.menu("clear")); await sleep(500);
+  ok((await p.evaluate(() => __studio.undo.filter((u) => u.dev).map((u) => u.label).join(","))) === "CLEAR", "two tools: only the newest (CLEAR) can be undone by the groovebox");
+  await p.evaluate(() => { const port = __studio.node.port, post = port.postMessage.bind(port); window.__sent = []; port.postMessage = (m, ...r) => { window.__sent.push(m); return post(m, ...r); }; });
+  await p.keyboard.press("Control+z"); await sleep(600);
+  await p.evaluate(() => { __studio.undo.length = 0; }); await p.keyboard.press("Control+z"); await sleep(600);
+  const undos = await p.evaluate(() => window.__sent.filter((m) => m.type === "undo").length);
+  ok(undos === 1, `UNDO, then UNDO with nothing left: one groovebox UNDO, not a redo (${undos})`);
+  // a double-click on the sample's wave: one chop there, not a second one on top of it
+  const n = 44100, wav = Buffer.alloc(44 + n * 2), w = (o, t) => wav.write(t, o, "ascii");
+  w(0, "RIFF"); wav.writeUInt32LE(36 + n * 2, 4); w(8, "WAVEfmt "); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+  wav.writeUInt32LE(44100, 24); wav.writeUInt32LE(88200, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); w(36, "data"); wav.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) wav.writeInt16LE(Math.round(12000 * Math.sin(i * 2 * Math.PI * 220 / 44100)), 44 + i * 2);
+  await p.setInputFiles("#smpfile", { name: "tone.wav", mimeType: "audio/wav", buffer: wav }); await sleep(1500);
+  const chops = () => p.evaluate(() => { const s = __studio.smp[__studio.smpSel()]; return s ? s.chops.map((c) => c.join("-")) : null; });
+  const c0 = await chops(), wb = await p.locator("#wave").boundingBox();
+  await p.mouse.dblclick(wb.x + wb.width * 0.37, wb.y + wb.height / 2); await sleep(400);
+  const c1 = await chops();
+  ok(c0 && c1 && c1.length === c0.length + 1 && new Set(c1).size === c1.length, `a double-click on the wave: one new chop, no duplicate (${c0 && c0.length} -> ${c1 && c1.length})`);
+  // the sound engine stopped: the crash dialog has SAVE MY PROJECT, and it makes a project file
+  await p.evaluate(() => __crash.test("studio_flow_checks")); await sleep(1500);
+  const sv = p.locator("dialog[open] button", { hasText: "SAVE MY PROJECT" });
+  ok(await sv.count() === 1, "the engine stopped: the crash dialog offers SAVE MY PROJECT");
+  if (await sv.count()) {
+    const [dl] = await Promise.all([p.waitForEvent("download", { timeout: 8000 }).catch(() => null), sv.click()]);
+    ok(!!dl && /\.spgb$/.test(dl.suggestedFilename()), "SAVE MY PROJECT: a project file " + (dl ? dl.suggestedFilename() : "(none)"));
+  }
+}
 ok(errs.length === 0, "no page errors " + errs.join(" | "));
 await b.close();
 console.log(fails ? `studio flow: ${fails} FAILED` : "studio flow: all ok");
