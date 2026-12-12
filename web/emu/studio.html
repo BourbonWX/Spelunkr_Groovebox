@@ -937,7 +937,7 @@ const NOTE = ["C", "C♯", "D", "D♯", "E", "F", "F♯", "G", "G♯", "A", "A�
 const BLACK = [0, 1, 0, 1, 0, 0, 1, 0, 1, 0, 1, 0];
 const noteName = (m) => NOTE[m % 12] + (Math.floor(m / 12) - 1);
 const SCALE_MASK = [0xFFF, 0xAB5, 0x5AD, 0x6AD, 0x6B5, 0x295, 0x4A9, 0x9AD, 0x5AB, 0xAD5, 0x56B, 0xAAD, 0x4E9, 0x555, 0x6DB, 0xB6D];
-const toast = (t, ms = 1800) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), ms); };
+const toast = (t, ms = 0) => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove("on"), Math.max(ms, 9000)); };   // (Ed, Dec 12: "Sentences on both": a sentence that stays as long as the classic page's, until the next one)
 
 // ------------------------------------------------------------------ the shared looks (the groovebox page's keys)
 const THEMEKEY = "spelunkr-groovebox-theme", SKINKEY = "spelunkr-groovebox-skin";
@@ -1113,12 +1113,13 @@ async function edit(fn, label) {                          // fn() returns frames
   drawAll();
   if (fr.length) { const k = new Set(b.map((x) => x.k)); await sx(fr); k.forEach((x) => ver[x]++); }
 }
+const said = (word, label) => (word === "UNDO" ? "Undone" : "Redone") + (label ? ": " + label : "") + "." + (word === "UNDO" ? " Ctrl Y puts it back." : "");
 async function undoRedo(from, to, word) {
   const u = from.pop();
   if (!u) {                                               // (nothing of ours: the groovebox's own UNDO, e.g. a tool or a new song)
     if (from !== undo) return;
-    if (devUndone) { toast("NOTHING MORE TO UNDO"); return; }   // (its UNDO again would redo what was just undone)
-    send({ type: "undo" }); setTimeout(() => readSteps(), 300); toast("UNDO");
+    if (devUndone) { toast("Nothing more to undo."); return; }   // (its UNDO again would redo what was just undone)
+    send({ type: "undo" }); setTimeout(() => readSteps(), 300); toast("Undone (the screen says what). Ctrl Y puts it back.");
     return;
   }
   if (u.song) {                                           // (IMPORT MIDI: the whole song back as it was; again: as it was after)
@@ -1126,11 +1127,11 @@ async function undoRedo(from, to, word) {
     if (G && (G.play || G.song.running)) stop();
     await reboot(loadFlash(), u.song);                     // (reboot empties both lists: this one's way back goes on after)
     if (now) to.push({ song: now, label: u.label });
-    toast(word + ": " + u.label);
+    toast(said(word, u.label));
     return;
   }
   if (u.dev) {                                            // (a tool, a jam clear, an accompaniment: the groovebox's own UNDO, again = redo)
-    to.push(u); send({ type: "undo" }); toast(word + ": " + u.label); devUndone = from === undo;
+    to.push(u); send({ type: "undo" }); toast(said(word, u.label)); devUndone = from === undo;
     setTimeout(async () => { await readTracks(); await readSteps(); drawAll(); }, 350);
     return;
   }
@@ -1143,7 +1144,7 @@ async function undoRedo(from, to, word) {
   to.push(u);
   drawAll();
   await sx(fr);
-  toast(word + (u.label ? ": " + u.label : ""));
+  toast(said(word, u.label));
 }
 
 // ------------------------------------------------------------------ the toolbar
@@ -1163,9 +1164,9 @@ async function play() {
   if (G.play || G.song.running) return stop();
   if (mode === "song" && songN()) {
     const a = sxReplies(await sx([[ED.SONG, 6]]))[0];
-    if (a && a[1] >= 3) toast("PATTERN " + "ABCDEF"[a[1] - 3] + " IS EMPTY: the song can't play");
+    if (a && a[1] >= 3) toast("Pattern " + "ABCDEF"[a[1] - 3] + " is empty, so the song can't play. Put some notes in it, or take it out of the playlist.");
   } else {
-    if (mode === "song") toast("NO SONG YET: playing the pattern");
+    if (mode === "song") toast("There's no song yet, so PLAY plays the pattern. + SECTION starts one.");
     send({ type: "mtransport", v: 1 });
   }
 }
@@ -1216,11 +1217,11 @@ function liveShow(on) {
 }
 function liveToggle() {
   if (live) { liveStop(); return; }
-  if (!node || node.down) { toast("SWITCH THE SOUND ON FIRST", 2500); return; }
+  if (!node || node.down) { toast("Switch the groovebox on first."); return; }
   live = { l: [], r: [], n: 0, node };
   liveShow(true); $("livet").textContent = "0:00";
   send({ type: "rec", on: true });
-  toast("RECORDING WHAT YOU HEAR · STOP SAVES IT", 3000);
+  toast("Recording what you hear. STOP saves it as a WAV.");
 }
 function liveStop() {
   if (!live || live.stopping) return;
@@ -1242,7 +1243,7 @@ function liveDone() {
   if (!r || !r.n) return;
   const join = (parts) => { const out = new Float32Array(r.n); let o = 0; for (const p of parts) { out.set(p.subarray(0, Math.min(p.length, r.n - o)), o); o += p.length; if (o >= r.n) break; } return out; };
   download(new Blob([wav24(join(r.l), join(r.r), r.n, 44100)], { type: "audio/wav" }), `spelunkr-take-${stamp()}.wav`, toast);
-  toast(`RECORDED ${mmss(r.n / 44100)}: SAVED AS A WAV`, 3500);
+  toast(`Recorded ${mmss(r.n / 44100)} and saved it as a WAV.`);
 }
 $("liveb").addEventListener("click", liveToggle);
 for (let p = 0; p < NBANK; p++) {
@@ -1292,7 +1293,7 @@ function menuAct(a) {
   else if (a === "tips") tipsToggle();
   else if (a === "wav") wavOpen("wav");
   else if (a === "midiout") wavOpen("midi");
-  else if (a === "midiin") { if (leadOn) toast("PICK A CHANNEL FIRST: LEAD RECORDS FROM THE KEYS", 3000); else $("midiin").click(); }
+  else if (a === "midiin") { if (leadOn) toast("Pick a channel first: LEAD records from the keys."); else $("midiin").click(); }
   else if (a === "popen") $("projin").click();
   else if (a === "ref") open("../spelunkr-reference.pdf", "_blank", "noopener");
   else if (a === "terms") open("../terms.html", "_blank", "noopener");
@@ -1322,7 +1323,7 @@ async function projSave() {
   if (node.down) { await projFile(loadFlash()); return; }  // (the engine stopped: what this browser has stored, as the crash dialog's SAVE MY PROJECT)
   if (G && (G.play || G.song.running)) { stop(); await new Promise((r) => setTimeout(r, 150)); }
   const m = await saveNow();
-  if (m.rc === 1 || !m.sectors) { toast("STOP FIRST, THEN SAVE"); return; }
+  if (m.rc === 1 || !m.sectors) { toast("Stop playback first, then SAVE: the music is saved as it stands when stopped."); return; }
   saveFlash(m.sectors);
   await projFile(m.sectors);
 }
@@ -1333,7 +1334,7 @@ async function projFile(flash) {                         // (the .spgb of these 
   const { text, fp } = await projSign({ format: PROJ_FORMAT, version: 2, app: "spelunkr-groovebox", firmware: "@VERSION@", saved: new Date().toISOString(),
                                         sectors, samples, pads: padsStateStored(), polish: polStateNow() });
   await download(new Blob([text], { type: "application/octet-stream" }), `spelunkr-${stamp()}.spgb`, toast);
-  toast(fp ? `SAVED, SIGNED (KEY ${fp})` : "SAVED");
+  toast(fp ? `Saved and signed by this browser (key ${fp}). OPEN brings it back.` : "Saved. OPEN brings it back.");
 }
 $("projin").addEventListener("change", async (e) => {
   const f = e.target.files[0];
@@ -1406,10 +1407,10 @@ $("bounceform").addEventListener("submit", async (e) => {
     if (m.type === "progress") { prog.max = m.of; prog.value = m.done + 0.5; $("bouncelen").textContent = `${m.what === "mix" ? "The mix" : "Stem: " + m.what}… ${mmss(m.seconds)}`; }
     else if (m.type === "done") {
       w.terminate(); bouncing = null; $("bouncedlg").close();
-      if (job.kind === "midi") { download(new Blob([m.files[0].data], { type: "audio/midi" }), m.files[0].name, toast); toast(`EXPORTED MIDI: ${m.tracks} TRACK${m.tracks > 1 ? "S" : ""}, DRUMS ON CH 10`, 3000); return; }
+      if (job.kind === "midi") { download(new Blob([m.files[0].data], { type: "audio/midi" }), m.files[0].name, toast); toast(`Exported a MIDI file: ${m.tracks} track${m.tracks > 1 ? "s" : ""}, the drums on channel 10.`); return; }
       if (m.files.length === 1) download(new Blob([m.files[0].data], { type: "audio/wav" }), m.files[0].name, toast);
       else download(zipFiles(m.files), `${job.base}.zip`, toast);
-      toast(`EXPORTED ${mmss(m.seconds)}${m.files.length > 1 ? ` + ${m.files.length - 1} STEMS` : ""}`, 3000);
+      toast(`Exported ${mmss(m.seconds)} of audio${m.files.length > 1 ? `, with ${m.files.length - 1} stems` : ""}.`);
     } else if (m.type === "error") {
       w.terminate(); bouncing = null; $("bouncego").disabled = false; prog.hidden = true;
       $("bouncelen").textContent = "Couldn't export: " + m.message + ".";
@@ -1838,12 +1839,12 @@ $("mimpform").addEventListener("submit", async (e) => {
   miPrevStop();
   if (G && (G.play || G.song.running)) { stop(); await new Promise((r) => setTimeout(r, 350)); }
   const before = await songNow();                          // (UNDO: the song as it was)
-  if (!before) { toast("COULDN'T KEEP AN UNDO COPY, SO NOTHING WAS IMPORTED: TRY AGAIN", 4000); return; }   // (no import without its way back)
+  if (!before) { toast("Couldn't keep an undo copy, so nothing was imported. Try again."); return; }   // (no import without its way back)
   const { pats, notes } = miPats();
   const r = await new Promise((res) => { const id = "i" + (++sxId); pend.set(id, res); node.port.postMessage({ type: "mimportsong", id, pats }); setTimeout(() => { if (pend.delete(id)) res({ rc: 9 }); }, 5000); });
   if (r.rc !== 0) {                                       // (1: a pattern refused, 9: no answer: patterns before it may be written already,
     if (r.rc !== 2) { undo.push({ song: before, label: "IMPORT MIDI" }); redo.length = 0; setTimeout(async () => { await readTracks(); await readSteps(); drawAll(); }, 300); }   //  so UNDO takes them back)
-    toast(r.rc === 1 ? "STOP THE SONG FIRST, THEN IMPORT (UNDO TAKES BACK ANY PART THAT WENT IN)" : r.rc === 9 ? "THE IMPORT DIDN'T FINISH: UNDO TAKES BACK ANY PART THAT WENT IN" : "NOTHING TO IMPORT", 4000);
+    toast(r.rc === 1 ? "Stop the song first, then import. UNDO takes back any part that went in." : r.rc === 9 ? "The import didn't finish. UNDO takes back any part that went in." : "Nothing to import.");
     return;
   }
   if ($("mimpsong").checked) {
@@ -1854,7 +1855,7 @@ $("mimpform").addEventListener("submit", async (e) => {
   send({ type: "cue", p: 0 });
   if ($("mimpbpm").checked && m.secBpm) setBpm(m.secBpm);
   undo.push({ song: before, label: "IMPORT MIDI" }); redo.length = 0;
-  toast(`IMPORTED ${notes} NOTES: ${miSecText(m).toUpperCase()} INTO PATTERN${np > 1 ? "S A-" + "ABCDEF"[np - 1] : " A"}`, 4000);
+  toast(`Imported ${notes} notes: ${miSecText(m)} into pattern${np > 1 ? "s A to " + "ABCDEF"[np - 1] : " A"}. UNDO takes it back.`);
   setTimeout(async () => { await readTracks(); await readSteps(); drawAll(); }, 300);
 });
 // MIDI KEYBOARD (Dec 3: the main page's, here too): Web MIDI; a keyboard plays the picked channel (or LEAD) whatever its
@@ -1946,8 +1947,8 @@ async function shareSong() {
   if (!node) return;
   if (G && (G.play || G.song.running)) stop();
   const m = await new Promise((res) => { const id = ++sxId; pend.set("h" + id, res); node.port.postMessage({ type: "share", id: "h" + id }); setTimeout(() => res({ rc: 2 }), 4000); });
-  if (m.rc === 1) { toast("Stop playback first, then SHARE"); return; }
-  if (m.rc || !m.song) { toast("Couldn't make the link"); return; }
+  if (m.rc === 1) { toast("Stop playback first, then SHARE: the song is shared as it stands when stopped."); return; }
+  if (m.rc || !m.song) { toast("Couldn't make the link."); return; }
   const packed = await packSong(m.song), samples = sharePackageSamples(m.spk || 0);
   const home = new URL("../", location.href).href, longUrl = `${home}#song=${packed}`;
   let code = null, why = "";
@@ -2075,7 +2076,7 @@ function tipsToggle() {
   if (tipsOn) tipSeen = {};                               // (on again: every tip comes back)
   try { localStorage.setItem(TIPOFFKEY, tipsOn ? "on" : "off"); localStorage.setItem(STUDIOTIPS, JSON.stringify(tipSeen)); } catch {}
   tipsShow();
-  toast(tipsOn ? "POP-UP TIPS ON: each shows the next time you open its window" : "POP-UP TIPS OFF", 3000);
+  toast(tipsOn ? "Pop-up tips are on: each shows the next time you open its window." : "Pop-up tips are off.");
 }
 tipsShow();
 $("tournext").addEventListener("click", () => (tipNow ? tourShow(-3) : tourShow(tourAt + 1)));
@@ -2085,7 +2086,7 @@ $("tourskip").addEventListener("click", () => {
   tipsOn = false;
   try { localStorage.setItem(TIPOFFKEY, "off"); } catch {}
   tipsShow(); tourShow(-3);
-  toast("POP-UP TIPS OFF: HELP ▸ Pop-up tips turns them back on", 4000);
+  toast("Pop-up tips are off. HELP ▸ Pop-up tips turns them back on.");
 });
 $("tour").addEventListener("keydown", (e) => { if (e.key === "Escape") { tourShow(tipNow ? -3 : -1); e.stopPropagation(); } e.stopPropagation(); });
 addEventListener("resize", () => { if (!$("tour").hidden) tourPlace(); });
@@ -2324,10 +2325,10 @@ let brB = -1;                                            // (the browser loads i
 const bsOf = (k) => (G && G.tracks[k] && G.tracks[k].bs) || null;
 function bsideSend(m) { send({ type: "bside", ...m }); clearTimeout(bsideSend.t); bsideSend.t = setTimeout(() => { if (lay.view === "chan") chanShow(); drawAll(); }, 160); }
 function bsideSound(k, e, p) {
-  if (KIT_ENG.has(e)) { toast("A B SIDE IS A SYNTH SOUND: PICK ONE THAT ISN'T A KIT", 3000); return; }
+  if (KIT_ENG.has(e)) { toast("A B SIDE is a synth sound: pick one that isn't a kit."); return; }
   bsideSend({ op: "sound", k, e, p });
   const n = 60; setTimeout(() => { send({ type: "mnote", k, note: n, vel: 100 }); setTimeout(() => send({ type: "mnote", k, note: n, vel: 0 }), 350); }, 60);
-  toast(TRK_NAME[k] + " B SIDE: " + nmOf((names[e] || [])[p] || ""));
+  toast(TRK_NAME[k] + "'s B SIDE is " + nmOf((names[e] || [])[p] || "") + " now.");
 }
 function bsideMod(k) {
   const bs = bsOf(k), on = bs[0] === 1, m = el("div", "mod bside side");
@@ -2439,7 +2440,7 @@ $("bfind").addEventListener("input", () => {
   });
 });
 async function loadSound(k, e, p) {
-  if (k === 4 && !KIT_ENG.has(e)) { toast("PERC plays kits only: pick a KIT"); return; }
+  if (k === 4 && !KIT_ENG.has(e)) { toast("PERC plays kits only: pick a KIT."); return; }
   await sx([[ED.TRACK, k], [ED.PRESET, e, p]]);
   await readTracks();
   sel = k;
@@ -2447,7 +2448,7 @@ async function loadSound(k, e, p) {
   if (lay.view === "chan") chanShow();
   const n = KIT_ENG.has(e) ? 36 : 60;
   send({ type: "mnote", k, note: n, vel: 100 }); setTimeout(() => send({ type: "mnote", k, note: n, vel: 0 }), 350);
-  toast(TRK_NAME[k] + ": " + nmOf((names[e] || [])[p] || ""));
+  toast(TRK_NAME[k] + " plays " + nmOf((names[e] || [])[p] || "") + " now.");
 }
 
 // ------------------------------------------------------------------ PLAYLIST
@@ -2458,8 +2459,8 @@ async function songPut(rows) {
   const a = [ED.SONG, 5, rows.length];
   for (const r of rows) { for (let k = 0; k < NTRK; k++) a.push(SLOT_BYTE(r[1 + k])); a.push(clamp(r[0], 1, 16)); }
   const rep = sxReplies(await sx([a]))[0];
-  if (rep && rep[1] === 2) toast("STOP FIRST: the song is playing");
-  else if (rep && rep[1] === 1) toast("THAT SONG ISN'T VALID");
+  if (rep && rep[1] === 2) toast("Stop the song first: it's playing.");
+  else if (rep && rep[1] === 1) toast("That song isn't valid, so nothing changed.");
 }
 const rowsNow = () => G ? G.song.rows.map((r) => r.slice()) : [];
 function drawPlaylist() {
@@ -2477,7 +2478,7 @@ function drawPlaylist() {
     mk("+", "One repeat more", () => { const R = rowsNow(); R[i][0] = Math.min(16, R[i][0] + 1); songPut(R); });
     mk("◀", "Move it earlier", () => { if (!i) return; const R = rowsNow(); [R[i - 1], R[i]] = [R[i], R[i - 1]]; songPut(R); });
     mk("▶", "Move it later", () => { const R = rowsNow(); if (i >= R.length - 1) return; [R[i + 1], R[i]] = [R[i], R[i + 1]]; songPut(R); });
-    mk("⧉", "Copy it after itself", () => { const R = rowsNow(); if (R.length >= 16) return toast("16 SECTIONS AT MOST"); R.splice(i + 1, 0, R[i].slice()); songPut(R); });
+    mk("⧉", "Copy it after itself", () => { const R = rowsNow(); if (R.length >= 16) return toast("A song has 16 sections at most."); R.splice(i + 1, 0, R[i].slice()); songPut(R); });
     mk("✕", "Remove the section", () => { const R = rowsNow(); R.splice(i, 1); songPut(R); });
     pl.append(h);
   });
@@ -2525,7 +2526,7 @@ function pickPat(anchor, fn, cur) {
   pickEl = p; p.querySelector(".on, .btn").focus();
 }
 $("secadd").onclick = () => {
-  const R = rowsNow(); if (R.length >= 16) return toast("16 SECTIONS AT MOST");
+  const R = rowsNow(); if (R.length >= 16) return toast("A song has 16 sections at most.");
   R.push(R.length ? R[R.length - 1].slice() : [2, ...Array(NTRK).fill(G ? G.cur : 0)]);
   songPut(R);
 };
@@ -2676,7 +2677,7 @@ async function leadWrite(notes, label) {
   const ev = [];
   for (const n of notes) { const t1 = Math.min(n.t1, L.loop - 1); if (t1 <= n.t0) continue; ev.push([n.t0, n.note, 1], [t1, n.note, 0]); }
   ev.sort((a, b) => a[0] - b[0] || a[2] - b[2]);              // (time order; an end before a start at the same time)
-  if (ev.length > 150) { toast("75 LEAD NOTES A PATTERN AT MOST"); return; }
+  if (ev.length > 150) { toast("LEAD takes 75 notes a pattern at most."); return; }
   const u8 = new Uint8Array(ev.length * 4); ev.forEach(([t, n, o], i) => u8.set([t & 255, t >> 8, n, o], 4 * i));
   leadVer++; L.notes = notes; drawAll();
   const r = await leadAsk({ op: "set", p: L.p, ev: u8 });
@@ -2687,7 +2688,7 @@ let leadNames = null;
 async function leadNamesGet() { if (!leadNames) { const r = await leadAsk({ op: "names" }); leadNames = (r.names || []).map((x) => x.split("|")); leadNames.at = r.at; } return leadNames; }
 async function leadSound(k) {
   const r = await leadAsk({ op: "sound", k }); if (leadNames) leadNames.at = r.at;
-  toast("LEAD: " + ((leadNames && leadNames[k]) || ["", ""])[1]);
+  toast("LEAD plays " + ((leadNames && leadNames[k]) || ["", ""])[1] + " now.");
   playNote(67, 100); setTimeout(() => playNote(67, 0), 350);
   if (lay.view === "chan") chanShow(); browserMark();
 }
@@ -2849,7 +2850,7 @@ function noteWrite(k, i, note, len, keep) {
   const s = copyStep(steps[k][i] || emptyStep());
   if (s.time === 0 && s.n && keep) {
     if (s.note.slice(0, s.n).includes(note)) return fr;
-    if (s.n >= 4) { toast("FOUR NOTES A STEP AT MOST"); return fr; }
+    if (s.n >= 4) { toast("A step holds four notes at most."); return fr; }
     s.note[s.n++] = note;
     fr.push(stepPut(k, i, s));
     return fr;
@@ -3718,12 +3719,12 @@ document.querySelectorAll("#smpv [data-auto]").forEach((b) => b.onclick = () => 
 document.querySelectorAll("#smpv [data-use]").forEach((b) => b.onclick = async () => {
   if (!smp[smpSel]) return;
   const mode = +b.dataset.use;
-  if (sel === 4 && mode !== 2) { toast("PERC plays kits only: AS A DRUM KIT"); return; }
+  if (sel === 4 && mode !== 2) { toast("PERC plays kits only: use AS A DRUM KIT."); return; }
   cpSig = "";
   send({ type: "track", k: sel }); smpSend(smpSel);
   send({ type: "spkuse", k: smpSel, mode });
   await new Promise((r) => setTimeout(r, 300)); await readTracks(); drawAll();
-  toast(`${smp[smpSel].name} on ${TRK_NAME[sel]}`);
+  toast(`${smp[smpSel].name} is on ${TRK_NAME[sel]} now.`);
 });
 $("smpload").onclick = () => $("smpfile").click();
 $("smpfile").addEventListener("change", () => { const f = $("smpfile").files[0]; $("smpfile").value = ""; if (f) { setView("smp"); smpLoadFile(f); } });
@@ -3877,7 +3878,7 @@ function fxLock(on) { if (on === fxLocked || !node) return; fxLocked = on; if (!
 
 // (Ed, Dec 9) X/Y ON: the channel the pads work on, picked (kept with the layout); first time: the channel picked before JAM
 const xyTarget = () => { const v = +$("xyfor").value; return v >= 0 && v < 5 ? v : sel; };
-$("xyfor").onchange = () => { lay.xyFor = +$("xyfor").value; laySave(); [0, 1].forEach((j) => { if ($("xy" + j).classList.contains("held")) xyLet(j); }); toast("X/Y PADS ON " + TRK_NAME[+$("xyfor").value]); };
+$("xyfor").onchange = () => { lay.xyFor = +$("xyfor").value; laySave(); [0, 1].forEach((j) => { if ($("xy" + j).classList.contains("held")) xyLet(j); }); toast("The X/Y pads work on " + TRK_NAME[+$("xyfor").value] + " now."); };
 // (Ed, Dec 9: "on the Jam tab the keyboard should default to the jam track and sounds picked from the browser are slotted
 // into that track"): opening JAM picks LEAD, so the keys, a MIDI keyboard and the browser are LEAD's; leaving it, the
 // channel picked before comes back, unless KEYS PLAY picked another while there
@@ -3921,7 +3922,7 @@ function jamPads() {
 let jamRec = false; try { jamRec = localStorage.getItem("spelunkr-groovebox-jamrec") === "on"; } catch {}
 $("jamrec").onclick = () => { jamRec = !jamRec; try { localStorage.setItem("spelunkr-groovebox-jamrec", jamRec ? "on" : "off"); } catch {} send({ type: "jamrec", on: jamRec }); jamLive(); };
 $("jamkeep").onclick = () => send({ type: "jamkeep" });
-$("jamclear").onclick = () => { send({ type: "jamclear" }); devUndo("JAM"); toast("JAM CLEARED: Ctrl Z brings it back"); };
+$("jamclear").onclick = () => { send({ type: "jamclear" }); devUndo("JAM"); toast("The jam is cleared. Ctrl Z brings it back."); };
 $("jammute").onclick = () => send({ type: "jammute", on: !(G && G.jam.m) });
 function jamLive() {
   if (!G || !G.jam) return;
@@ -4024,7 +4025,7 @@ function genReply(m) {
   const st = { g: q.g, key: q.key, seeds: q.seeds, prev: q.keep ? q.before && q.before.seeds : null, before: q.keep ? null : q.before || null };
   try { localStorage.setItem(GENKEY, JSON.stringify(st)); } catch {}
   const gi = m.info & 255, root = (m.info >> 16) & 255, mode = (m.info >>> 24) & 255;
-  toast(`${GEN_NAME[gi] || "A song"} in ${NOTE[root % 12]} ${mode <= 1 ? "minor" : "major"}, ${m.bpm} BPM`);
+  toast(`${GEN_NAME[gi] || "A song"} in ${NOTE[root % 12]} ${mode <= 1 ? "minor" : "major"}, ${m.bpm} BPM. Press Space to play it.`);
 }
 
 // ------------------------------------------------------------------ the computer's keys
@@ -4042,8 +4043,8 @@ addEventListener("keydown", (e) => {
   if (e.target.closest("button, [role=slider]") && e.key === "Enter") return;
   if (e.repeat) return;
   const c = e.key.toLowerCase();
-  if (c === "l") { setMode(mode === "pat" ? "song" : "pat"); toast(mode === "song" ? "SONG: PLAY plays the playlist" : "PAT: PLAY loops the pattern"); return; }
-  if (c === "[" || c === "]") { oct = clamp(oct + (c === "]" ? 1 : -1), -3, 3); toast("OCTAVE " + (oct > 0 ? "+" : "") + oct); return; }
+  if (c === "l") { setMode(mode === "pat" ? "song" : "pat"); toast(mode === "song" ? "SONG: PLAY plays the playlist." : "PAT: PLAY loops the pattern."); return; }
+  if (c === "[" || c === "]") { oct = clamp(oct + (c === "]" ? 1 : -1), -3, 3); toast("The keys are at octave " + (oct > 0 ? "+" : "") + oct + "."); return; }
   if (c === "r" && !KEYS.includes(c)) { toggleRec(); return; }
   const at = KEYS.indexOf(c);
   if (at < 0 || held.has(c)) return;
@@ -4084,13 +4085,13 @@ async function bootNode(sectors, chime = true, song = null) {
         n.lastFrame = performance.now(); n.lastAudio = ac.currentTime;
         if (m.pk) meter(m.pk);
         if (m.guide) { try { showGuide(JSON.parse(dec.decode(m.guide))); } catch (err) { console.warn(err); } }
-        if (m.sectors && !saveFlash(m.sectors)) toast("THIS BROWSER ISN'T KEEPING THE SAVES");
+        if (m.sectors && !saveFlash(m.sectors)) toast("This browser doesn't keep the saves (private window or storage full): use SAVE before you leave.");
       } else if (m.type === "sx") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m.out); } }
       else if (m.type === "lead") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
       else if (m.type === "gen") genReply(m);
       else if (m.type === "undone") genUndone(m);
       else if (m.type === "rec") liveTake(m);
-      else if (m.type === "jamkept") toast(m.n ? `KEPT: ${m.n} moves` : "NOTHING TO KEEP");
+      else if (m.type === "jamkept") toast(m.n ? `JAM: kept ${m.n} move${m.n === 1 ? "" : "s"}. It plays with the song now (Ctrl Z takes it back).` : "JAM: nothing new to keep.");
       else if (m.type === "saved") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
       else if (m.type === "share") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
       else if (m.type === "info" || m.type === "snapshot" || m.type === "mimport") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
