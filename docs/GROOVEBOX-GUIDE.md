@@ -372,7 +372,15 @@ so are your samples and POLISH. **LEAD** is the channel rack's last row: pick it
 The Studio's FILE menu has **Save project** and **Open project** (the same signed .spgb files as the main page's),
 **Export WAV** (with stems), **Export MIDI** and **Import MIDI** (into the picked channel's pattern). The **MIDI**
 button at the top right connects a MIDI keyboard or pad controller: it plays the picked channel (or LEAD), and lights
-up as you play. The SAMPLER's **⎙ RESAMPLE** prints the pattern into a slot, as on the main page. RECORD LIVE and MIDI LEARN are on the main page.
+up as you play. The SAMPLER's **⎙ RESAMPLE** prints the pattern into a slot, as on the main page. RECORD LIVE is on the main page.
+
+**MIDI › LEARN** works in the Studio too: click LEARN, click any knob, fader, menu or button (the mixer's M and S, a
+channel's volume, a send, the REVERB menu) or a SAMPLER pad, then move a knob or press a pad on your controller. A
+linked SAMPLER pad plays while your pad is held. The view tabs still switch views while you learn, so you can link
+controls on several tabs in one go. The Studio keeps its own links, apart from the main page's.
+
+Each channel's row in the **Channel Rack** has its length beside its name: 4 to 64 steps (16 is one bar). The steps
+past it are dimmed; they're kept, so a longer length brings them back.
 
 ## POWER USER
 

@@ -2144,6 +2144,7 @@ import * as SPK from "./spk_samples.js";
 import { PROJ_FORMAT, PROJ_MAX, projSign, projVerify, projChecked, stamp, download as projDownload } from "./project.js";
 import { smfRead, stepsOf } from "./midifile.js";
 import { mountControllerUI, midiDevices, NO_KEYBOARD_TIP } from "./spk_controllers.js";
+import { makeLearn } from "./spk_learn.js";
 import { crashLog, crashShow, bootMark, bootOk, resetAppAsk, safeStartOffer, APP_KEYS } from "./crash.js";
 const $ = (id) => document.getElementById(id);
 const STORE = "spelunkr-groovebox-flash", POWER = "spelunkr-groovebox-power";
@@ -3462,7 +3463,7 @@ function mixerShow(g, order) {
       d.append(msb);
       box.append(d);
     }
-    mlBadges();                                           // (MIDI LEARN's badges on the new strips)
+    LEARN.badges();                                       // (MIDI LEARN's badges on the new strips)
   }
   const drag = performance.now() - mixTouched < 700;
   [...box.children].forEach((d, i) => {
@@ -3525,7 +3526,7 @@ function midiBind() {
     input.onmidimessage = (e) => {
       const d = e.data;
       if (d.length >= 2 && d[0] >= 0x80 && d[0] < 0xF0) {
-        if (mlMidi(d)) return;                            // (MIDI LEARN: being learned, or a learned control's)
+        if (LEARN.midi(d)) return;                            // (MIDI LEARN: being learned, or a learned control's)
         if (CTL.handle([d[0], d[1], d[2] || 0])) return;   // (YOUR CONTROLLER: a knob, a pad, a fader, a button of its)
         if (G && G.lead && G.lead.f && $("midiroute").value === "1" && ((d[0] & 0xF0) === 0x90 || (d[0] & 0xF0) === 0x80)) {
           send({ type: "leadnote", note: d[1], vel: (d[0] & 0xF0) === 0x90 ? d[2] : 0 });   // (Dec 9: LEAD picked, a
@@ -3585,12 +3586,7 @@ $("midiroute").addEventListener("change", () => {
 // always whatever KNOB 1 means on the screen); buttons follow a pad or key (the face buttons held while it's held);
 // an FX pad takes two knobs, left-right then up-down. Right-click a learned one (while learning) to forget it. Kept in
 // this browser (not the song): your controller stays set up from song to song.
-const MLKEY = "spelunkr-groovebox-midimap";
-let mlMap = [], mlOn = false, mlPick = null, mlForgot = ["", 0];
-const mlLast = new Map(), mlDown = new Map(), mlPadV = [{ x: 64, y: 64 }, { x: 64, y: 64 }];
-try { mlMap = JSON.parse(localStorage.getItem(MLKEY) || "[]").filter((m) => m && typeof m.t === "string"); } catch { mlMap = []; }
-const mlSave = () => { try { localStorage.setItem(MLKEY, JSON.stringify(mlMap)); } catch {} };
-const mlSrc = (m) => `${m.s === 0xB0 ? "CC" : "NOTE"} ${m.n}` + (m.ch ? ` · CH ${m.ch + 1}` : "");
+const mlPadV = [{ x: 64, y: 64 }, { x: 64, y: 64 }];   // (the FX pads' last places; the rest of LEARN's state: spk_learn.js)
 // a control on the page -> its key, its badge's host, its name
 function mlKeyOf(el) {
   let h;
@@ -3636,92 +3632,23 @@ function mlName(key) {
   const lab = h.querySelector && (h.querySelector(".lab, .mn, .a") || null);
   return ((lab ? lab.textContent : h.getAttribute("aria-label") || h.textContent) || key).trim().replace(/\s+/g, " ").toUpperCase().slice(0, 24);
 }
-function mlBadges() {
-  document.querySelectorAll(".mlb").forEach((b) => b.remove());
-  const by = new Map();
-  for (const m of mlMap) { const k = m.t.replace(/^(pad\d)[xy]$/, "$1"); by.set(k, (by.has(k) ? by.get(k) + " " : "") + mlSrc(m).replace(" · ", " ")); }
-  for (const [k, t] of by) { const h = mlHost(k); if (h) { const b = document.createElement("span"); b.className = "mlb"; b.textContent = t; h.append(b); } }
-}
 function mlStat(t) { $("mlstat").textContent = t; }
-function mlSet(on) {
-  mlOn = on; mlPick = null;
-  document.body.classList.toggle("mlearn", on);
-  document.querySelectorAll(".mlpick").forEach((e) => e.classList.remove("mlpick"));
-  $("midilearn").setAttribute("aria-pressed", on);
-  $("mlbar").hidden = !on;
-  if (on) { if (!midiAccess) midiOn(true); mlStat(mlMap.length ? "Click a control, then move a knob or press a pad. Right-click a learned one to forget it." : "Click a control, then move a knob or press a pad."); }
-}
-function mlChoose(key) {
-  document.querySelectorAll(".mlpick").forEach((e) => e.classList.remove("mlpick"));
-  mlPick = /^pad\d$/.test(key) ? key + "x" : key;
-  const h = mlHost(key); if (h) h.classList.add("mlpick");
-  mlStat(`${mlName(mlPick)}: now move a knob or press a pad on your controller.`);
-}
-$("midilearn").addEventListener("click", () => { ddClose(); mlSet(!mlOn); });
-$("mldone").addEventListener("click", () => mlSet(false));
-$("mlclear").addEventListener("click", () => { mlMap = []; mlSave(); mlBadges(); mlStat("Every link cleared. Click a control, then move a knob."); });
-addEventListener("keydown", (e) => { if (mlOn && e.key === "Escape") mlSet(false); }, true);
-for (const t of ["pointerdown", "click"]) addEventListener(t, (e) => {    // (while learning a click picks, it doesn't press)
-  if (!mlOn || e.target.closest("#mlbar, #midilearn, .ddm, dialog")) return;
-  const key = mlKeyOf(e.target);
-  if (!key) return;
-  e.preventDefault(); e.stopImmediatePropagation();
-  if (t === "pointerdown" && e.button === 0) mlChoose(key);
-}, true);
-addEventListener("contextmenu", (e) => {
-  if (!mlOn) return;
-  const key = mlKeyOf(e.target);
-  if (!key) return;
-  e.preventDefault(); e.stopImmediatePropagation();
-  const was = mlMap.length;
-  mlMap = mlMap.filter((m) => m.t.replace(/^(pad\d)[xy]$/, "$1") !== key && m.t !== key);
-  if (was > mlMap.length) { mlSave(); mlBadges(); mlStat(`${mlName(key)}: forgotten.`); mlForgot = [key, performance.now()]; }
-  else if (!(mlForgot[0] === key && performance.now() - mlForgot[1] < 500)) mlStat(`${mlName(key)} has no link.`);   // (a
-  // right-click can bring two contextmenu events: the second leaves the first's word)
-}, true);
-// a MIDI message: learned (while one is picked), a learned control's (done here, not sent on), or neither (false)
-function mlMidi(d) {
-  const st = d[0] & 0xF0, ch = d[0] & 15, on = st === 0x90 && d[2] > 0, off = st === 0x80 || (st === 0x90 && !d[2]);
-  const s = st === 0xB0 ? 0xB0 : on || off ? 0x90 : 0;
-  if (!s) return false;
-  if (mlOn && mlPick && (st === 0xB0 || on)) {
-    const t = mlPick;
-    mlMap = mlMap.filter((m) => !(m.s === s && m.ch === ch && m.n === d[1]) && m.t !== t);
-    const small = (v) => v <= 15 || v >= 113 || Math.abs(v - 64) <= 7;
-    mlMap.push(s === 0xB0 && small(d[2]) ? { s, ch, n: d[1], t, lastv: d[2], probe: 1 } : { s, ch, n: d[1], t });   // (probe: maybe an endless knob)
-    mlSave(); mlBadges();
-    mlLast.delete(t);
-    if (/^pad\dx$/.test(t)) { mlPick = t.slice(0, 4) + "y"; mlStat(`${mlName(t)} ← ${mlSrc({ s, ch, n: d[1] })}. Now the knob for ${mlName(mlPick)}.`); return true; }
-    mlPick = null;
-    document.querySelectorAll(".mlpick").forEach((e) => e.classList.remove("mlpick"));
-    mlStat(`${mlName(t)} ← ${mlSrc({ s, ch, n: d[1] })}. Click the next one, or DONE.`);
-    return true;
-  }
-  if (mlOn && mlPick) return true;                        // (a note-off while learning: swallowed)
-  const m = mlMap.find((m) => m.s === s && m.ch === ch && m.n === d[1]);
-  if (!m) return false;
-  const v = st === 0xB0 ? d[2] : on ? 127 : 0, down = st === 0xB0 ? d[2] >= 64 : on;
-  // an endless knob (Nov 25) sends steps, not a place: the same small value again and again (1 / 127, or 65 / 63 around 64).
-  // An ordinary knob never sends the same value twice in a row, so a repeat of such a value marks it, kept with the link
-  const small = (x) => x <= 15 || x >= 113 || Math.abs(x - 64) <= 7;
-  if (st === 0xB0 && !m.rel && small(v) && (v === m.lastv || (m.lastv !== undefined && small(m.lastv) && Math.abs(v - m.lastv) > 40))) {
-    m.rel = Math.abs(v - 64) <= 7 ? "off" : "2c";        // (a repeat, or a jump across the ends: only an endless knob does that)
-    delete m.probe; mlSave();
-  }
-  if (st === 0xB0 && m.probe && !m.rel) {                 // (learned on a small value: wait a few messages before moving anything)
-    m.lastv = v;
-    if (++m.probe <= 3) return true;
-    delete m.probe; mlSave();
-  }
-  m.lastv = v;
-  if (st === 0xB0 && m.rel) {
-    const dv = m.rel === "off" ? v - 64 : v < 64 ? v : v - 128;
-    if (dv) mlApply(m.t, 0, dv > 0, dv);
-    return true;
-  }
-  mlApply(m.t, v, down);
-  return true;
-}
+// the engine (spk_learn.js, the Studio's too, Dec 13): Classic's own controls through mlKeyOf / mlHost / mlName / mlApply
+const LEARN = makeLearn({ storage: localStorage, stat: mlStat,
+  adapter: { doc: document, keyOf: mlKeyOf, host: mlHost, name: mlName, apply: mlApply,
+    group: (k) => k.replace(/^(pad\d)[xy]$/, "$1"),                          // (an FX pad: two knobs, one badge)
+    pairFirst: (k) => (/^pad\d$/.test(k) ? k + "x" : k), pairNext: (t) => (/^pad\dx$/.test(t) ? t.slice(0, 4) + "y" : null) },
+  onToggle: (on) => {
+    document.body.classList.toggle("mlearn", on);
+    $("midilearn").setAttribute("aria-pressed", on);
+    $("mlbar").hidden = !on;
+    if (on && !midiAccess) midiOn(true);
+  } });
+LEARN.install(window, { ignore: "#mlbar, #midilearn, .ddm, dialog" });
+$("midilearn").addEventListener("click", () => { ddClose(); LEARN.set(!LEARN.on); });
+$("mldone").addEventListener("click", () => LEARN.set(false));
+$("mlclear").addEventListener("click", () => LEARN.clear());
+window.__learn = LEARN;   // (tests: learn_checks.mjs)
 // where a control is now, 0..127 (an endless knob moves it from there)
 function mlCur(key) {
   const [a, b] = key.split(":"), q = (sel) => document.querySelector(sel);
@@ -3735,16 +3662,15 @@ function mlCur(key) {
   if (/^pad\d[xy]$/.test(key)) return mlPadV[+key[3]][key[4]];
   return 64;
 }
-function mlApply(key, v, down, step) {
+function mlApply(key, v, down, step, ctx) {
   const [a, b] = key.split(":");
   if (step !== undefined) {                                    // an endless knob's step: the knobs turn by it, the rest move from where they are
     if (/^(knob|wheel)\d$/.test(key) && key !== "wheel3") return turn((key[0] === "k" ? knobEls : wheelEls)[+key.slice(-1)], Math.max(-8, Math.min(8, step)));
     v = Math.max(0, Math.min(127, Math.round(mlCur(key) + step * 2)));
   }
-  const was = mlLast.get(key);
-  mlLast.set(key, v);
+  const was = ctx.last(v);
   const rel = (k) => { if (was === undefined) return; const dv = Math.max(-8, Math.min(8, v - was)); if (dv) turn(k, dv); };
-  const press = (fn) => { const p = mlDown.get(key); mlDown.set(key, down); if (down && !p) fn(); };
+  const press = (fn) => { if (ctx.rising(down)) fn(); };
   if (/^knob\d$/.test(key)) return rel(knobEls[+key[4]]);
   if (/^wheel\d$/.test(key)) {
     if (key !== "wheel3") return rel(wheelEls[+key[5]]);
@@ -3789,7 +3715,7 @@ function mlApply(key, v, down, step) {
   const h = mlHost(key);
   if (h) press(() => h.click());                               // M, S, ON, chips, tabs, VAPORIZE ..: a tap
 }
-mlBadges();
+LEARN.badges();
 
 // ------------------------------------------------------------------ switching on
 const say = (t) => { $("status").textContent = t; };

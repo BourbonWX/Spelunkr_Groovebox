@@ -221,9 +221,18 @@ body.arranging .dropon { box-shadow: inset 0 0 0 4px var(--orange); }
 
 /* CHANNEL RACK */
 .rack { --cw: 26px; padding: 6px 8px 10px; min-width: max-content; }
-.ch { display: grid; grid-template-columns: 26px 34px 34px 170px auto; align-items: center; gap: 4px; margin-bottom: 3px; }
+.ch { display: grid; grid-template-columns: 26px 34px 34px 170px 62px auto; align-items: center; gap: 4px; margin-bottom: 3px; }
 .ch.lanerow > .cname { grid-column: 4; }
-.ch.lanerow > .steps { grid-column: 5; }
+.ch.lanerow > .steps { grid-column: 6; }
+/* MIDI LEARN (spk_learn.js, Dec 13: Classic's, here too): what can be learned, the one picked, a learned one's badge */
+body.mlearn :is(.knob[role=slider], input[type=range], select, .cpad, .mrow button, .ch button, .fxk button) { outline: 2px dashed var(--yellow); outline-offset: 2px; cursor: copy; }
+body.mlearn .mlpick { outline: 3px solid var(--orange) !important; }
+.mlb { position: absolute; top: -8px; right: -6px; z-index: 3; padding: 1px 5px; font: 13px/1.2 var(--mono); color: var(--night); background: var(--yellow); border-radius: 4px; pointer-events: none; white-space: nowrap; }
+:has(> .mlb) { position: relative; }
+.mlbar { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; max-width: 94vw;
+         padding: 10px 14px; background: var(--indigo); border: 3px solid var(--yellow); font: 16px var(--mono); color: var(--ink); }
+.mlbar b { font-family: var(--head); color: var(--yellow); font-size: 20px; font-weight: 400; }
+.ch .lensel { width: 100%; height: 34px; padding: 0 4px; font: 18px var(--mono); background: var(--night); color: var(--yellow); border: 2px solid var(--rule); }
 .ch.sel .cname:not(.lane) { background: var(--orange); color: var(--night); }
 .ch.sel .cname.lane { box-shadow: inset 4px 0 0 var(--orange); }
 .ch .led { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--night); background: var(--play); cursor: pointer; padding: 0; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
@@ -555,9 +564,9 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
   .split { display: none; }
   .playlist { max-height: 300px; }
   .dock { min-height: 70vh; }
-  .ch { grid-template-columns: 26px 34px 120px auto; }
+  .ch { grid-template-columns: 26px 34px 120px 58px auto; }
   .ch .knob.pan { display: none; }
-  .ch.lanerow > .cname { grid-column: 3; } .ch.lanerow > .steps { grid-column: 4; }
+  .ch.lanerow > .cname { grid-column: 3; } .ch.lanerow > .steps { grid-column: 5; }
   .brx { display: inline-block !important; }
   .tab kbd { display: none; }
   .rack .more { margin-left: 64px; }
@@ -661,6 +670,8 @@ dialog td:first-child { color: var(--yellow); white-space: nowrap; }
         <button type="button" role="menuitem" class="midib" id="midibtn" title="MIDI: plug in a keyboard or pad controller; it plays the picked channel. Click to connect">MIDI</button>
         <hr>
         <div class="ddsel ctlrow" id="ctlrow">CONTROLLER<span id="ctlat" hidden></span></div>
+        <hr>
+        <button type="button" role="menuitem" class="midib" id="midilearn" aria-pressed="false" title="LEARN: link your controller's knobs, faders and pads to anything on the page. Click LEARN, click a control, then move a knob or press a pad">LEARN</button>
       </div>
     </div>
     <div class="dd"><button class="btn" type="button" aria-haspopup="true" aria-expanded="false">VIEW</button>
@@ -930,6 +941,7 @@ import { smfRead, stepsOf, partLabel, partKind, tempoAt } from "../midifile.js";
 import { packSong, unpackSong } from "../worklet.js";
 import { crashLog, crashShow, bootMark, bootOk, bootStep, resetAppAsk, safeStartOffer } from "../crash.js";
 import { mountControllerUI, midiDevices, NO_KEYBOARD_TIP } from "../spk_controllers.js";
+import { makeLearn, studioAdapter } from "../spk_learn.js";
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1877,6 +1889,7 @@ const CTL = mountControllerUI({ doc: document, after: $("ctlat"), storage: local
 function midiMsg(d) {
   if (d.length >= 2 && d[0] >= 0x80 && d[0] < 0xF0) {
     const m = [d[0], d[1], d[2] || 0];
+    if (LEARN.midi(m)) return;                           // (MIDI LEARN: being learned, or a learned control's)
     if (CTL.handle(m)) return;
     const st = m[0] & 0xF0;
     if (leadOn && (st === 0x90 || st === 0x80)) {        // (Dec 9, Ed: "on the jam track I can't play the lead with the
@@ -1915,6 +1928,21 @@ async function midiOn(asked) {
   }
 }
 $("midibtn").addEventListener("click", () => { if (!midiAccess) midiOn(true); else midiBind(); });
+// MIDI LEARN (Dec 13, Ed: the sample pads' mapping "across both classic and studio"): Classic's engine (spk_learn.js),
+// the Studio's own links (its controls aren't Classic's: one list each, so learning here never takes Classic's away);
+// here any knob, fader, menu, button or SAMPLER pad
+const LEARN = makeLearn({ storage: localStorage, key: "spelunkr-groovebox-midimap-studio", adapter: studioAdapter(document), stat: (t) => { $("mlstat").textContent = t; },
+  onToggle: (on) => {
+    document.body.classList.toggle("mlearn", on);
+    $("midilearn").setAttribute("aria-pressed", on);
+    $("mlbar").hidden = !on;
+    if (on && !midiAccess) midiOn(true);
+  } });
+LEARN.install(window, { ignore: "#mlbar, #midilearn, .ddm, dialog, .dd" });
+$("midilearn").addEventListener("click", () => { ddClose(); LEARN.set(!LEARN.on); });
+$("mldone").addEventListener("click", () => LEARN.set(false));
+$("mlclear").addEventListener("click", () => LEARN.clear());
+window.__learn = LEARN;   // (tests: learn_checks.mjs)
 // ------------------------------------------------------------------ SHARE (Ed, Dec 1: "I don't see a share option in the
 // studio"): the main page's package, word for word (index.html shareUpload / sharePackageSamples): the song (worklet
 // "share" -> packSong), the samples it plays (each cut to its trim; a tape's: where it came from), the locked FX pads
@@ -2297,6 +2325,7 @@ function knobEl(get, set, o = {}) {
     if (o.show) o.show(v);
   };
   const put = (v) => { v = clamp(Math.round(v), lo, hi); if (v !== get()) { set(v); s.draw(); } };
+  s.mlGet = get; s.mlSet = put; s.mlRange = [lo, hi];       // (MIDI LEARN: spk_learn.js studioAdapter)
   s.addEventListener("pointerdown", (e) => {
     e.preventDefault(); s.setPointerCapture(e.pointerId); s.focus();
     const y0 = e.clientY, v0 = get(), span = hi - lo; s.dragging = true;
@@ -2599,6 +2628,25 @@ function noteGone(k, i) {                                 // step i's notes gone
   for (let j = i + 1; j < len && steps[k][j] && steps[k][j].time === 1; j++) { const t = copyStep(steps[k][j]); t.time = 2; t.n = 0; fr.push(stepPut(k, j, t)); }
   return fr;
 }
+// a channel's length, on its row (Ed, Dec 13: "Setting the length of a tracks sequence should probably be in the main
+// Channel Rack view instead of having to dig inside the channel information menus"): the same LENGTH as CHANNEL >
+// PLAYING's (P.SLEN), the steps past it dimmed
+const LEN_CHOICES = [4, 8, 12, 16, 24, 32, 48, 64];
+function lenSel(k) {
+  const s = el("select", "lensel"), now = trkLen(k);
+  s.setAttribute("aria-label", `${TRK_NAME[k]}: steps in its pattern`);
+  s.title = `${TRK_NAME[k]}: how many steps its pattern plays before it loops (16 = one bar)`;
+  for (const n of [...new Set([...LEN_CHOICES, now])].sort((a, b) => a - b)) s.append(new Option(String(n), n));
+  s.value = now;
+  s.onchange = async () => {
+    const v = +s.value;
+    G.tracks[k].len = v;
+    await sx([[ED.TRACK_PARAM, k, P.SLEN, ...v14(v)]]);   // (no UNDO entry: as CHANNEL's LENGTH knob; the steps past it are kept)
+    toast(`${TRK_NAME[k]}: ${v} steps`);
+    await readSteps(); drawAll();
+  };
+  return s;
+}
 function drawRack() {
   const R = $("rack"); if (!G || !trk.length) return;
   R.innerHTML = "";
@@ -2617,7 +2665,7 @@ function drawRack() {
     row.append(led, vol, pan, nm);
     if (kit) {
       const used = laneUsed(k), all = kitOpen[k] ?? (k === 0);
-      row.append(el("span", "", ""));
+      row.append(lenSel(k), el("span", "", ""));
       R.append(row);
       LANES.forEach((ln, l) => {
         if (!all && !(used >> l & 1)) return;
@@ -2631,7 +2679,7 @@ function drawRack() {
       b.onclick = () => { kitOpen[k] = !all; drawRack(); };
       more.append(b); R.append(more);
     } else {
-      row.append(stepCells(k, -1));
+      row.append(lenSel(k), stepCells(k, -1));
       R.append(row);
     }
   }
@@ -2650,7 +2698,7 @@ function drawRack() {
     const lo = Math.min(...ln.notes.map((n) => n.note)), hi = Math.max(...ln.notes.map((n) => n.note)), sp = Math.max(1, hi - lo);
     for (const n of ln.notes) { const i = el("i"); i.style.left = n.t0 / ln.loop * 100 + "%"; i.style.width = Math.max(0.5, (n.t1 - n.t0) / ln.loop * 100) + "%"; i.style.top = (24 - (n.note - lo) / sp * 22) + "px"; pv.append(i); }
   } else pv.append(el("span", "pvnone", (L.n[leadPatNow()] ? "" : "no notes yet: pick LEAD, then play your keys with REC on, or draw them in its piano roll")));
-  row.append(led, vol, pan, nm, pv);
+  row.append(led, vol, pan, nm, el("span", "", ""), pv);
   R.append(row);
 }
 
@@ -2960,11 +3008,18 @@ function polSend() {                                      // (the main page's PO
   POL_IDS.forEach(([m, f], id) => { if (pol[m] && Number.isFinite(pol[m][f])) send({ type: "polish", id, v: pol[m][f] | 0 }); });
 }
 const sends = {};                                         // k -> [dist, chor, dly, rev]
+// the reverb bus (Dec 10: GATED, for the drums): its TYPE, SIZE, DAMP (song.g G_RTYPE 24, G_RSIZE 8, G_RDAMP 9)
+const RVB_G = [24, 8, 9], RVB_TYPES = ["ROOM", "SPRING", "HALL", "GATED"];
+const rvb = [2, 64, 40];
 async function readSends() {
   const fr = []; for (let k = 0; k < NTRK; k++) for (const id of [P.DIST, P.CHOR, P.DLY, P.REV]) fr.push([ED.TRACK_PARAM, k, id]);
+  for (const g of RVB_G) fr.push([ED.GET, 1, g]);
   const r = sxReplies(await sx(fr));
   for (let k = 0; k < NTRK; k++) sends[k] = [0, 1, 2, 3].map((j) => { const a = r[k * 4 + j]; return a && a.length >= 4 ? rv14(a, 2) : 0; });
+  RVB_G.forEach((g, i) => { const a = r[NTRK * 4 + i]; if (a && a.length >= 4) rvb[i] = rv14(a, 2); });
+  const sl = $("rvbtype"); if (sl && document.activeElement !== sl) { sl.value = rvb[0]; rvbNote(); }
 }
+const rvbNote = () => { const n = $("rvbnote"); if (n) n.textContent = rvb[0] === 3 ? `GATE ${60 + Math.round(rvb[1] * 540 / 127)} ms` : ""; };
 let mixBuilt = "";
 const MIX_ORDER = [0, 4, 1, 2, 3, 5];                      // (Ed, Nov 30: MASTER, DRUMS, PERC, KEYS, BASS, MELODY, LEAD)
 function hFader(get, set, max, label) {
@@ -2987,6 +3042,21 @@ function drawMix() {
     mf.value = masterV;
     mr.append(mi, el("div", "panbox"), mf, el("div", "lv", Math.round(masterV / 10.23) + "%"));
     M.append(mr);
+    // REVERB: the bus every channel's VERB send feeds; GATED: the '80s drum room (fx.c rev_gated)
+    const rr = el("div", "mrow master rvb"), rs = el("div", "ins"), ty = el("select");
+    ty.id = "rvbtype"; ty.setAttribute("aria-label", "Reverb type");
+    ty.title = "The reverb every channel's VERB send goes to. GATED: the big '80s drum room, cut off short. Turn up DRUMS' VERB, keep the others low; SIZE sets the gate's time";
+    RVB_TYPES.forEach((n, i) => ty.append(new Option(n, i))); ty.value = rvb[0];
+    ty.onchange = () => { rvb[0] = +ty.value; sx([[ED.SET, 1, RVB_G[0], ...v14(rvb[0])]]); rvbNote(); };
+    rs.append(ty);
+    ["SIZE", "DAMP"].forEach((lab, j) => {
+      const l = el("label"); l.append(knobEl(() => rvb[j + 1], (v) => { rvb[j + 1] = v; sx([[ED.SET, 1, RVB_G[j + 1], ...v14(v)]]); rvbNote(); }, { label: "Reverb " + lab.toLowerCase() }), lab);
+      rs.append(l);
+    });
+    const nt = el("small", "", ""); nt.id = "rvbnote"; rs.append(nt);
+    rr.append(el("div", "mname", "REVERB"), el("div", "ms"), rs, el("div", "panbox"), el("div"), el("div", "lv", ""));
+    M.append(rr);
+    rvbNote();
     for (const k of MIX_ORDER) {
       const lead = k === 5, row = el("div", "mrow"); row.dataset.k = k;
       const nm = el("button", "mname"); nm.type = "button"; nm.append(lead ? "LEAD" : TRK_NAME[k], el("small", "snd")); nm.onclick = () => pickChannel(k);
@@ -3282,6 +3352,7 @@ function drawAll() {
     else if (lay.view === "roll") drawRoll();
     else if (lay.view === "mix") drawMix();
     whatShow();
+    if (LEARN.links().length) LEARN.badges();            // (MIDI LEARN: the badges back on what was drawn again)
   });
 }
 
@@ -4186,6 +4257,7 @@ document.addEventListener("visibilitychange", () => send({ type: "visible", on: 
 addEventListener("resize", () => drawAll());
 window.__studio = { get G() { return G; }, get node() { return node; }, steps, sx, sxReplies, trk: () => trk, sel: () => sel, smp, midiIn: midiMsg, ctl: CTL, mi: () => ({ mimp, prev: miPrev }), menu: menuAct, undo, smpSel: () => smpSel };   // (tests)
 </script>
+<div id="mlbar" class="mlbar" role="status" hidden><b>MIDI LEARN</b><span id="mlstat"></span><button class="btn" type="button" id="mlclear">CLEAR ALL</button><button class="btn hot" type="button" id="mldone">DONE</button></div>
 <div id="arrbar" role="status" hidden><span>ARRANGING: drag a tab along the row, or a chop pad onto another to swap them</span><button class="btn hot" type="button" id="arrdone">DONE</button></div>
 </body>
 </html>

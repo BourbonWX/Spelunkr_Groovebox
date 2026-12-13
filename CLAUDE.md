@@ -23,6 +23,9 @@ run in an AudioWorklet. GPL-3.0-only; new files carry the SPDX header. Version: 
   - `web/emu/welcome.html`: the first visit (/welcome/).
   Much of the pages' own JavaScript (saving, sharing, samples, MIDI, the song generator, DIG A TAPE / CRATE) is
   copied in both index.html and studio.html. A change there usually has to be made in both, and checked in both.
+  Ed (Dec 13): "one main underlying Groovebox and then classic and studio reference the same underlying code". So that
+  logic moves into shared modules one area at a time, each page keeping only its drawing and buttons: MIDI LEARN is
+  the first (`spk_learn.js`: the engine; each page passes its own adapter).
 - `share-worker/`: the share-code service (Cloudflare Worker + R2). `app-worker/`: spgb.app's static hosting.
 - `reaper/`: the Spelunkr Lofi Suite for Reaper.
 - Docs: `docs/GROOVEBOX-GUIDE.md` (guide.html), `PHANTOM-COSMONAUT.md` (manual.html),
@@ -44,6 +47,8 @@ node web/test_web.mjs
 node web/emu/page_checks.mjs http://127.0.0.1:8097/
 node web/emu/studio_flow_checks.mjs http://127.0.0.1:8097/
 node web/emu/welcome_checks.mjs http://127.0.0.1:8097/
+node web/emu/classic_undo_checks.mjs http://127.0.0.1:8097/
+node web/emu/learn_checks.mjs http://127.0.0.1:8097/
 sh tools/make_emu_site.sh                            # the whole site: build/spelunkr-groovebox-web
 ```
 
