@@ -19,7 +19,9 @@ static struct {
     int32_t dly_lp;
     uint16_t comb_i[4], ap_i[2];
     int32_t comb_lp[4];
-    uint8_t rtype;                       /* the reverb model running (G_RTYPE: 0 ROOM, 1 SPRING, 2 HALL) */
+    uint8_t rtype;                       /* the reverb model running (G_RTYPE: 0 ROOM, 1 SPRING, 2 HALL, 3 GATED) */
+    int32_t gt_env, gt_g;                /* GATED: the key's level (its sends), the gate's gain (Q15) */
+    uint32_t gt_hold;                    /* .. samples left open since the last hit */
     uint16_t sp_w;                       /* SPRING: the loop's write index (SP_MASK) */
     int32_t sp_lp, sp_hp, sp_he, sp_size;   /* .. its loop low-pass, low cut (and its remainder), the loop
                                              * length (Q8, glides) */
@@ -285,6 +287,60 @@ static __attribute__((noinline)) void rev_room(const int32_t *rev_in, int32_t *o
     }
 }
 
+/* GATED (G_RTYPE 3; Ed, Dec 10 2026: "a gated reverb effect for our drums"): the '80s gated room, in ROOM's own
+ * buffers (no RAM of its own). ROOM's combs and allpasses run dense and bright (feedback 0.93 .. 0.975 by the gate's time, DAMP as ROOM's) and
+ * a gate opens on each hit that reaches the bus: the key is the send itself (a fast peak follower on rev_in), so a
+ * part with no reverb send never opens it. Open, the room plays at full level for the gate's time, SIZE: 60 ms at 0
+ * .. 600 ms at 127 (the classic snare: 250 .. 350 ms, SIZE 45 .. 65), timed from the last hit over the threshold
+ * (a fill keeps it open); then it shuts in 6 ms (the chop). While it's shut the combs' feedback drops to 0.35, so the
+ * room empties and the next hit opens onto a fresh one, not the last one's ringing tail. Mono, like ROOM. */
+#define GT_THR 160                       /* the key's level that opens it (rev_in's scale: about -46 dB of a full part) */
+static __attribute__((noinline)) void rev_gated(const int32_t *rev_in, int32_t *out, uint32_t n)
+{
+    uint32_t i, k, hold = 441u * (60u + (uint32_t)rev_size() * 540u / 127u) / 10u;   /* (44.1 samples a ms) */
+    int32_t damp = 32767 - song.g[G_RDAMP] * 200, up = 32767 / 44, down = 32767 / 265;   /* (1 ms open, 6 ms shut) */
+    /* open: the combs' feedback from the gate's time, so the room is still at about half its level when it's chopped,
+     * whatever the time (1 - 0.6 / passes round the combs, ~28 ms a pass: e^-0.6 ~ 0.55 at the end), 0.975 at most */
+    int32_t fbo = 32767 - (int32_t)(24261474u / (hold > 2646u ? hold : 2646u));
+    if (fbo > 31948)
+        fbo = 31948;
+    for (i = 0; i < n; i++) {
+        int32_t a = 0, x = rev_in[i], ax = x < 0 ? -x : x, fb;
+        int16_t *c = rev_comb;
+        int32_t in = mulq15(x, 1290);
+        fx.gt_env = ax > fx.gt_env ? ax : fx.gt_env - (fx.gt_env >> 9) - 1;   /* (the peak, ~12 ms to forget it) */
+        if (fx.gt_env < 0)
+            fx.gt_env = 0;
+        if (fx.gt_env > GT_THR)
+            fx.gt_hold = hold;
+        else if (fx.gt_hold)
+            fx.gt_hold--;
+        fx.gt_g = fx.gt_hold ? (fx.gt_g + up > 32767 ? 32767 : fx.gt_g + up) : (fx.gt_g - down < 0 ? 0 : fx.gt_g - down);
+        fb = fx.gt_g ? fbo : 11469;                     /* (open: dense, held; 0.35 shut: the room empties) */
+        for (k = 0; k < 4u; k++) {
+            int32_t o = c[fx.comb_i[k]];
+            fx.comb_lp[k] = o + mulq15(fx.comb_lp[k] - o, 32767 - damp);
+            c[fx.comb_i[k]] = (int16_t)clamp(in + mulq15(fx.comb_lp[k], fb), -32768, 32767);
+            if (++fx.comb_i[k] >= REV_COMB[k])
+                fx.comb_i[k] = 0;
+            a += o;
+            c += REV_COMB[k];
+        }
+        c = rev_ap;
+        for (k = 0; k < 2u; k++) {
+            int32_t o = c[fx.ap_i[k]];
+            int32_t v = a + (o >> 1);
+            c[fx.ap_i[k]] = (int16_t)clamp(v, -32768, 32767);
+            a = o - a;
+            if (++fx.ap_i[k] >= REV_AP[k])
+                fx.ap_i[k] = 0;
+            c += REV_AP[k];
+        }
+        out[i] += mulq15(a, fx.gt_g) * 3;               /* (x 3: the room held loud, as the gated sound is: ROOM's x 2
+                                                         * of a decaying tail; measured: about ROOM's level at SIZE 64) */
+    }
+}
+
 /* SPRING (see the top), added to out */
 static __attribute__((noinline)) void rev_spring(const int32_t *rev_in, int32_t *out, uint32_t n)
 {
@@ -515,6 +571,7 @@ static void rev_clear(void)
     for (i = 0; i < HL_NL; i++)
         hl.lp[i] = hl.le[i] = 0;
     fx.sp_lp = fx.sp_hp = fx.sp_he = 0;
+    fx.gt_env = fx.gt_g = 0; fx.gt_hold = 0;
     hl.x = hl.m = hl.s = hl.hp = hl.he = 0;
 }
 
@@ -562,7 +619,9 @@ static __attribute__((noinline)) void rev_switch(const int32_t *rev_in, int32_t 
     uint32_t i;
     for (i = 0; i < n; i++)
         t[i] = 0;
-    if (fx.rtype == 2u)
+    if (fx.rtype == 3u)
+        rev_gated(rev_in, t, n);
+    else if (fx.rtype == 2u)
         rev_hall(rev_in, t, n);
     else if (fx.rtype)
         rev_spring(rev_in, t, n);
@@ -624,10 +683,12 @@ static void fx_buses(const int32_t *cho_in, const int32_t *dly_in, const int32_t
         wet[i] = y;
     }
     rt = song.g[G_RTYPE];
-    rt = rt == 1 || rt == 2 ? rt : 0;
+    rt = rt >= 1 && rt <= 3 ? rt : 0;
     hl.side = 0;
     if (rt != fx.rtype)
         rev_switch(rev_in, wet, n, rt);
+    else if (rt == 3)
+        rev_gated(rev_in, wet, n);
     else if (rt == 2)
         rev_hall(rev_in, wet, n);
     else if (rt)

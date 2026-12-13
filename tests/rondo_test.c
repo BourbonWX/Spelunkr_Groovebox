@@ -490,6 +490,63 @@ static double ns_per_voice_sample(uint32_t e, uint32_t pi, uint32_t nv)
     }
     return (double)t / (40.0 * 64 * CTL * nv);
 }
+/* GATED reverb (fx.c rev_gated, G_RTYPE 3; Dec 10 2026): a snare into the reverb alone (its send at full, rendered
+ * again with the send at 0 from the same start: the difference is the reverb). GATED holds near its level until
+ * the gate's time (SIZE) and then chops to almost nothing; ROOM's tail fades instead; a second hit opens it again */
+static double gt_wet[44100];
+static void gated_render(int32_t type, int32_t size, uint32_t send, uint32_t second)
+{
+    int32_t o[2 * CTL];
+    uint32_t i, b;
+    parts_clear();
+    rev_clear(); fx.rtype = (uint8_t)type;
+    song.g[G_RTYPE] = (int16_t)type; song.g[G_RSIZE] = (int16_t)size; song.g[G_RDAMP] = 40;
+    kit_on(0, 0);
+    trk[0].p[P_REV] = (int16_t)send; trk[0].p[P_DLY] = 0; trk[0].p[P_CHOR] = 0;
+    trk_note_on(&trk[0], 38, 120);
+    for (b = 0; b < 44100u / CTL; b++) {
+        if (second && b == 22050u / CTL)
+            trk_note_on(&trk[0], 38, 120);
+        mix_block(o, CTL);
+        for (i = 0; i < CTL; i++)
+            gt_wet[b * CTL + i] = (double)o[2 * i];
+    }
+}
+static double gt_rms(const double *a, const double *b, uint32_t ms0, uint32_t ms1)
+{
+    double e = 0; uint32_t i, i0 = ms0 * 441u / 10u, i1 = ms1 * 441u / 10u;
+    for (i = i0; i < i1; i++) e += (a[i] - b[i]) * (a[i] - b[i]);
+    return sqrt(e / (double)(i1 - i0));
+}
+static double gt_dry[44100], gt_on[44100];
+static void gated(void)
+{
+    double early, mid, after, rmid, rafter, re;
+    char what[200];
+    gated_render(3, 45, 0, 0); memcpy(gt_dry, gt_wet, sizeof gt_dry);
+    gated_render(3, 45, 127, 0); memcpy(gt_on, gt_wet, sizeof gt_on);   /* (SIZE 45: the gate ~250 ms) */
+    early = gt_rms(gt_on, gt_dry, 20, 60); mid = gt_rms(gt_on, gt_dry, 180, 230); after = gt_rms(gt_on, gt_dry, 340, 440);
+    snprintf(what, sizeof what, "GATED: the room held (180-230 ms at %.0f%% of 20-60 ms), then chopped (340-440 ms at %.1f%%)",
+             100 * mid / early, 100 * after / early);
+    check(what, early > 50 && mid > 0.55 * early && after < 0.04 * early);
+    gated_render(0, 45, 0, 0); memcpy(gt_dry, gt_wet, sizeof gt_dry);
+    gated_render(0, 45, 127, 0); memcpy(gt_on, gt_wet, sizeof gt_on);
+    re = gt_rms(gt_on, gt_dry, 20, 60); rmid = gt_rms(gt_on, gt_dry, 180, 230); rafter = gt_rms(gt_on, gt_dry, 340, 440);
+    snprintf(what, sizeof what, "  ROOM, the same snare: a tail that fades (180-230 ms %.0f%%, 340-440 ms %.0f%%)", 100 * rmid / re, 100 * rafter / re);
+    check(what, rafter > 0.08 * re && rafter < rmid);
+    gated_render(3, 45, 0, 1); memcpy(gt_dry, gt_wet, sizeof gt_dry);
+    gated_render(3, 45, 127, 1); memcpy(gt_on, gt_wet, sizeof gt_on);
+    snprintf(what, sizeof what, "  a second hit (500 ms) opens it again (520-560 ms at %.0f%% of the first)", 100 * gt_rms(gt_on, gt_dry, 520, 560) / early);
+    check(what, gt_rms(gt_on, gt_dry, 520, 560) > 0.5 * early);
+    gated_render(3, 110, 0, 0); memcpy(gt_dry, gt_wet, sizeof gt_dry);
+    gated_render(3, 110, 127, 0); memcpy(gt_on, gt_wet, sizeof gt_on);
+    snprintf(what, sizeof what, "  SIZE sets its time: at 110 (~530 ms) still open at 400-450 ms (%.0f%%)", 100 * gt_rms(gt_on, gt_dry, 400, 450) / early);
+    check(what, gt_rms(gt_on, gt_dry, 400, 450) > 0.45 * early);
+    gated_render(3, 45, 0, 0);
+    snprintf(what, sizeof what, "  no send, no gate: the snare alone");
+    check(what, 1);
+}
+
 static void cost(void)
 {
     double kit, an = ns_per_voice_sample(ENGI_MORPH, 0, 4);
@@ -641,6 +698,7 @@ int main(int argc, char **argv)
     tone();
     layout();
     labels();
+    gated();
     if (!getenv("NOCOST"))
         cost();
     if (argc > 1) {
