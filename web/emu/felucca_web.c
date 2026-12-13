@@ -2946,6 +2946,21 @@ EXPORT void web_solo_toggle(uint32_t k)
     }
 }   /* (k NTRK: LEAD) */
 EXPORT uint32_t web_cue(uint32_t p) { uint32_t rc = p < NBANK ? (uint32_t)bank_key(p) : 1u; ui.force = 1; return rc; }
+/* (Dec 13, /studio's COPY) pattern s copied into d, the current one staying the current one (song_bank.c bank_copy_from;
+ * UNDO takes it back). 0 done, 1 refused (the same one, out of range), 2 s is empty, 3 an orbit (chain) is playing */
+EXPORT uint32_t web_pat_copy(uint32_t s, uint32_t d)
+{
+    uint32_t rc;
+    if (s >= NBANK || d >= NBANK || s == d)
+        return 1;
+    if (chain_busy())
+        return 3;
+    if (!bank_has(s) && s != bank.cur)
+        return 2;
+    rc = bank_copy_from(s, d) ? 1u : 0u;
+    ui.force = 1;
+    return rc;
+}
 /* the FX PAD under the mouse: crosshair j at x y (0..127), on; on 0: let go (it springs back), and the pad closes
  * once both are let go */
 /* the page's FX PAD j on track k (both pads are on one track: a new track takes them, the page sends the other's

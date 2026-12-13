@@ -388,6 +388,7 @@ if (typeof registerProcessor === "function") {
       } else if (m.type === "swing") { ex.web_swing(m.v);
       } else if (m.type === "key") { ex.web_key(m.root, m.scale, m.snap ? 1 : 0);
       } else if (m.type === "cue") { ex.web_cue(m.p);
+      } else if (m.type === "patcopy") { this.port.postMessage({ type: "patcopy", s: m.s, d: m.d, rc: ex.web_pat_copy ? ex.web_pat_copy(m.s >>> 0, m.d >>> 0) : 1 });
       } else if (m.type === "spk") { this.port.postMessage({ type: "spk", k: m.k, rc: spkPut(ex, m.k, m.data, m.meta, m.name, m.rate) });
       } else if (m.type === "spkuse") { ex.web_spk_use(m.k, m.mode);
       } else if (m.type === "chopfx") { if (ex.web_chop_fx) ex.web_chop_fx(m.bank, m.id, m.v | 0);   // (a chop bank's effects)

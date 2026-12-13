@@ -382,6 +382,10 @@ controls on several tabs in one go. The Studio keeps its own links, apart from t
 Each channel's row in the **Channel Rack** has its length beside its name: 4 to 64 steps (16 is one bar). The steps
 past it are dimmed; they're kept, so a longer length brings them back.
 
+The patterns **A** to **F** sit beside PLAY: click one to work on it. **COPY** after them copies the pattern you're
+on into another: click COPY, then the pattern to copy it to (Esc cancels). Shift-click a pattern to copy the current one
+there at once. You stay on the one you copied from, and UNDO takes the copy back.
+
 ## POWER USER
 
 Without it, the groovebox shows what you need to make a song: the main sound pages and plain names. Tick **POWER

@@ -107,6 +107,8 @@ header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; backg
 .pats .btn { min-width: 32px; padding: 0; font-size: 19px; position: relative; }
 .pats .btn.empty { background: var(--night); color: var(--faint); border: 1px dashed var(--faint); }
 .pats .btn.queued { animation: blink .5s steps(2) infinite; }
+.pats #patcopy { min-width: 0; padding: 0 7px; font-size: 13px; margin-left: 4px; }
+body.pcopy .pats .btn[data-p] { outline: 1px dashed var(--hotedge); outline-offset: 1px; }
 @keyframes blink { 50% { background: var(--orange); color: var(--night); } }
 .meter { display: grid; gap: 3px; width: 96px; }
 .meter i { display: block; height: 7px; background: var(--night); position: relative; overflow: hidden; border: 1px solid var(--rule); }
@@ -1262,8 +1264,42 @@ for (let p = 0; p < NBANK; p++) {
   const b = el("button", "btn", "ABCDEF"[p]);
   b.type = "button"; b.dataset.p = p;
   b.title = "Pattern " + "ABCDEF"[p] + ": the channel rack and the piano roll show it (playing: it comes in at the end of the loop). An empty one starts empty.";
-  b.onclick = () => { send({ type: "cue", p }); setTimeout(() => readSteps(), 250); };
+  b.onclick = (e) => {
+    if (copyFrom >= 0 || e.shiftKey) { patCopyTo(p, e.shiftKey && copyFrom < 0); return; }
+    send({ type: "cue", p }); setTimeout(() => readSteps(), 250);
+  };
   document.querySelector(".pats").append(b);
+}
+// (Dec 13, Ed: pattern copy, as Classic's hold ENV + OCT+ COPY: COPY, then the pattern to copy into; Shift+click a
+// pattern copies the current one there at once. The current one stays the current one; UNDO takes it back)
+let copyFrom = -1;
+const PN = (p) => "ABCDEF"[p];
+function patCopyMode(on) {
+  copyFrom = on && G ? G.cur : -1;
+  document.body.classList.toggle("pcopy", copyFrom >= 0);
+  $("patcopy").classList.toggle("on", copyFrom >= 0); $("patcopy").setAttribute("aria-pressed", copyFrom >= 0);
+  if (copyFrom >= 0) toast(`Copy pattern ${PN(copyFrom)} to which one? Click it. (Esc or COPY again cancels.)`);
+}
+function patCopyTo(d, now) {
+  const s = now ? (G ? G.cur : -1) : copyFrom;
+  patCopyMode(false);
+  if (s < 0) return;
+  if (s === d) { toast(now ? `That's pattern ${PN(d)} already.` : "Copy cancelled."); return; }
+  send({ type: "patcopy", s, d });
+}
+function patCopied(m) {
+  if (m.rc === 0) {
+    devUndo(`pattern ${PN(m.s)} copied to ${PN(m.d)}`);
+    toast(`Copied pattern ${PN(m.s)} to ${PN(m.d)}. You're still on ${PN(m.s)}; UNDO takes the copy back.`);
+    lastSig = ""; readTracks().then(() => { drawRack(); drawPlaylist(); });
+  } else toast(m.rc === 3 ? "Stop the song first: patterns can't be copied while the playlist plays." : m.rc === 2 ? `Pattern ${PN(m.s)} is empty: nothing to copy.` : "Couldn't copy that pattern.");
+}
+{
+  const c = el("button", "btn", "COPY");
+  c.type = "button"; c.id = "patcopy"; c.setAttribute("aria-pressed", "false");
+  c.title = "Copy this pattern into another: click COPY, then the pattern to copy it to (Shift+click a pattern does it at once). UNDO takes it back.";
+  c.onclick = () => patCopyMode(copyFrom < 0);
+  document.querySelector(".pats").append(c);
 }
 function meter(pk) {
   const db = (x) => clamp((20 * Math.log10(Math.max(x, 1e-5)) + 48) / 48, 0, 1);
@@ -2643,7 +2679,7 @@ function lenSel(k) {
     const v = +s.value;
     G.tracks[k].len = v;
     await sx([[ED.TRACK_PARAM, k, P.SLEN, ...v14(v)]]);   // (no UNDO entry: as CHANNEL's LENGTH knob; the steps past it are kept)
-    toast(`${TRK_NAME[k]}: ${v} steps`);
+    toast(`${TRK_NAME[k]} plays ${v} steps now.`);
     await readSteps(); drawAll();
   };
   return s;
@@ -4109,7 +4145,7 @@ addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const fk = { F5: () => plSize(), F6: () => setView("rack"), F7: () => setView("roll"), F8: () => toggleBrowser(), F9: () => setView("mix"), F10: () => setView("chan") }[e.key];
   if (fk) { e.preventDefault(); fk(); return; }
-  if (e.key === "Escape") { ddClose(); pickClose(); return; }
+  if (e.key === "Escape") { ddClose(); pickClose(); if (copyFrom >= 0) { patCopyMode(false); toast("Copy cancelled."); } return; }
   if (e.key === " ") { e.preventDefault(); play(); return; }   // (Space plays wherever the focus is, as in a studio; Enter presses)
   if (e.target.closest("button, [role=slider]") && e.key === "Enter") return;
   if (e.repeat) return;
@@ -4162,6 +4198,7 @@ async function bootNode(sectors, chime = true, song = null) {
       else if (m.type === "gen") genReply(m);
       else if (m.type === "undone") genUndone(m);
       else if (m.type === "rec") liveTake(m);
+      else if (m.type === "patcopy") patCopied(m);
       else if (m.type === "jamkept") toast(m.n ? `JAM: kept ${m.n} move${m.n === 1 ? "" : "s"}. It plays with the song now (Ctrl Z takes it back).` : "JAM: nothing new to keep.");
       else if (m.type === "saved") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }
       else if (m.type === "share") { const r = pend.get(m.id); if (r) { pend.delete(m.id); r(m); } }

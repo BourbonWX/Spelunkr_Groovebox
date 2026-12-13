@@ -157,6 +157,29 @@ await p.keyboard.press("Escape"); await p.click('.tab[data-v="rack"]'); await sl
   await p.evaluate(() => { __studio.undo.length = 0; }); await p.keyboard.press("Control+z"); await sleep(600);
   const undos = await p.evaluate(() => window.__sent2.filter((m) => m.type === "undo").length);
   ok(undos === 1, `UNDO, then UNDO with nothing left: one groovebox UNDO, not a redo (${undos})`);
+  // (Dec 13) pattern COPY: COPY, then a pattern: the current one copied there, still on it; UNDO takes it back; Esc
+  // cancels; Shift+click copies at once
+  {
+    if (await p.evaluate(() => !!(__studio.G.play || __studio.G.song.running))) { await p.click("#playb"); await sleep(400); }
+    const go = async (q) => { await p.click(`.pats .btn[data-p="${q}"]`); await sleep(600); };
+    const notes = () => p.evaluate(() => JSON.stringify(__studio.steps)), D = "ABCDEF";
+    await go(0); const aNotes = await notes(); await go(5); const fNotes = await notes(); await go(0);
+    ok(aNotes !== fNotes, "COPY: A and F differ to start with");
+    await p.click("#patcopy"); await sleep(150);
+    ok(await p.evaluate(() => document.body.classList.contains("pcopy")), "COPY: waits for the pattern to copy into");
+    await p.keyboard.press("Escape"); await sleep(400);
+    ok(await p.evaluate(() => !document.body.classList.contains("pcopy")), "COPY: Esc cancels");
+    await p.click("#patcopy"); await p.click('.pats .btn[data-p="5"]'); await sleep(700);
+    ok((await p.evaluate(() => __studio.G.cur)) === 0 && (await notes()) === aNotes, "COPY A to F: A is still the current one, unchanged");
+    ok((await p.textContent("#toast")).startsWith("Copied pattern A to F"), "COPY: says so: " + await p.textContent("#toast"));
+    await go(5); ok((await notes()) === aNotes, "COPY: F has A's steps now");
+    await go(0); await p.keyboard.press("Control+z"); await sleep(700);
+    await go(5); ok((await notes()) === fNotes, "COPY: UNDO brings F's own steps back");
+    await go(0); await p.click('.pats .btn[data-p="5"]', { modifiers: ["Shift"] }); await sleep(700);
+    ok((await p.evaluate(() => __studio.G.cur)) === 0, "COPY: Shift+click stays on A");
+    await go(5); ok((await notes()) === aNotes, "COPY: Shift+click on F copied A there at once");
+    await go(0); await p.keyboard.press("Control+z"); await sleep(700);
+  }
   // a double-click on the sample's wave: one chop there, not a second one on top of it
   const n = 44100, wav = Buffer.alloc(44 + n * 2), w = (o, t) => wav.write(t, o, "ascii");
   w(0, "RIFF"); wav.writeUInt32LE(36 + n * 2, 4); w(8, "WAVEfmt "); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
