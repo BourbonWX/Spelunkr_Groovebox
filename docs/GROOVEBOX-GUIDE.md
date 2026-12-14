@@ -380,7 +380,9 @@ linked SAMPLER pad plays while your pad is held. The view tabs still switch view
 controls on several tabs in one go. The Studio keeps its own links, apart from the main page's.
 
 Each channel's row in the **Channel Rack** has its length beside its name: 4 to 64 steps (16 is one bar). The steps
-past it are dimmed; they're kept, so a longer length brings them back.
+past it are dimmed; they're kept, so a longer length brings them back. The **⋯** beside it has that channel's pattern
+tools: Make a beat (a kit), Random pattern, Vary it and Clear it (EDIT has them too, for the picked channel); UNDO takes
+each one back. With no song yet the playlist is just one line, so the windows get the room.
 
 The patterns **A** to **F** sit beside PLAY: click one to work on it. **COPY** after them copies the pattern you're
 on into another: click COPY, then the pattern to copy it to (Esc cancels). Shift-click a pattern to copy the current one

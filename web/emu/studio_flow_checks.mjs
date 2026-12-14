@@ -151,7 +151,8 @@ await p.keyboard.press("Escape"); await p.click('.tab[data-v="rack"]'); await sl
   ok(kk[0] === null && kk[1] === null, "RANDOM SONG: the last song's locked FX pads and ACCOMPANIMENT's memory go (as Classic's): " + kk.join(" / "));
   // the groovebox keeps one UNDO (again = redo): two tools leave one in the list, and UNDO twice doesn't redo the first
   await p.evaluate(() => __studio.menu("rnd")); await sleep(400); await p.evaluate(() => __studio.menu("clear")); await sleep(500);
-  ok((await p.evaluate(() => __studio.undo.filter((u) => u.dev).map((u) => u.label).join(","))) === "CLEAR", "two tools: only the newest (CLEAR) can be undone by the groovebox");
+  const dl = await p.evaluate(() => __studio.undo.filter((u) => u.dev).map((u) => u.label));
+  ok(dl.length === 1 && /pattern cleared$/.test(dl[0]), "two tools: only the newest (clear) can be undone by the groovebox: " + dl.join(", "));
   await p.evaluate(() => { const port = __studio.node.port, post = port.postMessage.bind(port); window.__sent2 = []; port.postMessage = (m, ...r) => { window.__sent2.push(m); return post(m, ...r); }; });   // (its own list: JAM's hook above is on this port too)
   await p.keyboard.press("Control+z"); await sleep(600);
   await p.evaluate(() => { __studio.undo.length = 0; }); await p.keyboard.press("Control+z"); await sleep(600);
@@ -179,6 +180,34 @@ await p.keyboard.press("Escape"); await p.click('.tab[data-v="rack"]'); await sl
     ok((await p.evaluate(() => __studio.G.cur)) === 0, "COPY: Shift+click stays on A");
     await go(5); ok((await notes()) === aNotes, "COPY: Shift+click on F copied A there at once");
     await go(0); await p.keyboard.press("Control+z"); await sleep(700);
+  }
+  // (Dec 14, the review) the pattern tools on each rack row; the playlist a line when there's no song; the piano roll on a
+  // kit points the way out
+  {
+    if (await p.evaluate(() => !!(__studio.G.play || __studio.G.song.running))) { await p.click("#playb"); await sleep(400); }
+    await p.click('.tab[data-v="rack"]'); await sleep(400);
+    const bass = () => p.evaluate(() => JSON.stringify(__studio.steps[2]));
+    const b0 = await bass();
+    await p.click('.rtools[aria-label="BASS pattern tools"]'); await sleep(200);
+    const items = await p.locator(".pick.tools .btn").allTextContents();
+    ok(items.join() === "Random pattern,Vary it,Clear it", "BASS's ⋯: its pattern tools (no beat: it isn't a kit): " + items.join(", "));
+    await p.click('.pick.tools .btn[data-tool="clear"]'); await sleep(600);
+    ok(await p.evaluate(() => __studio.steps[2].every((x) => !x || x.time !== 1 && !x.note)) || (await bass()) !== b0, "BASS ⋯ Clear it: its pattern changed");
+    ok((await p.textContent("#toast")).startsWith("BASS's pattern cleared"), "it says so: " + await p.textContent("#toast"));
+    await p.keyboard.press("Control+z"); await sleep(700);
+    ok((await bass()) === b0, "UNDO brings BASS's pattern back");
+    await p.click('.rtools[aria-label="DRUMS pattern tools"]'); await sleep(200);
+    ok((await p.locator(".pick.tools .btn").first().textContent()) === "Make a beat", "DRUMS's ⋯ starts with Make a beat");
+    await p.keyboard.press("Escape"); await p.mouse.click(5, 895); await sleep(200);
+    const rows = await p.evaluate(() => __studio.G.song.rows.length);
+    ok(await p.evaluate(() => document.getElementById("work").classList.contains("plnone")) === (rows === 0), `the playlist a line only with no song (${rows} sections)`);
+    await p.evaluate(() => document.querySelector('.rack .cname').click()); await sleep(200);
+    await p.click('.tab[data-v="roll"]'); await sleep(500);
+    const go = await p.locator(".rollgo .btn").allTextContents();
+    ok(go[0] === "DRUMS IN THE CHANNEL RACK" && go.includes("BASS'S PIANO ROLL"), "the piano roll on DRUMS: buttons out (" + go.join(", ") + ")");
+    await p.click(".rollgo .btn >> text=BASS'S PIANO ROLL"); await sleep(500);
+    ok(await p.evaluate(() => __studio.sel()) === 2 && await p.locator("#rgrid .row").count() > 0, "BASS'S PIANO ROLL opens BASS's notes");
+    await p.click('.tab[data-v="rack"]'); await sleep(300);
   }
   // a double-click on the sample's wave: one chop there, not a second one on top of it
   const n = 44100, wav = Buffer.alloc(44 + n * 2), w = (o, t) => wav.write(t, o, "ascii");
