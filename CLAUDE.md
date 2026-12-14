@@ -32,6 +32,8 @@ run in an AudioWorklet. GPL-3.0-only; new files carry the SPDX header. Version: 
   (`spk_gen.js`: the dialog, the dice and their memory; `gen_checks.mjs`), MIDI IN (`spk_midi.js`: access, inputs,
   where a message goes) and starting the engine (`spk_engine.js`: the wasm, the worklet node, the watchdog).
   What's left copied is mostly each page's own drawing; `docs/ODDITIES.md` lists what looked off on the way.
+  POLISH and VAPOR stay separate in each page on purpose (Ed, Dec 14: "keep polish and vapor separated for future
+  reference"): don't merge them into a shared module.
 - `share-worker/`: the share-code service (Cloudflare Worker + R2). `app-worker/`: spgb.app's static hosting.
 - `reaper/`: the Spelunkr Lofi Suite for Reaper.
 - Docs: `docs/GROOVEBOX-GUIDE.md` (guide.html), `PHANTOM-COSMONAUT.md` (manual.html),

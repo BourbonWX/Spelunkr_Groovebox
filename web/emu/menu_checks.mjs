@@ -115,6 +115,7 @@ async function accompaniment(p, tag, open) {            // its selects, part but
   const before = await p.evaluate(() => localStorage.getItem("spelunkr-groovebox-gen"));
   checked++;
   const go = await p.$("#gengo");
+  await go.scrollIntoViewIfNeeded().catch(() => {});      // (a phone: the pop-up scrolls, and MAKE IT is at its foot, as a person scrolls to it)
   if ((await hitOf(p, go)) !== "ok") { fail(`${tag}: MAKE IT ${await hitOf(p, go)}`); return; }
   await clickReal(p, go); await sleep(2500);
   const after = await p.evaluate(() => [document.getElementById("gendlg").open, localStorage.getItem("spelunkr-groovebox-gen")]);

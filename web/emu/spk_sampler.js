@@ -70,7 +70,8 @@ export function built(s) {
 export function take(pcm, base, k = 0) {
   normalize(pcm);
   const trim = SPK.autoTrim(pcm);
-  const s = { name: base.toUpperCase().replace(/[^A-Z0-9 _-]/g, "").trim().slice(0, 8) || `USER ${k + 1}`, root: SPK.rootFromName(base), pcm, trim, chops: [] };
+  // (the name trimmed after the cut to 8 too: "my loop C3" is MY LOOP, not "MY LOOP ")
+  const s = { name: base.toUpperCase().replace(/[^A-Z0-9 _-]/g, "").trim().slice(0, 8).trim() || `USER ${k + 1}`, root: SPK.rootFromName(base), pcm, trim, chops: [] };
   s.chops = SPK.chopHits(pcm.subarray(trim[0], trim[1])).map(([x, y]) => [x + trim[0], y + trim[0]]);
   return s;
 }

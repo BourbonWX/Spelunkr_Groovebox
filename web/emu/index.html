@@ -6332,6 +6332,8 @@ for (const d of document.querySelectorAll(".dd")) {
   m.addEventListener("keydown", (e) => {
     const it = ddItems(d), k = it.indexOf(document.activeElement);
     if ((e.key === "ArrowDown" || e.key === "ArrowUp") && it.length && !/SELECT/.test(e.target.tagName)) { e.preventDefault(); it[(k + (e.key === "ArrowDown" ? 1 : it.length - 1)) % it.length].focus(); }
+    else if (e.key === "Escape" && /SELECT/.test(e.target.tagName)) e.stopPropagation();   // (Dec 14: in Firefox the Escape that shuts a drop-down's
+                                                                                          //  list reaches here too: the menu stays, as the Studio's)
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); ddClose(); b.focus(); }
     else if (e.key === "Tab") ddClose();
     else if ((e.key === "Enter" || e.key === " ") && e.target.tagName === "LABEL") { e.preventDefault(); e.target.click(); }

@@ -308,7 +308,7 @@ export async function resampledSample(l, r, rate, name) {
   let pk = 0;
   for (const v of pcm) pk = Math.max(pk, Math.abs(v));
   if (pk > 0) for (let i = 0; i < pcm.length; i++) pcm[i] *= 0.9 / pk;
-  const s = { name: String(name).toUpperCase().replace(/[^A-Z0-9 _-]/g, "").trim().slice(0, 8) || "RESAMPLE", root: 60, pcm, trim: [0, pcm.length], chops: [] };
+  const s = { name: String(name).toUpperCase().replace(/[^A-Z0-9 _-]/g, "").trim().slice(0, 8).trim() || "RESAMPLE", root: 60, pcm, trim: [0, pcm.length], chops: [] };
   s.chops = pk > 0 ? chopHits(pcm) : [[0, pcm.length]];
   return { s, cut, silent: !(pk > 1e-4) };
 }

@@ -12,7 +12,7 @@ const ok = (c, w) => { console.log((c ? "ok   " : "FAIL ") + w); if (!c) fails++
 const n = SPK.RATE * 2, pcm = new Float32Array(n);
 for (let h = 0; h < 4; h++) for (let i = 0; i < 3000; i++) pcm[2000 + h * 10000 + i] = 0.3 * Math.sin(i * 0.2) * Math.exp(-i / 600);
 const s = SL.take(pcm, "my loop C3.wav", 2);
-ok(s.name === "MY LOOP " && s.name.length <= 8, "its name: " + JSON.stringify(s.name));
+ok(s.name === "MY LOOP", "its name, 8 letters at most, no space at the end: " + JSON.stringify(s.name));
 ok(Math.abs(Math.max(...pcm.map(Math.abs)) - 0.9) < 1e-6, "as loud as the rest: its peak at 0.9");
 ok(s.trim[0] <= 2000 && s.trim[1] >= 32000, "trimmed to the sound " + s.trim.join("-"));
 ok(SL.chopsOf(s).length === 4, `chopped at the hits: ${SL.chopsOf(s).length}`);
